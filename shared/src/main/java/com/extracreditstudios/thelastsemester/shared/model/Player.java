@@ -1,6 +1,8 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
 public class Player {
+    private Long accountId;
+
     private String username;
 
     private Character character;
@@ -9,7 +11,8 @@ public class Player {
     private Lobby lobby = null;
 
 
-    public Player(String username) {
+    public Player(Long accountId, String username) {
+        this.accountId = accountId;
         this.username = username;
     }
 

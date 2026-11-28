@@ -47,7 +47,7 @@ public class Server {
     private static final long START_LOBBY_AFTER_MILLIS = 60_000;
     private static final AtomicInteger nextLobbyId = new AtomicInteger(0);
     private static final Set<Lobby> lobbies = ConcurrentHashMap.newKeySet();
-    private static final Map<String, Player> username2Player = new ConcurrentHashMap<>();
+    private static final Map<Long, Player> username2Player = new ConcurrentHashMap<>();
 
     public static void main(String[] args) throws IOException {
         HikariDataSource ds = setupDB();
@@ -199,7 +199,7 @@ public class Server {
             String sessionToken = checkAndGetSessionToken(ctx);
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = username2Player.computeIfAbsent(account.username(), Player::new);
+            Player player = username2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
             synchronized (lobbies) {
                 if (player.getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
@@ -211,8 +211,8 @@ public class Server {
                     .orElseGet(Server::createLobby);
                 lobby.getPlayerList().add(player);
                 player.setLobby(lobby);
-                player.setCharacter(new Character("test", 1,1,
-                    new Ability("test_ability",1, 1, 1, List.of("effect"))));
+                player.setCharacter(new Character("test", 1, 1,
+                    new Ability("test_ability", 1, 1, 1, List.of("effect"))));
                 lobby.incrementStateVersion();
                 if (lobby.getPlayerList().size() == lobby.getMaxPlayers()) {
                     startLobby(lobby);
@@ -241,10 +241,11 @@ public class Server {
         int botNumber = 1;
         while (lobby.getPlayerList().size() < lobby.getMaxPlayers()) {
             Player bot = Player.bot(botNumber++, lobby);
-            bot.setCharacter(new Character("test", 1,1,
-                new Ability("test_ability",1, 1, 1, List.of("effect"))));
+            bot.setCharacter(new Character("test", 1, 1,
+                new Ability("test_ability", 1, 1, 1, List.of("effect"))));
             lobby.getPlayerList().add(bot);
         }
+        //ersetzen mit der Methode von Jungs
         lobby.startTournament();
         lobby.setPhase(GamePhase.FIGHT);
         lobby.setDeadlineMillis(null);
@@ -256,9 +257,12 @@ public class Server {
             String sessionToken = checkAndGetSessionToken(ctx);
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = username2Player.get(account.username());
+            Player player = username2Player.get(account.id());
             synchronized (lobbies) {
                 Lobby lobby = checkAndGetLobby(player);
+                //Ersetzen mit determinAutoWinner(TournamentParticipant participant).
+                //Den Gewinn automatisch dem anderen Typ im Match zuweisen
+                //if(Lobby.Phase == Fight): determinAutoWinner.
                 if (lobby.getPhase() != GamePhase.LOBBY) {
                     throw new ConflictResponse("Game already started");
                 }
@@ -292,13 +296,13 @@ public class Server {
             String sessionToken = checkAndGetSessionToken(ctx);
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = username2Player.get(account.username());
-            Lobby lobby = checkAndGetLobby(player);
-            ctx.json(new LobbyDTO(lobby.getLobbyID(), lobby.getStateVersion(), lobby.getPhase(),
-                lobby.getDeadlineMillis(), lobby.getMaxPlayers(), lobby.getPlayerList()
-                .stream()
-                .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacter().name(), p.isBot()))
-                .toList()));
+            LobbyDTO snapshot;
+            synchronized (lobbies) {
+                Player player = username2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                snapshot = lobby.toLobbyDto();
+            }
+            ctx.json(snapshot);
             ctx.status(200);
         });
     }

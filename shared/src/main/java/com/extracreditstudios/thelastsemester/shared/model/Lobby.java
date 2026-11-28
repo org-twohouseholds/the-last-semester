@@ -1,5 +1,8 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
+import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -85,6 +88,15 @@ public class Lobby {
             }).toList();
         this.tournament = new Tournament(participants, null);
         this.tournament.start();
+    }
+
+    /** Only call while the lock on `Server.lobbies` is held. */
+    public LobbyDTO toLobbyDto(){
+        return new LobbyDTO(lobbyID, stateVersion, phase,
+            deadlineMillis, maxPlayers, playerList
+            .stream()
+            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacter().name(), p.isBot()))
+            .toList());
     }
 
 }
