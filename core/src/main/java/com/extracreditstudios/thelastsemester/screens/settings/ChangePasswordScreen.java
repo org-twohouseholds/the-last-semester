@@ -20,7 +20,7 @@ import com.extracreditstudios.thelastsemester.screens.Session;
 public class ChangePasswordScreen extends AuthScreen {
 
     private static final String CHANGE_PASSWORD_URL =
-        "https://the-last-semester.twohouseholds.com/api/account/password";
+        "https://the-last-semester.twohouseholds.com/account/password";
     private static final String PROTOCOL_VERSION = "1.0.0";
 
     private TextField oldPass;
@@ -112,12 +112,17 @@ public class ChangePasswordScreen extends AuthScreen {
             return;
         }
 
-        String oldPassword = oldPass.getText().trim();
-        String newPassword = newPass.getText().trim();
-        String confirmPassword = confirmPass.getText().trim();
+        String oldPassword = oldPass.getText();
+        String newPassword = newPass.getText();
+        String confirmPassword = confirmPass.getText();
 
         if (oldPassword.isEmpty() || newPassword.isEmpty() || confirmPassword.isEmpty()) {
             statusLabel.setText("Please fill in all fields.");
+            return;
+        }
+
+        if (newPassword.length() < 15 || newPassword.length() > 128) {
+            statusLabel.setText("New password must be 15-128 characters.");
             return;
         }
 
@@ -127,17 +132,18 @@ public class ChangePasswordScreen extends AuthScreen {
         }
 
         String token = Session.getToken();
-        if (token == null || token.isEmpty()) {
+        if (token == null || token.trim().isEmpty()) {
             statusLabel.setText("Not logged in.");
             return;
         }
+        token = token.trim();
 
         submitting = true;
         statusLabel.setText("Updating password...");
 
         String jsonBody = "{"
-            + "\"oldPassword\":\"" + escapeJson(oldPassword) + "\","
-            + "\"newPassword\":\"" + escapeJson(newPassword) + "\""
+            + "\"old_password\":\"" + escapeJson(oldPassword) + "\","
+            + "\"new_password\":\"" + escapeJson(newPassword) + "\""
             + "}";
 
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
@@ -155,7 +161,7 @@ public class ChangePasswordScreen extends AuthScreen {
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
                 String body = response.getResultAsString();
-                Gdx.app.log("ChangePassword", "Status: " + code);
+                Gdx.app.log("ChangePassword", "Status: " + code + " | Body: " + body);
 
                 Gdx.app.postRunnable(() -> {
                     submitting = false;
@@ -164,8 +170,14 @@ public class ChangePasswordScreen extends AuthScreen {
                         newPass.setText("");
                         confirmPass.setText("");
                         statusLabel.setText("Password changed!");
+                    } else if (code == 400) {
+                        statusLabel.setText("New password must be 15-128 characters.");
+                    } else if (code == 401 || code == 403) {
+                        statusLabel.setText("Wrong password or session expired.");
+                    } else if (code == 426) {
+                        statusLabel.setText("Please update your game.");
                     } else {
-                        statusLabel.setText("Error (" + code + ")" + (body != null && !body.isEmpty() ? ": " + body : ""));
+                        statusLabel.setText("Could not update password. Try again later.");
                     }
                 });
             }
