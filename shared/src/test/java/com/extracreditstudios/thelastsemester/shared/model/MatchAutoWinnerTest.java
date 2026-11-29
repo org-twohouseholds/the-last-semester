@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
+
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +18,19 @@ class MatchAutoWinnerTest {
     private final Ability attack = new Ability("Attack", 10, 0, 5, List.of(), "Basic attack", 0);
     private final TournamentParticipation alice = fighter("Alice");
     private final TournamentParticipation bob = fighter("Bob");
-    private final Match match = new Match(alice, bob, new EffectSystem());
+    private final List<TournamentParticipation> participations = setUpLobby();
+    private final EffectSystem effectSystem = new EffectSystem();
+    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, effectSystem);
+    private final Tournament tournament = new Tournament(participations, effectSystem, lobby);
+    private final Match match = new Match(alice, bob, new EffectSystem(), tournament);
+    private long currentTime = System.currentTimeMillis();
+
+    private List<TournamentParticipation> setUpLobby(){
+        List<TournamentParticipation>  participations = new ArrayList<>();
+        participations.add(alice);
+        participations.add(bob);
+        return participations;
+    }
 
     private TournamentParticipation fighter(String name) {
         return new TournamentParticipation(
@@ -26,7 +40,7 @@ class MatchAutoWinnerTest {
     @Test
     void eitherRemainingParticipantCanWinWithoutChangingHpOrEnergy() {
         for (TournamentParticipation remaining : List.of(alice, bob)) {
-            Match game = new Match(alice, bob, new EffectSystem());
+            Match game = new Match(alice, bob, new EffectSystem(), tournament);
             assertTrue(game.submitAbility(alice, attack));
             assertTrue(game.submitAbility(bob, attack));
             MatchDTO before = game.getState(remaining);
@@ -45,7 +59,7 @@ class MatchAutoWinnerTest {
             assertNull(after.mySubmittedAbility());
             assertFalse(after.opponentHasSubmitted());
             assertFalse(game.submitAbility(alice, attack));
-            assertThrows(IllegalStateException.class, game::resolveTurn);
+            assertThrows(IllegalStateException.class, () -> game.resolveTurn(currentTime));
         }
     }
 
@@ -73,12 +87,12 @@ class MatchAutoWinnerTest {
         assertThrows(IllegalArgumentException.class, () -> match.setStatus(null));
         assertSame(bob, match.determineWinner());
 
-        Match knockout = new Match(alice, bob, new EffectSystem());
+        Match knockout = new Match(alice, bob, new EffectSystem(), tournament);
         Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "Wins by knockout", 0);
         alice.getCharacter().addPerk(finisher);
         knockout.submitAbility(alice, finisher);
         knockout.submitAbility(bob, attack);
-        knockout.resolveTurn();
+        knockout.resolveTurn(currentTime);
         long knockoutVersion = knockout.getStateVersion();
         assertSame(alice, knockout.determineAutoWinner(bob));
         assertEquals(knockoutVersion, knockout.getStateVersion());

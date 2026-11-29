@@ -15,13 +15,15 @@ public class Lobby {
 
     private Tournament tournament;
 
-    private GamePhase phase;
+    private volatile GamePhase phase;
 
     private long stateVersion = 0;
 
-    private Long deadlineMillis;
+    private volatile Long deadlineMillis;
 
     private final EffectSystem effectSystem;
+
+    private boolean finished = false;
 
 
     public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem) {
@@ -40,16 +42,12 @@ public class Lobby {
         return maxPlayers;
     }
 
-    public List<Player> getPlayerList() {
+    public synchronized List<Player> getPlayerList() {
         return playerList;
     }
 
     public GamePhase getPhase() {
         return phase;
-    }
-
-    public void setPhase(GamePhase phase) {
-        this.phase = phase;
     }
 
     public long getStateVersion() {
@@ -72,11 +70,11 @@ public class Lobby {
         return tournament;
     }
 
-    public void removePlayer(Player player) {
+    public synchronized void removePlayer(Player player) {
         playerList.remove(player);
     }
 
-    public void addPlayer(Player player){
+    public synchronized void addPlayer(Player player){
         if(maxPlayers > playerList.size()){
             playerList.add(player);
         }else{
@@ -85,14 +83,93 @@ public class Lobby {
     }
 
     public void startTournament(){
+        if(playerList.size() < 8){
+            //TODO Lobby mit bots befüllen + (Lobby size aus config laden?)
+        }
         List<TournamentParticipation> participants = this.playerList.stream()
             .map(player -> {
                 Character character = player.getCharacter();
                 CharacterInstance characterInstance = new CharacterInstance(character);
                 return new TournamentParticipation(characterInstance, player);
             }).toList();
-        this.tournament = new Tournament(participants, effectSystem);
+        this.tournament = new Tournament(participants, effectSystem, this);
         this.tournament.start();
     }
 
+
+    /*
+    Server Team kann dann den Gameloop starten mit:
+
+    scheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
+    loop.scheduleAtFixedRate(() -> {
+       try {
+          long now = System.currentTimeMillis();
+            for (Lobby l : lobbies) l.tick(now);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }, 0, 100, TimeUnit.MILLISECONDS);
+    */
+
+    public synchronized void tick(long now) {
+        switch (phase) {
+
+            case LOBBY :
+
+                if (now >= deadlineMillis) {
+                    if(playerList.size() == 0){
+                    finished = true;
+                    break;
+                }
+                    startTournament();
+                    enterPhase(GamePhase.FIGHT, now + 150000L); //TODO: Timer dauer aus config laden
+                }//else wird vom Server Player hinzugefügt oder entfernt
+                break;
+
+            case FIGHT :
+                boolean allDone = true;
+                for (Match m : tournament.getBracket()) {
+                    m.tick(now);
+                    if (m.getStatus() != MatchStatus.FINISHED) {
+                        allDone = false;
+                    }
+                }
+                //TODO: Was passiert mit dem letzten Turn in dem der MatchTimer abläuft? Einfach Turn abbrechen/nicht ausführen?
+                if (now >= deadlineMillis) {
+                    tournament.getBracket().stream().filter((Match) ->
+                        Match.getStatus() == MatchStatus.IN_PROGRESS)
+                        .toList().forEach(Match::finishByTimeout);
+                    allDone = true;
+                }
+                if (allDone && tournament.getBracket().size() == 1) {
+                    tournament.finishTournament();
+                    enterPhase(GamePhase.FINISHED, now + 60000L); //TODO: Timer dauer aus config laden
+                }
+                if (allDone && tournament.getBracket().size() > 1) {
+                    tournament.advanceRound(now);
+                    enterPhase(GamePhase.SHOP, now + 20000L); //TODO: Timer dauer aus config laden
+                }
+               break;
+
+            case SHOP :
+                if (now >= deadlineMillis) {
+                    enterPhase(GamePhase.FIGHT, now + 150000L); //TODO: Timer dauer aus config laden
+                }else{
+                    //TODO: Shop implementieren
+                }
+                break;
+
+            case FINISHED :
+                //TODO: Hier kann noch was für den Gewinner des Tunieres passieren
+                if(now >= deadlineMillis){
+                   finished = true;
+                }
+        }
+    }
+
+    private void enterPhase(GamePhase next, long deadline) {
+        phase = next;
+        deadlineMillis = deadline;
+        stateVersion++;
+    }
 }

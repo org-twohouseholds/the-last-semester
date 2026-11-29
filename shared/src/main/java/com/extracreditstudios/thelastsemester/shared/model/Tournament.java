@@ -13,12 +13,14 @@ public class Tournament {
     private TournamentStatus status = TournamentStatus.CREATED;
     private ArrayList<Match> bracket;
 
-    public Tournament(List<TournamentParticipation> participants, EffectSystem effectSystem) {
-        if (participants.size() < 2) {
-            throw new IllegalArgumentException("A tournament needs at least 2 participants");
-        }
+
+    private final Lobby lobby;
+
+    public Tournament(List<TournamentParticipation> participants, EffectSystem effectSystem, Lobby lobby) {
+        this.lobby = lobby;
         this.participants = List.copyOf(participants);
-        this.bracket = createBracket(this.participants, effectSystem);
+        this.bracket = new ArrayList<Match>();
+        fillBracket(this.participants, this.bracket, effectSystem);
     }
 
     public void start() {
@@ -27,12 +29,14 @@ public class Tournament {
         }
         status = TournamentStatus.RUNNING;
         currentRound = 1;
-
     }
 
-    public void advanceRound() {
+    public void advanceRound(long currentTime) {
         requireRunning();
         currentRound++;
+
+        //TODO: update Bracket (Reihenfolge ist wichtig, da wir ja einen Tunierbaum darstellen wollen) + CP gutschreiben
+
     }
 
     public void finishTournament() {
@@ -40,10 +44,9 @@ public class Tournament {
         status = TournamentStatus.FINISHED;
     }
 
-    public ArrayList<Match> createBracket(List<TournamentParticipation> participants, EffectSystem effectSystem){
+    public void fillBracket(List<TournamentParticipation> participants, List<Match> bracket, EffectSystem effectSystem){
         List<TournamentParticipation> copyParticipants = new ArrayList<>(participants);
         int tournamentSize = copyParticipants.size();
-        ArrayList<Match> bracket = new ArrayList<>();
 
         //TODO error handling
         //Fill the Bracket with the participants in a random order
@@ -54,9 +57,8 @@ public class Tournament {
             randomIndex = (int) Math.floor(Math.random() * copyParticipants.size());
             TournamentParticipation participantB = copyParticipants.get(randomIndex);
             copyParticipants.remove(randomIndex);
-            this.bracket.add(new Match(participantA, participantB, effectSystem));
+            this.bracket.add(new Match(participantA, participantB, effectSystem, this));
         }
-        return bracket;
     }
 
     public ArrayList<Match> getBracket() {
@@ -79,5 +81,9 @@ public class Tournament {
         if (status != TournamentStatus.RUNNING) {
             throw new IllegalStateException("The tournament is not running");
         }
+    }
+
+    public Lobby getLobby() {
+        return lobby;
     }
 }

@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -17,7 +19,19 @@ class MatchStateTest {
     private final Ability perk = new Ability("Own Perk", 20, 5, 9, List.of(), "description", 2 );
     private final TournamentParticipation alice = fighter("Alice");
     private final TournamentParticipation bob = fighter("Bob");
-    private final Match match = new Match(alice, bob, new EffectSystem());
+    private final List<TournamentParticipation> participations = setUpLobby();
+    private final EffectSystem effectSystem = new EffectSystem();
+    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, effectSystem);
+    private final Tournament tournament = new Tournament(participations, effectSystem, lobby);
+    private final Match match = new Match(alice, bob, new EffectSystem(), tournament);
+    private long currentTime = System.currentTimeMillis();
+
+    private List<TournamentParticipation> setUpLobby(){
+        List<TournamentParticipation>  participations = new ArrayList<>();
+        participations.add(alice);
+        participations.add(bob);
+        return participations;
+    }
 
     private TournamentParticipation fighter(String name) {
         return new TournamentParticipation(
@@ -55,8 +69,9 @@ class MatchStateTest {
         assertFalse(forAlice.opponentHasSubmitted());
         assertTrue(forBob.opponentHasSubmitted());
         assertNull(forAlice.winnerId());
-        assertNull(forAlice.turnDeadlineMillis());
-        assertNull(forAlice.matchDeadlineMillis());
+        //TODO Timer ist jetzt implementiert und muss daher anderst getestet werden
+        //assertNull(forAlice.turnDeadlineMillis());
+        //assertNull(forAlice.matchDeadlineMillis());
         assertTrue(forAlice.lastTurnEvents().isEmpty());
         assertThrows(UnsupportedOperationException.class, () -> forAlice.myAbilities().clear());
 
@@ -64,7 +79,7 @@ class MatchStateTest {
         assertEquals(2, abilitiesBefore.size());
         assertEquals(2, forAlice.myAbilities().size());
         assertTrue(match.submitAbility(bob, basic));
-        match.resolveTurn();
+        match.resolveTurn(currentTime);
         assertEquals(100, forAlice.self().currentHP());
         assertEquals(50, forAlice.self().currentEnergy());
         assertEquals(90, match.getState(alice).self().currentHP());
@@ -85,8 +100,8 @@ class MatchStateTest {
         UUID.fromString(matchId);
         UUID playerId = alice.getPlayer().getPlayerId();
         assertEquals(playerId, alice.getPlayer().getPlayerId());
-        Player botA = Player.bot(1, null);
-        Player botB = Player.bot(1, null);
+        Player botA = Player.bot(1, lobby);
+        Player botB = Player.bot(1, lobby);
         assertTrue(botA.isBot());
         assertFalse(botA.getPlayerId().equals(botB.getPlayerId()));
         assertFalse(playerId.equals(bob.getPlayer().getPlayerId()));
@@ -99,7 +114,7 @@ class MatchStateTest {
         assertEquals(0, match.getState(alice).stateVersion());
         assertFalse(match.submitAbility(fighter("Outsider"), basic));
         assertFalse(match.submitAbility(alice, perk));
-        assertThrows(IllegalStateException.class, match::resolveTurn);
+        assertThrows(IllegalStateException.class, () -> match.resolveTurn(currentTime));
         assertEquals(0, match.getStateVersion());
 
         Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "description", 2 );
@@ -110,7 +125,7 @@ class MatchStateTest {
         assertThrows(UnsupportedOperationException.class, () -> match.getPendingActions().clear());
         assertTrue(match.submitAbility(bob, finisher));
         assertEquals(2, match.getStateVersion());
-        match.resolveTurn();
+        match.resolveTurn(currentTime);
         MatchDTO finished = match.getState(alice);
         assertEquals(3, finished.stateVersion());
         assertEquals(matchId, finished.matchId());
@@ -124,7 +139,7 @@ class MatchStateTest {
         match.setStatus(MatchStatus.FINISHED);
         assertEquals(3, match.getStateVersion());
 
-        Match other = new Match(alice, bob, new EffectSystem());
+        Match other = new Match(alice, bob, new EffectSystem(), tournament);
         other.setStatus(MatchStatus.FINISHED);
         assertEquals(1, other.getStateVersion());
         other.setStatus(MatchStatus.FINISHED);

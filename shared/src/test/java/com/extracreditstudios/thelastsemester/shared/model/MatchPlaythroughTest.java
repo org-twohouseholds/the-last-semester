@@ -33,7 +33,7 @@ class MatchPlaythroughTest {
 
     private final TournamentParticipation hacker = fighter("Hacker", 80, 30, tippen, exploit, simpleHealAbility, kim);
     private final TournamentParticipation student = fighter("Ewiger Student", 100, 20, aussitzen, altklausur, simpleHealAbility, terence);
-    private final Match match = new Match(hacker, student, effectSystem);
+    private final Match match = new Match(hacker, student, effectSystem, null);
 
     public void setUpGame(){
         effectSystem.getRegistry().register(simpleHealEffect);
@@ -49,7 +49,7 @@ class MatchPlaythroughTest {
     private void playTurn(Ability hackerChoice, Ability studentChoice) {
         assertTrue(match.submitAbility(hacker, hackerChoice));
         assertTrue(match.submitAbility(student, studentChoice));
-        match.resolveTurn();
+        match.resolveTurn(System.currentTimeMillis());
     }
 
     private void assertHpAndEnergy(int hackerHp, int hackerEnergy, int studentHp, int studentEnergy) {

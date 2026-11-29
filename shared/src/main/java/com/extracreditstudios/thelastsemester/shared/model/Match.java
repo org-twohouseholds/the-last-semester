@@ -20,18 +20,32 @@ public class Match {
     private final TournamentParticipation participantB;
     private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<TournamentParticipation, Ability>();
     private int turnNumber = 1;
-    private MatchStatus status = MatchStatus.IN_PROGRESS;
+    private volatile MatchStatus status = MatchStatus.IN_PROGRESS;
     private TournamentParticipation winner;
     private final EffectSystem effectSystem;
+    private final Tournament tournament;
+    private volatile Long turnDeadlineMillis;
+    public static final long TURN_DURATION_MILLIS = 12000L;
 
-    public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, EffectSystem effectSystem) {
+
+    public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, EffectSystem effectSystem,  Tournament tournament) {
         this.participantA = combatantA;
         this.participantB = combatantB;
         this.effectSystem = effectSystem;
+        this.tournament = tournament;
+        this.turnDeadlineMillis = System.currentTimeMillis() + TURN_DURATION_MILLIS;
+    }
+
+    public synchronized void tick(long currentTime) {
+        if(this.status == MatchStatus.IN_PROGRESS){
+            if(bothSubmitted() || this.turnDeadlineMillis < currentTime){
+                resolveTurn(currentTime);
+            }
+        }
     }
 
     /** Stores the secret choice of a combatant. Returns false if the action is not allowed. */
-    public boolean submitAbility(TournamentParticipation participant, Ability ability) {
+    public synchronized boolean submitAbility(TournamentParticipation participant, Ability ability) {
         boolean allowed = status == MatchStatus.IN_PROGRESS
             && isParticipant(participant)
             && !pendingActions.containsKey(participant)
@@ -48,12 +62,14 @@ public class Match {
     }
 
     /** Executes both chosen actions, the faster one first. */
-    public void resolveTurn() {
+    public synchronized void resolveTurn(long currentTime) {
         if (status != MatchStatus.IN_PROGRESS) {
             throw new IllegalStateException("The match has already finished");
         }
         if (!bothSubmitted()) {
-            throw new IllegalStateException("Both combatants must submit an action first");
+            //TODO wenn ein oder beide Spieler keine Ability abgegeben haben, muss zufällig gewählt werden
+            //fillMissingAction()
+            throw new IllegalStateException("Both combatant must submit an action first.");
         }
         TournamentParticipation first = findFasterCombatant();
         TournamentParticipation second = first == participantA ? participantB : participantA;
@@ -70,15 +86,23 @@ public class Match {
         }
         pendingActions.clear();
 
+        effectSystem.applyEffects(first.getCharacter(), second.getCharacter(), EffectTiming.AFTER_TURN);
+        effectSystem.applyEffects(second.getCharacter(), first.getCharacter(), EffectTiming.AFTER_TURN);
+
+        //Es wird nur davon ausgegangen, das man am ende der Runde sterben kann, es wird nicht berücksichtigkt, wer zuerst stirbt
         if (first.getCharacter().isDefeated() || second.getCharacter().isDefeated()) {
             status = MatchStatus.FINISHED;
             winner = participantA.getCharacter().isDefeated() ? participantB : participantA;
         } else {
             turnNumber++;
+            turnDeadlineMillis = currentTime + TURN_DURATION_MILLIS;
         }
-        effectSystem.applyEffects(first.getCharacter(), second.getCharacter(), EffectTiming.AFTER_TURN);
-        effectSystem.applyEffects(second.getCharacter(), first.getCharacter(), EffectTiming.AFTER_TURN);
+
         stateVersion++;
+    }
+
+    public void finishByTimeout() {
+        //TODO: wenn der Timer abgelaufen ist wird diese methode aufgerufen. Hier muss also ein Gewinner bzw. Verlierer festgelegt werden
     }
 
 
@@ -117,7 +141,7 @@ public class Match {
 
     private TournamentParticipation findFasterCombatant() {
 
-        //If both have the same speed its randowm who comes first TODO maybe implement seed
+        //If both have the same speed its random who comes first TODO maybe implement seed
         if (pendingActions.get(participantB).speed() > pendingActions.get(participantA).speed()) {
             return participantB;
         }else if(pendingActions.get(participantB).speed() == pendingActions.get(participantA).speed()){
@@ -127,6 +151,9 @@ public class Match {
     }
 
     private void executeAction(TournamentParticipation actor, TournamentParticipation target) {
+        if(actor.getCharacter().isDefeated() ||  target.getCharacter().isDefeated()) {
+            return;
+        }
         Ability ability = pendingActions.get(actor);
         actor.getCharacter().useAbility(ability, effectSystem.getRegistry());
         target.getCharacter().takeDamage((int) (ability.baseDamage() * actor.getCharacter().getDmgAmplification() * target.getCharacter().getDmgReduction()));
@@ -137,7 +164,7 @@ public class Match {
         return matchId;
     }
 
-    public long getStateVersion() {
+    public synchronized long getStateVersion() {
         return stateVersion;
     }
 
@@ -145,7 +172,7 @@ public class Match {
      * Snapshot for one participant. The server must synchronize this read with combat changes.
      * Timers and turn-event generation are not implemented yet.
      */
-    public MatchDTO getState(TournamentParticipation viewer) {
+    public synchronized MatchDTO getState(TournamentParticipation viewer) {
         if (viewer == null || !isParticipant(viewer)) {
             throw new IllegalArgumentException("Viewer is not a match participant");
         }
@@ -160,7 +187,7 @@ public class Match {
             winnerId = determineWinner().getPlayer().getPlayerId().toString();
         }
         return new MatchDTO(matchId, stateVersion, status, turnNumber, System.currentTimeMillis(),
-            null, null, toCombatantDTO(viewer), toCombatantDTO(opponent), myAbilities,
+            turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent), myAbilities,
             mySelection == null ? null : mySelection.toDTO(), pendingActions.containsKey(opponent),
             List.of(), winnerId);
     }
@@ -187,7 +214,7 @@ public class Match {
         return participantB;
     }
 
-    public void setStatus(MatchStatus status) {
+    public synchronized void setStatus(MatchStatus status) {
         if (status == null) {
             throw new IllegalArgumentException("Match status must not be null");
         }
@@ -208,4 +235,11 @@ public class Match {
         return participant == participantA || participant == participantB;
     }
 
+    public Long getTurnDeadlineMillis() {
+        return turnDeadlineMillis;
+    }
+
+    public void setTurnDeadlineMillis(Long turnDeadlineMillis) {
+        this.turnDeadlineMillis = turnDeadlineMillis;
+    }
 }

@@ -28,6 +28,7 @@ class MatchTest {
     private TournamentParticipation alice;
     private TournamentParticipation bob;
     private Match match;
+    private long currentTime = System.currentTimeMillis();
 
     private static TournamentParticipation newFighter(Ability basicAttack) {
         return new TournamentParticipation(
@@ -38,13 +39,13 @@ class MatchTest {
     void setUp() {
         alice = newFighter(attack);
         bob = newFighter(slowAttack);
-        match = new Match(alice, bob, effectSystem);
+        match = new Match(alice, bob, effectSystem, null);
     }
 
     private void playTurn(Ability aliceAbility, Ability bobAbility) {
         match.submitAbility(alice, aliceAbility);
         match.submitAbility(bob, bobAbility);
-        match.resolveTurn();
+        match.resolveTurn(currentTime);
     }
 
     private void assertHp(int aliceHp, int bobHp) {
@@ -72,9 +73,8 @@ class MatchTest {
     void aTurnNeedsBothActions() {
         match.submitAbility(alice, attack);
         assertFalse(match.bothSubmitted());
-        assertThrows(IllegalStateException.class, match::resolveTurn);
+        assertThrows(IllegalStateException.class, () -> match.resolveTurn(currentTime));
     }
-
     // --- Reihenfolge und Ende vom Kampf ---
 
     // Bob ist schneller und macht Alice mit einem Schlag fertig, also greift sie nicht mehr an.

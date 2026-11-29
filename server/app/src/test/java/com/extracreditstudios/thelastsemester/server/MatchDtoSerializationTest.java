@@ -5,12 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
-import com.extracreditstudios.thelastsemester.shared.model.Ability;
+import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.extracreditstudios.thelastsemester.shared.model.Character;
-import com.extracreditstudios.thelastsemester.shared.model.CharacterInstance;
-import com.extracreditstudios.thelastsemester.shared.model.Match;
-import com.extracreditstudios.thelastsemester.shared.model.Player;
-import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -29,7 +25,7 @@ class MatchDtoSerializationTest {
             new CharacterInstance(new Character("B", 100, 50, basic)), new Player("Bob"));
         alice.getCharacter().addPerk(own);
         bob.getCharacter().addPerk(secret);
-        Match match = new Match(alice, bob, new EffectSystem());
+        Match match = new Match(alice, bob, new EffectSystem(), null);
         assertTrue(match.submitAbility(alice, own));
         assertTrue(match.submitAbility(bob, secret));
 
