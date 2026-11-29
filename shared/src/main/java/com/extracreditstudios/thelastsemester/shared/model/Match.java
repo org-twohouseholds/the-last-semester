@@ -21,6 +21,7 @@ public class Match {
     private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<TournamentParticipation, Ability>();
     private int turnNumber = 1;
     private MatchStatus status = MatchStatus.IN_PROGRESS;
+    private TournamentParticipation winner;
     private final EffectSystem effectSystem;
 
     public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, EffectSystem effectSystem) {
@@ -48,6 +49,9 @@ public class Match {
 
     /** Executes both chosen actions, the faster one first. */
     public void resolveTurn() {
+        if (status != MatchStatus.IN_PROGRESS) {
+            throw new IllegalStateException("The match has already finished");
+        }
         if (!bothSubmitted()) {
             throw new IllegalStateException("Both combatants must submit an action first");
         }
@@ -68,6 +72,7 @@ public class Match {
 
         if (first.getCharacter().isDefeated() || second.getCharacter().isDefeated()) {
             status = MatchStatus.FINISHED;
+            winner = participantA.getCharacter().isDefeated() ? participantB : participantA;
         } else {
             turnNumber++;
         }
@@ -81,7 +86,33 @@ public class Match {
         if (status != MatchStatus.FINISHED) {
             throw new IllegalStateException("The match is not finished yet");
         }
-        return participantA.getCharacter().isDefeated() ? participantB : participantA;
+        if (winner != null) {
+            return winner;
+        }
+        // Supports the existing setStatus(FINISHED) call for an already defeated fighter.
+        if (participantA.getCharacter().isDefeated() != participantB.getCharacter().isDefeated()) {
+            return participantA.getCharacter().isDefeated() ? participantB : participantA;
+        }
+        throw new IllegalStateException("No winner has been determined; use determineAutoWinner for a forfeit");
+    }
+
+    /**
+     * Awards the match to the remaining participant after the opponent leaves.
+     * The server checks lobby membership and passes the canonical participant from this match.
+     * Repeated calls keep an already finished result and do not change its version.
+     */
+    public TournamentParticipation determineAutoWinner(TournamentParticipation remainingParticipant) {
+        if (remainingParticipant == null || !isParticipant(remainingParticipant)) {
+            throw new IllegalArgumentException("Winner is not a match participant");
+        }
+        if (status == MatchStatus.FINISHED) {
+            return determineWinner();
+        }
+        winner = remainingParticipant;
+        pendingActions.clear();
+        status = MatchStatus.FINISHED;
+        stateVersion++;
+        return winner;
     }
 
     private TournamentParticipation findFasterCombatant() {
@@ -157,6 +188,12 @@ public class Match {
     }
 
     public void setStatus(MatchStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Match status must not be null");
+        }
+        if (this.status == MatchStatus.FINISHED && status != MatchStatus.FINISHED) {
+            throw new IllegalStateException("A finished match cannot be reopened");
+        }
         if (this.status != status) {
             this.status = status;
             stateVersion++;
