@@ -9,9 +9,10 @@ import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
-import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.extracreditstudios.thelastsemester.shared.model.Character;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -28,14 +29,8 @@ import io.javalin.http.staticfiles.Location;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.sql.SQLException;
 import java.util.function.Consumer;
@@ -46,15 +41,16 @@ public class Server {
 
     private static final ScheduledExecutorService scheduler =
         Executors.newSingleThreadScheduledExecutor();
-    private static final Map<Lobby, ScheduledFuture<?>> lobbyTimers = new ConcurrentHashMap<>();
+    private static final long TICK_MILLIS = 100;
     private static final long START_LOBBY_AFTER_MILLIS = 60_000;
     private static final AtomicInteger nextLobbyId = new AtomicInteger(0);
     private static final Set<Lobby> lobbies = ConcurrentHashMap.newKeySet();
-    private static final Map<Long, Player> username2Player = new ConcurrentHashMap<>();
+    private static final Map<Long, Player> account2Player = new ConcurrentHashMap<>();
 
     public static void main(String[] args) throws IOException {
         HikariDataSource ds = setupDB();
         Javalin server = createServer(ds);
+        startGameLoop();
         server.start(7070);
     }
 
@@ -83,7 +79,7 @@ public class Server {
         setupJoinLobby(server, ds);
         setupQuitLobby(server, ds);
         setupLobbyPolling(server, ds);
-        //setupMatchPolling(server, ds);
+        setupMatchPolling(server, ds);
         setupSelectCharacter(server, ds);
         return server;
     }
@@ -244,7 +240,7 @@ public class Server {
             String sessionToken = checkAndGetSessionToken(ctx);
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = username2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
             synchronized (lobbies) {
                 if (player.getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
@@ -254,71 +250,75 @@ public class Server {
                     .filter(l -> l.getPlayerList().size() < l.getMaxPlayers())
                     .findFirst()
                     .orElseGet(Server::createLobby);
-                lobby.getPlayerList().add(player);
+                lobby.addPlayer(player);
                 player.setLobby(lobby);
                 player.setCharacter(new Character("test", 1, 1,
-                    new Ability("test_ability", 1, 1, 1, List.of("effect"))));
+                    new Ability("test_ability", 1, 1, 1, List.of("effect"),"test",1)));
                 lobby.incrementStateVersion();
-                if (lobby.getPlayerList().size() == lobby.getMaxPlayers()) {
-                    startLobby(lobby);
-                }
             }
             ctx.status(204);
         });
     }
 
     private static Lobby createLobby() {
-        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS);
+        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, new EffectSystem());
         lobbies.add(lobby);
-        lobbyTimers.put(lobby, scheduler.schedule(() -> {
-            synchronized (lobbies) {
-                startLobby(lobby);
-            }
-        }, START_LOBBY_AFTER_MILLIS, TimeUnit.MILLISECONDS));
         return lobby;
     }
 
-    private static void startLobby(Lobby lobby) {
-        if (lobby.getPhase() != GamePhase.LOBBY ||
-            !lobbies.contains(lobby)) return;
-        ScheduledFuture<?> timer = lobbyTimers.remove(lobby);
-        if (timer != null) timer.cancel(false);
-        int botNumber = 1;
-        while (lobby.getPlayerList().size() < lobby.getMaxPlayers()) {
-            Player bot = Player.bot(botNumber++, lobby);
-            bot.setCharacter(new Character("test", 1, 1,
-                new Ability("test_ability", 1, 1, 1, List.of("effect"))));
-            lobby.getPlayerList().add(bot);
-        }
-        //ersetzen mit der Methode von Jungs
-        lobby.startTournament();
-        lobby.setPhase(GamePhase.FIGHT);
-        lobby.setDeadlineMillis(null);
-        lobby.incrementStateVersion();
+    private static void startGameLoop(){
+        scheduler.scheduleAtFixedRate(() -> tickLobbies(System.currentTimeMillis()),
+            0, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
+
+    private static void tickLobbies(long now){
+        synchronized (lobbies) {
+            for(Lobby lobby : lobbies){
+                try {
+                    lobby.tick(now);
+                    if (lobby.isFinished()) {
+                        removeLobby(lobby);
+                    }
+                }
+                catch (Exception e){
+                    e.printStackTrace();
+                    removeLobby(lobby);
+                }
+            }
+        }
+    }
+
+    private static void removeLobby(Lobby lobby){
+        lobby.getPlayerList().forEach(p -> p.setLobby(null));
+        lobbies.remove(lobby);
+    }
+
+    /** Only call while the lock on `Server.lobbies` is held. */
+    private static void leaveLobby(Lobby lobby, Player player){
+        //TODO: was ist mit Shop-Phase???
+        Long accountId = player.getAccountId();
+        findMatch(lobby, accountId).filter(m -> m.getStatus() != MatchStatus.FINISHED)
+            .ifPresent(m -> m.determineAutoWinner(
+                participantOf(m, accountId) == m.getParticipantA()
+                    ? m.getParticipantB() : m.getParticipantA()));
+        lobby.removePlayer(player);
+        player.setLobby(null);
+        lobby.incrementStateVersion();
+        if (lobby.getPlayerList().stream().allMatch(Player::isBot)) {
+            removeLobby(lobby);
+        }
+    }
+
 
     private static void setupQuitLobby(Javalin server, DataSource ds) {
         server.post("/api/lobby/quit", ctx -> {
             String sessionToken = checkAndGetSessionToken(ctx);
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = username2Player.get(account.id());
+            Player player = account2Player.get(account.id());
             synchronized (lobbies) {
                 Lobby lobby = checkAndGetLobby(player);
-                //Ersetzen mit determinAutoWinner(TournamentParticipant participant).
-                //Den Gewinn automatisch dem anderen Typ im Match zuweisen
-                //if(Lobby.Phase == Fight): determinAutoWinner.
-                if (lobby.getPhase() != GamePhase.LOBBY) {
-                    throw new ConflictResponse("Game already started");
-                }
-                lobby.getPlayerList().remove(player);
-                player.setLobby(null);
-                lobby.incrementStateVersion();
-                if (lobby.getPlayerList().stream().allMatch(Player::isBot)) {
-                    ScheduledFuture<?> timer = lobbyTimers.remove(lobby);
-                    if (timer != null) timer.cancel(false);
-                    lobbies.remove(lobby);
-                }
+                leaveLobby(lobby, player);
             }
             ctx.status(204);
         });
@@ -343,7 +343,7 @@ public class Server {
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
             LobbyDTO snapshot;
             synchronized (lobbies) {
-                Player player = username2Player.get(account.id());
+                Player player = account2Player.get(account.id());
                 Lobby lobby = checkAndGetLobby(player);
                 snapshot = lobby.toLobbyDto();
             }
@@ -351,18 +351,39 @@ public class Server {
             ctx.status(200);
         });
     }
-//TODO
-//    private static void setupMatchPolling(Javalin server, DataSource ds) {
-//        server.get("/api/fight", ctx -> {
-//            String sessionToken = checkAndGetSessionToken(ctx);
-//            String sessionTokenHash = SessionTokens.hash(sessionToken);
-//            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-//            Player player = username2Player.get(account.username());
-//            Lobby lobby = checkAndGetLobby(player);
-//            Match match = lobby.getTournament().getBracket().stream()
-//                .filter(match -> match.).findFirst().orElse(null);
-//            MatchDTO matchDTO = new MatchDTO()
-//        });
-//    }
+
+    /** Only call while the lock on `Server.lobbies` is held. */
+    private static Optional<Match> findMatch(Lobby lobby, Long accountId) {
+        if(lobby.getTournament() == null){
+            return Optional.empty();
+        }
+        return lobby.getTournament().getBracket().stream()
+            .filter(m -> Objects.equals(m.getParticipantA().getPlayer().getAccountId(), accountId)
+                || Objects.equals(m.getParticipantB().getPlayer().getAccountId(), accountId))
+            .findFirst();
+    }
+
+    /** Only call while the lock on `Server.lobbies` is held. */
+    private static TournamentParticipation participantOf(Match match, Long accountId) {
+        return Objects.equals(match.getParticipantA().getPlayer().getAccountId(), accountId)
+            ? match.getParticipantA() : match.getParticipantB();
+    }
+
+    private static void setupMatchPolling(Javalin server, DataSource ds) {
+        server.get("/api/fight", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            MatchDTO snapshot;
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                Match match = findMatch(lobby, player.getAccountId()).orElseThrow(() -> new ConflictResponse("Not in a match"));
+                snapshot = match.getState(participantOf(match, player.getAccountId()));
+            }
+            ctx.json(snapshot);
+            ctx.status(200);
+        });
+    }
 
 }

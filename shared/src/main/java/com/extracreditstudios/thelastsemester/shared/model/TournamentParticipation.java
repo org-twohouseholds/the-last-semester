@@ -16,15 +16,6 @@ public class TournamentParticipation implements Combatant {
     public Player getPlayer() {
         return player;
     }
-
-    public Player getPlayer() {
-        return player;
-    }
-
-    public void setPlayer(Player player) {
-        this.player = player;
-    }
-
     public void eliminate() {
         eliminated = true;
     }

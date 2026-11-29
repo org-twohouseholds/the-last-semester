@@ -32,6 +32,10 @@ public class Player {
         return playerId;
     }
 
+    public Long getAccountId() {
+        return accountId;
+    }
+
     public String getUsername() {
         return username;
     }

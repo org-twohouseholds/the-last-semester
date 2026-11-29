@@ -12,7 +12,7 @@ public class Lobby {
 
     private String lobbyID;
 
-    private int maxPlayers = 8;
+    private int maxPlayers = 2;
 
     private final List<Player> playerList;
 
@@ -77,6 +77,10 @@ public class Lobby {
         return tournament;
     }
 
+    public synchronized boolean isFinished() {
+        return finished;
+    }
+
     public synchronized void removePlayer(Player player) {
         playerList.remove(player);
     }
@@ -90,8 +94,13 @@ public class Lobby {
     }
 
     public void startTournament(){
-        if(playerList.size() < 8){
-            //TODO Lobby mit bots befüllen + (Lobby size aus config laden?)
+        int botNumber = 1;
+        while (playerList.size() < maxPlayers) {
+            Player bot = Player.bot(botNumber++, this);
+            //TODO: how to set a real Character to bot. Random???
+            bot.setCharacter(new Character("test", 1, 1,
+                new Ability("test_ability", 1, 1, 1, List.of("effect"), "test", 1)));
+            playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
             .map(player -> {
@@ -130,8 +139,8 @@ public class Lobby {
         switch (phase) {
 
             case LOBBY :
-
-                if (now >= deadlineMillis) {
+                boolean isFull = playerList.size() >= maxPlayers;
+                if (isFull || now >= deadlineMillis) {
                     if(playerList.size() == 0){
                     finished = true;
                     break;
