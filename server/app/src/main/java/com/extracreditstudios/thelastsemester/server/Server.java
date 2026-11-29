@@ -7,6 +7,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.Delete;
 import com.extracreditstudios.thelastsemester.shared.messages.Login;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
@@ -20,6 +21,7 @@ import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpResponseException;
+import io.javalin.http.NotFoundResponse;
 import io.javalin.http.UnauthorizedResponse;
 import io.javalin.http.staticfiles.Location;
 
@@ -35,6 +37,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.sql.SQLException;
 import java.util.function.Consumer;
 
 import javax.sql.DataSource;
@@ -73,6 +76,7 @@ public class Server {
         server.before("/api/*", Server::checkProtocolVersion);
         setupRegister(server, ds);
         setupDelete(server, ds);
+        setupDeleteWithCredentials(server, ds);
         setupLogin(server, ds);
         setupLogout(server, ds);
         setupChangePassword(server, ds);
@@ -80,6 +84,7 @@ public class Server {
         setupQuitLobby(server, ds);
         setupLobbyPolling(server, ds);
         //setupMatchPolling(server, ds);
+        setupSelectCharacter(server, ds);
         return server;
     }
 
@@ -116,6 +121,16 @@ public class Server {
         return session_token;
     }
 
+    private static String getPasswordHashBySessionTokenHash(Context ctx, DataSource ds, String sessionTokenHash)
+        throws SQLException {
+        String passwordHash = AccountStore.findPasswordHash(ds, sessionTokenHash);
+        if (passwordHash == null) {
+            ctx.header("WWW-Authenticate", "Bearer");
+            throw new UnauthorizedResponse("A valid session token is required");
+        }
+        return passwordHash;
+    }
+
     private static void setupRegister(Javalin server, DataSource ds) {
         server.post("/api/auth/register", ctx -> {
             Register.Request request = MessageValidator.validateRegisterRequest(ctx);
@@ -130,20 +145,37 @@ public class Server {
 
     private static void setupDelete(Javalin server, DataSource ds) {
         server.post("/api/account/delete", ctx -> {
+            Delete.Request request = MessageValidator.validateDeleteRequest(ctx);
+
             String session_token = checkAndGetSessionToken(ctx);
             String session_token_hash = SessionTokens.hash(session_token);
-            String password_hash = AccountStore.findPasswordHash(ds, session_token_hash);
-            if (password_hash == null) {
-                ctx.header("WWW-Authenticate", "Bearer");
-                throw new UnauthorizedResponse("A valid session token is required");
-            }
-
-            Delete.Request request = MessageValidator.validateDeleteRequest(ctx);
+            String password_hash = getPasswordHashBySessionTokenHash(ctx, ds, session_token_hash);
 
             if (!Passwords.verify(password_hash, request.password())) {
                 throw new ForbiddenResponse("Incorrect password");
             }
+
             AccountStore.deleteAccount(ds, session_token_hash, password_hash);
+            ctx.status(204);
+        });
+    }
+
+    private static void setupDeleteWithCredentials(Javalin server, DataSource ds) {
+        server.post("/api/account/delete-with-credentials", ctx -> {
+            Delete.WithCredentialsRequest request = MessageValidator.validateDeleteWithCredentialsRequest(ctx);
+            Account account;
+            try {
+                account = AccountStore.getAccount(ds, request.username());
+            } catch (NotFoundResponse e) {
+                throw new ForbiddenResponse("Invalid credentials");
+            }
+
+            if (!Passwords.verify(account.password_hash(), request.password())) {
+                throw new ForbiddenResponse("Invalid credentials");
+            }
+
+            AccountStore.deleteAccountByUsername(ds, account.username(), account.password_hash());
+            ctx.status(204);
         });
     }
 
@@ -190,6 +222,19 @@ public class Server {
             AccountStore.changePassword(ds, sessionTokenHash, request.old_password(),
                 request.new_password());
 
+            ctx.status(204);
+        });
+    }
+
+    private static void setupSelectCharacter(Javalin server, DataSource ds) {
+        server.post("/api/character/select", ctx -> {
+            String session_token = checkAndGetSessionToken(ctx);
+            SelectCharacter.Request request = MessageValidator.validateSelectCharacterRequest(ctx);
+            String session_token_hash = SessionTokens.hash(session_token);
+            if (!AccountStore.selectCharacter(ds, session_token_hash, request.character_id())) {
+                ctx.header("WWW-Authenticate", "Bearer");
+                throw new UnauthorizedResponse("A valid session token is required");
+            }
             ctx.status(204);
         });
     }
