@@ -109,8 +109,11 @@ public class MessageValidator {
             .check(r -> r.lobbyId() != null && !r.lobbyId().isBlank(), "Lobby ID is required")
             .check(r -> r.matchId() != null && !r.matchId().isBlank(), "Match ID is required")
             .check(r -> r.turn() != null && r.turn() >= 1, "Turn must be at least 1")
-            .check(r -> r.ability() != null && r.ability().name() != null && !r.ability().name().isBlank(),
-                "Ability with a name is required")
+            .check(r -> r.ability() != null
+                    && r.ability().name() != null && !r.ability().name().isBlank()
+                    && r.ability().baseDamage() >= 0 && r.ability().energyCost() >= 0
+                    && r.ability().description() != null && !r.ability().description().isBlank(),
+                "Ability must have a name and description, with non-negative damage and energy cost")
             .get();
     }
 
