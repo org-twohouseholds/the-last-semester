@@ -9,11 +9,17 @@ import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
+import com.extracreditstudios.thelastsemester.shared.model.Ability;
+import com.extracreditstudios.thelastsemester.shared.model.Match;
+import com.extracreditstudios.thelastsemester.shared.model.Tournament;
+import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
+import io.javalin.http.BadRequestResponse;
+import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpResponseException;
@@ -25,11 +31,39 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import javax.sql.DataSource;
 
 public class Server {
+
+    private static final Map<MatchKey, Match> activeMatches = new ConcurrentHashMap<>();
+
+    public static void registerTournament(Tournament tournament) {
+        String lobbyId = tournament.getLobby().getLobbyID();
+        for (Match match : tournament.getBracket()) {
+            MatchKey key = new MatchKey(lobbyId, match.getMatchId());
+            Match existingMatch = activeMatches.putIfAbsent(key, match);
+            if (existingMatch != null && existingMatch != match) {
+                throw new IllegalStateException("A different match already uses this lobby and match ID");
+            }
+        }
+    }
+
+    public static void removeTournament(Tournament tournament) {
+        String lobbyId = tournament.getLobby().getLobbyID();
+        for (Match match : tournament.getBracket()) {
+            activeMatches.remove(new MatchKey(lobbyId, match.getMatchId()), match);
+        }
+    }
+
+    private static Match findMatch(String lobbyId, String matchId) {
+        return activeMatches.get(new MatchKey(lobbyId, matchId));
+    }
+
+    private record MatchKey(String lobbyId, String matchId) { }
 
     public static void main(String[] args) throws IOException {
         HikariDataSource ds = setupDB();
@@ -228,7 +262,39 @@ public class Server {
             }
 
             SelectAction.Request request = MessageValidator.validateSelectAction(ctx);
-            throw new HttpResponseException(501, "Select Action is not implemented yet");
+            Match match = findMatch(request.lobbyId(), request.matchId());
+            if (match == null) {
+                throw new NotFoundResponse("Match not found");
+            }
+
+            TournamentParticipation participant;
+            if (match.getParticipantA().getPlayer().getUsername().equals(account.username())) {
+                participant = match.getParticipantA();
+            } else if (match.getParticipantB().getPlayer().getUsername().equals(account.username())) {
+                participant = match.getParticipantB();
+            } else {
+                throw new ForbiddenResponse("You are not a participant in this match");
+            }
+
+            // Muss, weil Thread wie mehrere HTTP Anfragen funktionieren
+            synchronized (match) {
+                if (request.turn() != match.getTurnNumber()) {
+                    throw new ConflictResponse("The requested turn is no longer current");
+                }
+
+                Ability ability = participant.getCharacter().getAbilities().stream()
+                    .filter(candidate -> candidate.toDTO().equals(request.ability()))
+                    .findFirst()
+                    .orElseThrow(() -> new BadRequestResponse("Ability is not available to this player"));
+
+                if (!match.submitAbility(participant, ability)) {
+                    throw new ConflictResponse("The action cannot be submitted at this time");
+                }
+                if (match.bothSubmitted()) {
+                    match.resolveTurn(System.currentTimeMillis());
+                }
+            }
+            ctx.status(204);
         });
     }
 
