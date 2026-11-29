@@ -30,7 +30,7 @@ import com.extracreditstudios.thelastsemester.screens.settings.RegisterScreen;
 public class LoginScreen extends BaseScreen {
 
     private static final String LOGIN_URL =
-        "https://the-last-semester.twohouseholds.com/auth/login";
+        "https://the-last-semester.twohouseholds.com/api/auth/login";
 
     private static final String PROTOCOL_VERSION = "1.0.0";
     private static final String FIELD_USERNAME = "username";

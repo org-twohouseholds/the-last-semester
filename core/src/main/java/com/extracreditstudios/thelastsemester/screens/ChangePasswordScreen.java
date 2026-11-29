@@ -193,17 +193,18 @@ public class ChangePasswordScreen extends BaseScreen {
         }
 
         String token = Session.getToken();
-        if (token == null || token.isEmpty()) {
+        if (token == null || token.trim().isEmpty()) {
             statusLabel.setText("Not logged in.");
             return;
         }
+        token = token.trim();
 
         submitting = true;
         statusLabel.setText("Updating password...");
 
         String jsonBody = "{"
-            + "\"oldPassword\":\"" + escapeJson(oldPassword) + "\","
-            + "\"newPassword\":\"" + escapeJson(newPassword) + "\""
+            + "\"old_password\":\"" + escapeJson(oldPassword) + "\","
+            + "\"new_password\":\"" + escapeJson(newPassword) + "\""
             + "}";
 
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
@@ -221,7 +222,7 @@ public class ChangePasswordScreen extends BaseScreen {
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
                 String body = response.getResultAsString();
-                Gdx.app.log("ChangePassword", "Status: " + code);
+                Gdx.app.log("ChangePassword", "Status: " + code + " | Body: " + body);
 
                 Gdx.app.postRunnable(() -> {
                     submitting = false;
@@ -230,8 +231,14 @@ public class ChangePasswordScreen extends BaseScreen {
                         newPass.setText("");
                         confirmPass.setText("");
                         statusLabel.setText("Password changed!");
+                    } else if (code == 400) {
+                        statusLabel.setText("New password must be 15-128 characters.");
+                    } else if (code == 401 || code == 403) {
+                        statusLabel.setText("Wrong password or session expired.");
+                    } else if (code == 426) {
+                        statusLabel.setText("Please update your game.");
                     } else {
-                        statusLabel.setText("Error (" + code + ")" + (body != null && !body.isEmpty() ? ": " + body : ""));
+                        statusLabel.setText("Could not update password. Try again later.");
                     }
                 });
             }

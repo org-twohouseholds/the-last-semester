@@ -24,7 +24,7 @@ import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 public class RegisterScreen extends BaseScreen {
 
     private static final String REGISTER_URL =
-        "https://the-last-semester.twohouseholds.com/auth/register";
+        "https://the-last-semester.twohouseholds.com/api/auth/register";
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 

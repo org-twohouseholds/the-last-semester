@@ -270,7 +270,7 @@ public class SettingsScreen extends BaseScreen {
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
                 String body = response.getResultAsString();
-                Gdx.app.log(TAG, "Delete account status: " + code);
+                Gdx.app.log(TAG, "Delete account status: " + code + " | Body: " + body);
 
                 Gdx.app.postRunnable(() -> {
                     if (code >= 200 && code < 300) {
@@ -279,7 +279,15 @@ public class SettingsScreen extends BaseScreen {
                         game.goTo(new LoginScreen(game));
                     } else {
                         deleteButton.setDisabled(false);
-                        statusLabel.setText("Failed (" + code + ")" + (body != null && !body.isEmpty() ? ": " + body : ""));
+                        if (code == 401) {
+                            statusLabel.setText("Session expired. Please log in again.");
+                        } else if (code == 403) {
+                            statusLabel.setText("Incorrect password.");
+                        } else if (code == 426) {
+                            statusLabel.setText("Please update your game.");
+                        } else {
+                            statusLabel.setText("Could not delete account. Try again later.");
+                        }
                     }
                 });
             }
