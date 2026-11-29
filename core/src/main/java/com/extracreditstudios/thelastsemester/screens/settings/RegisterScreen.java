@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public class RegisterScreen extends AuthScreen {
 
     private static final String REGISTER_URL =
-        "https://the-last-semester.twohouseholds.com/api/auth/register";
+        "https://the-last-semester.twohouseholds.com/auth/register";
 
     private static final String PROTOCOL_VERSION = "1.0.0";
     private static final String FIELD_USERNAME = "username";
