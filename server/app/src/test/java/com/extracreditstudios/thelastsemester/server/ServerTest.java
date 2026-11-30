@@ -64,12 +64,15 @@ class ServerTest {
 
     @Test
     void headDeleteAccountPageSendsSameHeadersAsGetWithoutBody() throws Exception {
+        HttpResponse<String> get = send(request("GET", DELETE_ACCOUNT_PAGE));
         HttpResponse<String> response = send(request("HEAD", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
-        assertEquals(String.valueOf(indexHtml.length),
-            response.headers().firstValue("Content-Length").orElse(""));
+        assertEquals(get.headers().firstValue("Content-Type"),
+            response.headers().firstValue("Content-Type"));
+        assertEquals(get.headers().firstValue("Content-Length"),
+            response.headers().firstValue("Content-Length"));
         assertEquals("", response.body());
     }
 
