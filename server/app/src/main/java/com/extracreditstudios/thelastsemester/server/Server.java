@@ -59,6 +59,12 @@ public class Server {
         setupLogout(server, ds);
         setupChangePassword(server, ds);
         setupSelectCharacter(server, ds);
+
+        server.get("/protocol-version", ctx -> {
+            ctx.header("Cache-Control", "no-store");
+            ctx.json(java.util.Map.of("protocolVersion", Protocol.VERSION));
+        });
+
         return server;
     }
 
