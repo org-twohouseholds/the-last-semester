@@ -1,0 +1,288 @@
+package com.extracreditstudios.thelastsemester.screens.settings;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Net;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.JsonWriter;
+import com.badlogic.gdx.utils.SerializationException;
+import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+
+
+public class LoginScreen extends AuthScreen {
+
+    private static final String LOGIN_URL =
+        "https://the-last-semester.twohouseholds.com/auth/login";
+
+    private static final String PROTOCOL_VERSION = "1.0.0";
+    private static final String FIELD_USERNAME = "username";
+    private static final String FIELD_PASSWORD = "password";
+    private static final String FIELD_TOKEN = "session_token";
+
+    private static final int STATUS_OK = 200;
+    private static final int STATUS_WRONG_LOGIN = 401;
+
+    private static final int USERNAME_MAX = 20;
+    private static final int PASSWORD_MAX = 128;
+
+    private TextField usernameField;
+    private TextField passwordField;
+    private Table loginButton;
+    private Table registerLink;
+
+    public LoginScreen(TheLastSemesterGame game) {
+        super(game);
+    }
+
+    @Override
+    protected Table createForm() {
+        Texture fieldTexture = kit.texture(DesignKit.TEXT_FIELD);
+        Texture loginTexture = kit.texture(DesignKit.BUTTON_YELLOW);
+
+        usernameField = kit.textField(fieldTexture, "enter name..", false, USERNAME_MAX);
+        passwordField = kit.textField(fieldTexture, "enter password", true, PASSWORD_MAX);
+
+        passwordField.setTextFieldListener((field, c) -> {
+            if (c == '\n' || c == '\r') {
+                onLoginPressed();
+            }
+        });
+
+        loginButton = kit.imageButton(
+            "Login", loginTexture, DesignKit.TEXT_DARK, 0.9f, this::onLoginPressed
+        );
+
+        registerLink = kit.underlinedLink(
+            "Noch kein Konto? Registrieren",
+            Color.WHITE,
+            1.0f,
+            () -> game.goTo(new RegisterScreen(game))
+        );
+
+        float fieldHeight = heightFor(fieldTexture);
+
+        Table form = newForm();
+        form.add(usernameField).height(fieldHeight).padBottom(SPACE_1).row();
+        form.add(passwordField).height(fieldHeight).padBottom(SPACE_2).row();
+        form.add(loginButton).height(heightFor(loginTexture)).padBottom(SPACE_1).row();
+
+
+        form.add(registerLink).fill(false, false).padBottom(SPACE_1).row();
+        addStatusRow(form);
+
+        return form;
+    }
+
+    @Override
+    protected Table createOverlay() {
+        Texture backTexture = kit.texture(DesignKit.BUTTON_PLATE);
+        float backWidth = 180f;
+
+        Table backButton = kit.imageButton("home (test)", backTexture, Color.BLACK, 1.0f, this::onBack);
+
+        Table overlay = newOverlay();
+        overlay.bottom();
+        overlay.add(backButton)
+            .width(backWidth)
+            .height(backWidth * DesignKit.aspect(backTexture))
+            .padBottom(24);
+
+        return overlay;
+    }
+
+    @Override
+    protected TextField[] inputFields() {
+        return new TextField[]{usernameField, passwordField};
+    }
+
+    @Override
+    protected Table submitButton() {
+        return loginButton;
+    }
+
+    private void onLoginPressed() {
+        if (busy) {
+            return;
+        }
+
+        String username = usernameField.getText().trim();
+        String password = passwordField.getText();
+
+        if (username.isEmpty() || password.isEmpty()) {
+            showMessage("Bitte Name und Passwort eingeben", ERROR_COLOR);
+            return;
+        }
+
+        showMessage("Bitte warten...", INFO_COLOR);
+        setBusy(true);
+
+        sendLoginRequest(username, password);
+    }
+
+
+    private void sendLoginRequest(
+        String username,
+        String password
+    ) {
+
+        JsonValue body =
+            new JsonValue(JsonValue.ValueType.object);
+
+        body.addChild(
+            FIELD_USERNAME,
+            new JsonValue(username)
+        );
+
+        body.addChild(
+            FIELD_PASSWORD,
+            new JsonValue(password)
+        );
+
+        Net.HttpRequest request =
+            new com.badlogic.gdx.net.HttpRequestBuilder()
+                .newRequest()
+                .method(Net.HttpMethods.POST)
+                .url(LOGIN_URL)
+                .header("Content-Type", "application/json")
+                .header("protocol-version", PROTOCOL_VERSION)
+                .content(body.toJson(JsonWriter.OutputType.json))
+                .timeout(10000)
+                .build();
+
+        Gdx.net.sendHttpRequest(
+            request,
+            new Net.HttpResponseListener() {
+
+                @Override
+                public void handleHttpResponse(
+                    Net.HttpResponse response
+                ) {
+
+                    int code =
+                        response.getStatus().getStatusCode();
+
+                    String answer =
+                        response.getResultAsString();
+
+                    Gdx.app.log(
+                        "Login",
+                        "Antwort-Code: " + code
+                    );
+
+                    if (code == STATUS_OK) {
+
+                        String token = readToken(answer);
+
+                        if (token != null) {
+                            onLoginSuccess(token);
+                        } else {
+                            onLoginFailed(
+                                "Unerwartete Antwort vom Server"
+                            );
+                        }
+
+                    } else if (code == STATUS_WRONG_LOGIN) {
+
+                        onLoginFailed(
+                            "Name oder Passwort falsch"
+                        );
+
+                    } else if (code == 400) {
+
+                        onLoginFailed("Ungültige Eingabe");
+
+                    } else if (code == 404) {
+
+                        onLoginFailed(
+                            "Login-Adresse nicht gefunden (URL prüfen)"
+                        );
+
+                    } else if (code == 426) {
+
+                        onLoginFailed(
+                            "Bitte Spiel aktualisieren (Protokoll-Version)"
+                        );
+
+                    } else {
+
+                        onLoginFailed(
+                            "Serverfehler (" + code + ")"
+                        );
+                    }
+                }
+
+                @Override
+                public void failed(Throwable t) {
+
+                    Gdx.app.error(
+                        "Login",
+                        "Keine Verbindung",
+                        t
+                    );
+
+                    onLoginFailed(
+                        "Keine Verbindung zum Server"
+                    );
+                }
+
+                @Override
+                public void cancelled() {
+                    onLoginFailed(
+                        "Anfrage abgebrochen"
+                    );
+                }
+            }
+        );
+    }
+
+    private String readToken(String answer) {
+
+        try {
+            JsonValue json =
+                new JsonReader().parse(answer);
+
+            return json == null
+                ? null
+                : json.getString(FIELD_TOKEN, null);
+
+        } catch (SerializationException e) {
+            return null;
+        }
+    }
+
+    private void onLoginSuccess(String token) {
+
+        Gdx.app.postRunnable(() -> {
+
+            Session.start(token);
+
+            game.goTo(
+                new HomeScreen(game)
+            );
+        });
+    }
+
+    private void onLoginFailed(String message) {
+
+        Gdx.app.postRunnable(() -> {
+
+            statusLabel.setText(
+                "Fehler: " + message
+            );
+
+            setBusy(false);
+        });
+    }
+
+    @Override
+    protected void onBack() {
+        game.goTo(new HomeScreen(game));
+    }
+}
