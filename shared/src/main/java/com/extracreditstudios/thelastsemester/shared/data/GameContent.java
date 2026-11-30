@@ -24,10 +24,19 @@ public final class GameContent {
     public static final int BITTER_ONE = 2;
     public static final int ALCOHOLIC = 3;
 
+    // Every effect has its name and its description as a constant.
     static final String EFFECT_ENERGY_REGEN = "Energy Regeneration";
+    private static final String EFFECT_ENERGY_REGEN_DESCRIPTION =
+        "Regain energy at the end of every turn";
     static final String EFFECT_SHORTCUTS = "Shortcuts";
+    private static final String EFFECT_SHORTCUTS_DESCRIPTION =
+        "The Hacker finds shortcuts: extra energy at the end of every turn";
     static final String EFFECT_CYNICISM = "Cynicism";
+    private static final String EFFECT_CYNICISM_DESCRIPTION =
+        "The Bitter One lives on spite: regain HP at the end of every turn";
     static final String EFFECT_MENSA_HEAL = "Mensa Special Heal";
+    private static final String EFFECT_MENSA_HEAL_DESCRIPTION =
+        "Regain HP once after using the perk";
 
     /** Remaining turns of an effect that lasts the whole fight (see ActiveEffect). */
     private static final int WHOLE_FIGHT = -1;
@@ -69,18 +78,16 @@ public final class GameContent {
     public static EffectSystem createEffectSystem() {
         EffectSystem effectSystem = new EffectSystem();
         effectSystem.getRegistry().register(new Effect(EFFECT_ENERGY_REGEN,
-            "Regain energy at the end of every turn", EffectType.ENERGY_GAIN,
+            EFFECT_ENERGY_REGEN_DESCRIPTION, EffectType.ENERGY_GAIN,
             EffectTiming.AFTER_TURN, WHOLE_FIGHT, BalanceConfig.ENERGY_REGEN_PER_TURN));
         effectSystem.getRegistry().register(new Effect(EFFECT_SHORTCUTS,
-            "The Hacker finds shortcuts: extra energy at the end of every turn",
-            EffectType.ENERGY_GAIN, EffectTiming.AFTER_TURN, WHOLE_FIGHT,
-            BalanceConfig.HACKER_PASSIVE_ENERGY));
+            EFFECT_SHORTCUTS_DESCRIPTION, EffectType.ENERGY_GAIN, EffectTiming.AFTER_TURN,
+            WHOLE_FIGHT, BalanceConfig.HACKER_PASSIVE_ENERGY));
         effectSystem.getRegistry().register(new Effect(EFFECT_CYNICISM,
-            "The Bitter One lives on spite: regain HP at the end of every turn",
-            EffectType.HEAL, EffectTiming.AFTER_TURN, WHOLE_FIGHT,
-            BalanceConfig.BITTER_ONE_PASSIVE_HEAL));
+            EFFECT_CYNICISM_DESCRIPTION, EffectType.HEAL, EffectTiming.AFTER_TURN,
+            WHOLE_FIGHT, BalanceConfig.BITTER_ONE_PASSIVE_HEAL));
         effectSystem.getRegistry().register(new Effect(EFFECT_MENSA_HEAL,
-            "Regain HP once after using the perk", EffectType.HEAL, EffectTiming.AFTER_ATTACK, 1,
+            EFFECT_MENSA_HEAL_DESCRIPTION, EffectType.HEAL, EffectTiming.AFTER_ATTACK, 1,
             BalanceConfig.MENSA_SPECIAL_HEAL));
         return effectSystem;
     }
@@ -103,18 +110,25 @@ public final class GameContent {
     }
 
     /**
-     * A fresh fighter of this character with its passive. The passive is not bought and not
-     * chosen: it is an effect that lasts the whole fight. Every fighter also gets the energy
-     * regeneration.
+     * A fresh CharacterInstance of this character, ready for a fight: full HP and energy, its
+     * passive and the energy regeneration. The passive is not bought and not chosen, it is an
+     * effect that lasts the whole fight. Use this instead of {@code new CharacterInstance(...)},
+     * which would have neither the passive nor the regeneration.
      */
-    public static CharacterInstance newFighter(int characterId) {
-        CharacterInstance fighter = new CharacterInstance(character(characterId));
-        fighter.putActiveEffect(new ActiveEffect(EFFECT_ENERGY_REGEN, WHOLE_FIGHT));
-        fighter.putActiveEffect(new ActiveEffect(passiveOf(characterId), WHOLE_FIGHT));
-        return fighter;
+    public static CharacterInstance newCharacterInstance(int characterId) {
+        CharacterInstance instance = new CharacterInstance(character(characterId));
+        instance.putActiveEffect(new ActiveEffect(EFFECT_ENERGY_REGEN, WHOLE_FIGHT));
+        instance.putActiveEffect(new ActiveEffect(passiveOf(characterId), WHOLE_FIGHT));
+        return instance;
     }
 
+    /** The name of the passive effect of a character. Every new character gets its own case. */
     private static String passiveOf(int characterId) {
-        return characterId == HACKER ? EFFECT_SHORTCUTS : EFFECT_CYNICISM;
+        return switch (characterId) {
+            case HACKER -> EFFECT_SHORTCUTS;
+            case BITTER_ONE -> EFFECT_CYNICISM;
+            default -> throw new IllegalArgumentException(
+                "Character is not implemented yet: " + characterId);
+        };
     }
 }
