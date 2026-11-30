@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ServerTest {
 
     private static final String LOOPBACK = "127.0.0.1";
+    private static final String DELETE_ACCOUNT_PAGE = "/delete-account/";
 
     private static Javalin server;
     private static HttpClient client;
@@ -35,7 +36,8 @@ class ServerTest {
     static void setUp() throws IOException {
         try (InputStream stream = ServerTest.class.getResourceAsStream(
                 "/static/delete-account/index.html")) {
-            assertNotNull(stream, "Expected /static/index.html resource on classpath");
+            assertNotNull(stream,
+                "Expected /static/delete-account/index.html resource on classpath");
             indexHtml = stream.readAllBytes();
         }
         // No test reaches the database, so no DataSource is needed.
@@ -52,8 +54,8 @@ class ServerTest {
     }
 
     @Test
-    void getRootServesStaticHtmlWithoutProtocolVersion() throws Exception {
-        HttpResponse<String> response = send(request("GET", "/"));
+    void getDeleteAccountPageServesStaticHtmlWithoutProtocolVersion() throws Exception {
+        HttpResponse<String> response = send(request("GET", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
@@ -61,8 +63,8 @@ class ServerTest {
     }
 
     @Test
-    void headRootSendsSameHeadersAsGetWithoutBody() throws Exception {
-        HttpResponse<String> response = send(request("HEAD", "/"));
+    void headDeleteAccountPageSendsSameHeadersAsGetWithoutBody() throws Exception {
+        HttpResponse<String> response = send(request("HEAD", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
@@ -72,8 +74,8 @@ class ServerTest {
     }
 
     @Test
-    void getRootWithQueryParametersServesStaticHtml() throws Exception {
-        HttpResponse<String> response = send(request("GET", "/?source=test"));
+    void getDeleteAccountPageWithQueryParametersServesStaticHtml() throws Exception {
+        HttpResponse<String> response = send(request("GET", DELETE_ACCOUNT_PAGE + "?source=test"));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
@@ -192,7 +194,7 @@ class ServerTest {
         try {
             String prefixedUrl = urlOf(prefixed) + "/prefix";
 
-            HttpResponse<String> page = send(request(prefixedUrl, "GET", "/"));
+            HttpResponse<String> page = send(request(prefixedUrl, "GET", DELETE_ACCOUNT_PAGE));
             assertEquals(200, page.statusCode());
             assertHtml(page);
 
