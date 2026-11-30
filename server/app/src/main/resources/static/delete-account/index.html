@@ -239,7 +239,7 @@
                     cache: "no-store"
                 });
 
-                if (response.status === 204 || response.ok) {
+                if (response.status === 204) {
                     passwordInput.value = "";
                     formView.hidden = true;
                     doneView.hidden = false;
