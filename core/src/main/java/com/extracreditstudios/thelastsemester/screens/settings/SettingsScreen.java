@@ -29,8 +29,7 @@ public class SettingsScreen extends BaseScreen {
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 
-    // TODO: echte Datenschutz-URL eintragen
-    private static final String PRIVACY_POLICY_URL = "https://example.org/datenschutz";
+    private static final String PRIVACY_POLICY_URL = "https://the-last-semester.twohouseholds.com/privacy/index.html";
 
     private static final float MENU_WIDTH = 312f;
     private static final Color DELETE_COLOR = new Color(240f / 255f, 91f / 255f, 98f / 255f, 1f);
