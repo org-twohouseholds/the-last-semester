@@ -41,25 +41,21 @@ public final class GameContent {
     /** Remaining turns of an effect that lasts the whole fight (see ActiveEffect). */
     private static final int WHOLE_FIGHT = -1;
 
+    // Name, damage, energy cost, speed, effects, description, CP price (0 = not for sale).
     private static final Ability BASIC_ATTACK = new Ability(
         "Basic Attack", BalanceConfig.BASIC_ATTACK_DAMAGE, 0, BalanceConfig.BASIC_ATTACK_SPEED,
-        List.of());
+        List.of(), "A simple hit. It costs no energy, so you can always use it.", 0);
 
-    // TODO: Ability gets "description" and "cpCost" later (see the TODO in Ability). Before
-    // implementing, adapt all places that call new Ability(...). These are the values for it:
-    //   Basic Attack    0 CP  "A simple hit. It costs no energy, so you can always use it."
-    //   Copy & Paste   25 CP  "Copy a classmate's answers. Fast and cheap."
-    //   Deadline Panic 50 CP  "Panic before the deadline unleashes a huge hit. Very fast, but
-    //                          very expensive."
-    //   Mensa Special  35 CP  "Hit slowly, then eat a hot meal to heal yourself."
-    //   All-Nighter    40 CP  "Study through the night for a heavy hit. Strong, but slow."
-
-    // Name, damage, energy cost, speed, effects.
+    // Name, damage, energy cost, speed, effects, description, CP price.
     private static final List<Ability> PERKS = List.of(
-        new Ability("Copy & Paste", 30, 4, 7, List.of()),
-        new Ability("Deadline Panic", 50, 8, 8, List.of()),
-        new Ability("Mensa Special", 15, 4, 3, List.of(EFFECT_MENSA_HEAL)),
-        new Ability("All-Nighter", 45, 7, 4, List.of()));
+        new Ability("Copy & Paste", 30, 4, 7, List.of(),
+            "Copy a classmate's answers. Fast and cheap.", 25),
+        new Ability("Deadline Panic", 50, 8, 8, List.of(),
+            "Panic before the deadline unleashes a huge hit. Very fast, but very expensive.", 50),
+        new Ability("Mensa Special", 15, 4, 3, List.of(EFFECT_MENSA_HEAL),
+            "Hit slowly, then eat a hot meal to heal yourself.", 35),
+        new Ability("All-Nighter", 45, 7, 4, List.of(),
+            "Study through the night for a heavy hit. Strong, but slow.", 40));
 
     private GameContent() {
     }
