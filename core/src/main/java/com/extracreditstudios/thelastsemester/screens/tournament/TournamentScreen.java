@@ -1,5 +1,5 @@
 
-package com.extracreditstudios.thelastsemester.screens.lobby;
+package com.extracreditstudios.thelastsemester.screens.tournament;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -14,7 +14,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
-import com.extracreditstudios.thelastsemester.screens.DesignKit;
+import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 
 public class TournamentScreen extends BaseScreen {
