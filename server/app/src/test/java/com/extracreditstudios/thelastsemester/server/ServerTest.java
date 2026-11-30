@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import java.io.IOException;
 import java.io.InputStream;
@@ -76,6 +77,16 @@ class ServerTest {
         assertEquals(200, response.statusCode());
         assertHtml(response);
         assertTrue(response.body().contains("<!DOCTYPE html>"));
+    }
+
+    @Test
+    void protocolVersionCanBeDiscoveredWithoutAProtocolHeader() throws Exception {
+        HttpResponse<String> response = send(request("GET", "/protocol-version"));
+
+        assertEquals(200, response.statusCode());
+        assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(Protocol.VERSION,
+            new ObjectMapper().readTree(response.body()).path("protocolVersion").asText());
     }
 
     @ParameterizedTest(name = "{0} {1}")
