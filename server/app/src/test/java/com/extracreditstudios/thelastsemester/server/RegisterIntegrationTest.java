@@ -35,10 +35,11 @@ class RegisterIntegrationTest {
 
             stmt.execute("""
                 CREATE TABLE account (
-                    username VARCHAR(20) PRIMARY KEY,
-                    password_hash VARCHAR(255),
-                    session_token_hash VARCHAR(255),
-                    selected_character_id INT DEFAULT 0
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+		       	username VARCHAR(20) NOT NULL UNIQUE,
+			password_hash VARCHAR(255),
+			session_token_hash VARCHAR(255),
+			selected_character_id INT DEFAULT 0
                 )
                 """);
         }
