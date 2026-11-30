@@ -33,7 +33,8 @@ class ServerTest {
 
     @BeforeAll
     static void setUp() throws IOException {
-        try (InputStream stream = ServerTest.class.getResourceAsStream("/static/index.html")) {
+        try (InputStream stream = ServerTest.class.getResourceAsStream(
+                "/static/delete-account/index.html")) {
             assertNotNull(stream, "Expected /static/index.html resource on classpath");
             indexHtml = stream.readAllBytes();
         }
