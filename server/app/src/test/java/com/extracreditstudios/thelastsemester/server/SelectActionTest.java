@@ -38,7 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class SelectActionIntegrationTest {
+class SelectActionTest {
 
     private static final String LOOPBACK = "127.0.0.1";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -196,10 +196,10 @@ class SelectActionIntegrationTest {
     }
 
     @Test
-    void nonParticipantIsForbidden() throws Exception {
+    void accountWithoutLobbyCannotSubmit() throws Exception {
         HttpResponse<String> response = select(outsiderToken, request(aliceAbility.toDTO()));
 
-        assertEquals(403, response.statusCode());
+        assertEquals(409, response.statusCode());
         assertEquals(0, match.getStateVersion());
     }
 
@@ -226,6 +226,20 @@ class SelectActionIntegrationTest {
     }
 
     @Test
+    void negativeSpeedIsBadRequest() throws Exception {
+        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, -1, "Description", 0);
+
+        assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
+    }
+
+    @Test
+    void negativeCpCostIsBadRequest() throws Exception {
+        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, 1, "Description", -1);
+
+        assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
+    }
+
+    @Test
     void abilityThatExceedsCurrentEnergyIsConflict() throws Exception {
         Ability expensiveAbility = new Ability(
             "Too expensive", 10, 51, 4, List.of(), "Costs more energy than available", 0);
@@ -245,6 +259,10 @@ class SelectActionIntegrationTest {
 
         assertEquals(204, aliceResponse.statusCode());
         assertEquals(204, bobResponse.statusCode());
+        assertEquals(1, match.getTurnNumber());
+
+        match.tick(System.currentTimeMillis());
+
         assertEquals(2, match.getTurnNumber());
         assertTrue(match.getStateVersion() > 0);
     }
