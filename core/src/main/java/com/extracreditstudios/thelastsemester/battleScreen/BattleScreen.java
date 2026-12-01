@@ -11,8 +11,8 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
-import com.extracreditstudios.thelastsemester.screens.lobby.FinalWinner;
-import com.extracreditstudios.thelastsemester.screens.lobby.TournamentScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 
