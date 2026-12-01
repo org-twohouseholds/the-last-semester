@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ServerTest {
 
     private static final String LOOPBACK = "127.0.0.1";
+    private static final String DELETE_ACCOUNT_PAGE = "/delete-account/";
 
     private static Javalin server;
     private static HttpClient client;
@@ -32,8 +34,10 @@ class ServerTest {
 
     @BeforeAll
     static void setUp() throws IOException {
-        try (InputStream stream = ServerTest.class.getResourceAsStream("/static/index.html")) {
-            assertNotNull(stream, "Expected /static/index.html resource on classpath");
+        try (InputStream stream = ServerTest.class.getResourceAsStream(
+                "/static/delete-account/index.html")) {
+            assertNotNull(stream,
+                "Expected /static/delete-account/index.html resource on classpath");
             indexHtml = stream.readAllBytes();
         }
         // No test reaches the database, so no DataSource is needed.
@@ -50,8 +54,8 @@ class ServerTest {
     }
 
     @Test
-    void getRootServesStaticHtmlWithoutProtocolVersion() throws Exception {
-        HttpResponse<String> response = send(request("GET", "/"));
+    void getDeleteAccountPageServesStaticHtmlWithoutProtocolVersion() throws Exception {
+        HttpResponse<String> response = send(request("GET", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
@@ -59,23 +63,36 @@ class ServerTest {
     }
 
     @Test
-    void headRootSendsSameHeadersAsGetWithoutBody() throws Exception {
-        HttpResponse<String> response = send(request("HEAD", "/"));
+    void headDeleteAccountPageSendsSameHeadersAsGetWithoutBody() throws Exception {
+        HttpResponse<String> get = send(request("GET", DELETE_ACCOUNT_PAGE));
+        HttpResponse<String> response = send(request("HEAD", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
-        assertEquals(String.valueOf(indexHtml.length),
-            response.headers().firstValue("Content-Length").orElse(""));
+        assertEquals(get.headers().firstValue("Content-Type"),
+            response.headers().firstValue("Content-Type"));
+        assertEquals(get.headers().firstValue("Content-Length"),
+            response.headers().firstValue("Content-Length"));
         assertEquals("", response.body());
     }
 
     @Test
-    void getRootWithQueryParametersServesStaticHtml() throws Exception {
-        HttpResponse<String> response = send(request("GET", "/?source=test"));
+    void getDeleteAccountPageWithQueryParametersServesStaticHtml() throws Exception {
+        HttpResponse<String> response = send(request("GET", DELETE_ACCOUNT_PAGE + "?source=test"));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
         assertTrue(response.body().contains("<!DOCTYPE html>"));
+    }
+
+    @Test
+    void protocolVersionCanBeDiscoveredWithoutAProtocolHeader() throws Exception {
+        HttpResponse<String> response = send(request("GET", "/protocol-version"));
+
+        assertEquals(200, response.statusCode());
+        assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(Protocol.VERSION,
+            new ObjectMapper().readTree(response.body()).path("protocolVersion").asText());
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -180,7 +197,7 @@ class ServerTest {
         try {
             String prefixedUrl = urlOf(prefixed) + "/prefix";
 
-            HttpResponse<String> page = send(request(prefixedUrl, "GET", "/"));
+            HttpResponse<String> page = send(request(prefixedUrl, "GET", DELETE_ACCOUNT_PAGE));
             assertEquals(200, page.statusCode());
             assertHtml(page);
 

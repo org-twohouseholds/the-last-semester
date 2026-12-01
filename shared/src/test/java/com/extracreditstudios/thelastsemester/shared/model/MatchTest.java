@@ -24,7 +24,7 @@ class MatchTest {
     private final Ability attack = new Ability("Attack", 10, 0, 5, List.of(), "description", 2 );
     private final Ability slowAttack = new Ability("Slow Attack", 10, 0, 3, List.of(), "description", 2 );
     private final EffectSystem effectSystem = new EffectSystem();
-    private final static Player enrico = new Player("Enrico");
+    private final static Player enrico = new Player(null,"Enrico");
     private TournamentParticipation alice;
     private TournamentParticipation bob;
     private Match match;

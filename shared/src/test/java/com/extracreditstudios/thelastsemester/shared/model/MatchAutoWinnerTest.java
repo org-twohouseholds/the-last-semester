@@ -34,7 +34,7 @@ class MatchAutoWinnerTest {
 
     private TournamentParticipation fighter(String name) {
         return new TournamentParticipation(
-            new CharacterInstance(new Character("Test", 100, 50, attack)), new Player(name));
+            new CharacterInstance(new Character("Test", 100, 50, attack)), new Player(null, name));
     }
 
     @Test

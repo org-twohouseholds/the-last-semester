@@ -1,5 +1,5 @@
 
-package com.extracreditstudios.thelastsemester.screens.lobby;
+package com.extracreditstudios.thelastsemester.screens.tournament;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
@@ -10,7 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Align;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
-import com.extracreditstudios.thelastsemester.screens.DesignKit;
+import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 
 public class FinalWinner extends BaseScreen {

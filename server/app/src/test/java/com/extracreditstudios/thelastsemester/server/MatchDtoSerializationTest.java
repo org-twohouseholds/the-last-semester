@@ -22,9 +22,9 @@ class MatchDtoSerializationTest {
         Ability own = new Ability("Own Perk", 20, 5, 9, List.of(), "Own description", 7);
         Ability secret = new Ability("Opponent Secret", 15, 3, 8, List.of(), "Secret description", 4);
         TournamentParticipation alice = new TournamentParticipation(
-            new CharacterInstance(new Character("A", 100, 50, basic)), new Player("Alice"));
+            new CharacterInstance(new Character("A", 100, 50, basic)), new Player(null,"Alice"));
         TournamentParticipation bob = new TournamentParticipation(
-            new CharacterInstance(new Character("B", 100, 50, basic)), new Player("Bob"));
+            new CharacterInstance(new Character("B", 100, 50, basic)), new Player(null,"Bob"));
         alice.getCharacter().addPerk(own);
         bob.getCharacter().addPerk(secret);
 
