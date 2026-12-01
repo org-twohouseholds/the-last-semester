@@ -7,6 +7,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.Delete;
 import com.extracreditstudios.thelastsemester.shared.messages.Login;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
@@ -18,6 +19,7 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.ForbiddenResponse;
@@ -81,6 +83,7 @@ public class Server {
         setupLobbyPolling(server, ds);
         setupMatchPolling(server, ds);
         setupSelectCharacter(server, ds);
+        selectAction(server, ds);
 
         server.get("/protocol-version", ctx -> {
             ctx.header("Cache-Control", "no-store");
@@ -236,6 +239,52 @@ public class Server {
             if (!AccountStore.selectCharacter(ds, session_token_hash, request.character_id())) {
                 ctx.header("WWW-Authenticate", "Bearer");
                 throw new UnauthorizedResponse("A valid session token is required");
+            }
+            ctx.status(204);
+        });
+    }
+
+    private static void selectAction(Javalin server, DataSource ds) {
+        server.post("/api/fight/select", ctx -> {
+            String session_token = checkAndGetSessionToken(ctx);
+            String session_token_hash = SessionTokens.hash(session_token);
+            Account account;
+            try {
+                account = AccountStore.getAccountBySessionTokenHash(ds, session_token_hash);
+            } catch (UnauthorizedResponse e) {
+                ctx.header("WWW-Authenticate", "Bearer");
+                throw new UnauthorizedResponse("A valid session token is required");
+            }
+
+            SelectAction.Request request = MessageValidator.validateSelectAction(ctx);
+            Match match;
+            TournamentParticipation participant;
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
+                    throw new NotFoundResponse("Match not found");
+                }
+                match = findMatch(lobby, account.id())
+                    .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
+                    .orElseThrow(() -> new NotFoundResponse("Match not found"));
+                participant = participantOf(match, account.id());
+            }
+
+            // Muss, weil Thread wie mehrere HTTP Anfragen funktionieren
+            synchronized (match) {
+                if (request.turn() != match.getTurnNumber()) {
+                    throw new ConflictResponse("The requested turn is no longer current");
+                }
+
+                Ability ability = participant.getCharacter().getAbilities().stream()
+                    .filter(candidate -> candidate.toDTO().equals(request.ability()))
+                    .findFirst()
+                    .orElseThrow(() -> new BadRequestResponse("Ability is not available to this player"));
+
+                if (!match.submitAbility(participant, ability)) {
+                    throw new ConflictResponse("The action cannot be submitted at this time");
+                }
             }
             ctx.status(204);
         });
