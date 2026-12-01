@@ -66,7 +66,7 @@ class LobbyEndpointsTest {
     @BeforeAll
     static void startServer() throws SQLException {
         ds = new JdbcDataSource();
-        ds.setURL("jdbc:h2:mem:login_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
+        ds.setURL("jdbc:h2:mem:lobby_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
         createSchema();
         server = Server.createServer(ds).start("127.0.0.1", 0);
     }
