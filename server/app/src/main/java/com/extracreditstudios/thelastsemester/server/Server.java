@@ -16,7 +16,6 @@ import com.extracreditstudios.thelastsemester.shared.model.Character;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.extracreditstudios.thelastsemester.shared.model.Ability;
 import com.extracreditstudios.thelastsemester.shared.model.Match;
-import com.extracreditstudios.thelastsemester.shared.model.Tournament;
 import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -24,7 +23,6 @@ import com.zaxxer.hikari.HikariDataSource;
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.http.BadRequestResponse;
-import io.javalin.http.ConflictResponse;
 import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.ForbiddenResponse;
@@ -264,18 +262,21 @@ public class Server {
             }
 
             SelectAction.Request request = MessageValidator.validateSelectAction(ctx);
-            Match match = findMatch(request.lobbyId(), request.matchId());
-            if (match == null) {
-                throw new NotFoundResponse("Match not found");
-            }
-
+            Match match;
             TournamentParticipation participant;
-            if (match.getParticipantA().getPlayer().getUsername().equals(account.username())) {
-                participant = match.getParticipantA();
-            } else if (match.getParticipantB().getPlayer().getUsername().equals(account.username())) {
-                participant = match.getParticipantB();
-            } else {
-                throw new ForbiddenResponse("You are not a participant in this match");
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                if (player == null || player.getLobby() == null) {
+                    throw new ForbiddenResponse("You are not a participant in this match");
+                }
+                Lobby lobby = checkAndGetLobby(player);
+                if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
+                    throw new NotFoundResponse("Match not found");
+                }
+                match = findMatch(lobby, account.id())
+                    .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
+                    .orElseThrow(() -> new NotFoundResponse("Match not found"));
+                participant = participantOf(match, account.id());
             }
 
             // Muss, weil Thread wie mehrere HTTP Anfragen funktionieren

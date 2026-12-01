@@ -4,17 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.server.db.AccountStore;
+import com.extracreditstudios.thelastsemester.server.db.Account;
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.model.Ability;
 import com.extracreditstudios.thelastsemester.shared.model.Character;
-import com.extracreditstudios.thelastsemester.shared.model.CharacterInstance;
 import com.extracreditstudios.thelastsemester.shared.model.Lobby;
 import com.extracreditstudios.thelastsemester.shared.model.Match;
 import com.extracreditstudios.thelastsemester.shared.model.Player;
-import com.extracreditstudios.thelastsemester.shared.model.Tournament;
 import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,10 +23,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.lang.reflect.Field;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterAll;
@@ -46,8 +48,12 @@ class SelectActionIntegrationTest {
     private static Javalin server;
     private static String baseUrl;
 
-    private Tournament tournament;
+    private Lobby lobby;
     private Match match;
+    private Player alice;
+    private Player bob;
+    private Long aliceId;
+    private Long bobId;
     private String lobbyId;
     private String matchId;
     private String aliceToken;
@@ -66,7 +72,8 @@ class SelectActionIntegrationTest {
              Statement statement = connection.createStatement()) {
             statement.execute("""
                 CREATE TABLE account (
-                    username VARCHAR(20) PRIMARY KEY,
+                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    username VARCHAR(20) UNIQUE,
                     password_hash VARCHAR(255),
                     session_token_hash VARCHAR(255),
                     selected_character_id INT DEFAULT 0
@@ -86,7 +93,7 @@ class SelectActionIntegrationTest {
     }
 
     @BeforeEach
-    void createMatchAndSessions() throws SQLException {
+    void createMatchAndSessions() throws SQLException, ReflectiveOperationException {
         try (Connection connection = dataSource.getConnection();
              Statement statement = connection.createStatement()) {
             statement.executeUpdate("DELETE FROM account");
@@ -96,35 +103,47 @@ class SelectActionIntegrationTest {
         bobToken = createSession("select_action_bob");
         outsiderToken = createSession("select_action_guest");
 
+        Account aliceAccount = AccountStore.getAccount(dataSource, "select_action_alice");
+        Account bobAccount = AccountStore.getAccount(dataSource, "select_action_bob");
+        aliceId = aliceAccount.id();
+        bobId = bobAccount.id();
+
         lobbyId = UUID.randomUUID().toString();
         EffectSystem effectSystem = new EffectSystem();
-        Lobby lobby = new Lobby(lobbyId, 60_000L, effectSystem);
+        lobby = new Lobby(lobbyId, 60_000L, effectSystem);
 
         aliceAbility = new Ability("Alice attack", 10, 0, 5, List.of(), "Alice attack", 0);
         bobAbility = new Ability("Bob attack", 10, 0, 3, List.of(), "Bob attack", 0);
 
-        Player alice = new Player("select_action_alice");
-        Player bob = new Player("select_action_bob");
+        alice = new Player(aliceId, "select_action_alice");
+        bob = new Player(bobId, "select_action_bob");
         alice.setLobby(lobby);
         bob.setLobby(lobby);
+        alice.setCharacter(new Character("Alice", 100, 50, aliceAbility));
+        bob.setCharacter(new Character("Bob", 100, 50, bobAbility));
         lobby.addPlayer(alice);
         lobby.addPlayer(bob);
 
-        aliceParticipation = new TournamentParticipation(
-            new CharacterInstance(new Character("Alice", 100, 50, aliceAbility)), alice);
-        TournamentParticipation bobParticipation = new TournamentParticipation(
-            new CharacterInstance(new Character("Bob", 100, 50, bobAbility)), bob);
-
-        tournament = new Tournament(List.of(aliceParticipation, bobParticipation), effectSystem, lobby);
-        match = tournament.getBracket().get(0);
+        lobby.startTournament();
+        match = lobby.getTournament().getBracket().get(0);
+        aliceParticipation = match.getParticipantA().getPlayer().getAccountId().equals(aliceId)
+            ? match.getParticipantA() : match.getParticipantB();
         matchId = match.getMatchId();
-        Server.registerTournament(tournament);
+        serverLobbies().add(lobby);
+        serverPlayers().put(aliceId, alice);
+        serverPlayers().put(bobId, bob);
     }
 
     @AfterEach
-    void removeMatch() {
-        if (tournament != null) {
-            Server.removeTournament(tournament);
+    void removeMatch() throws ReflectiveOperationException {
+        if (lobby != null) {
+            serverLobbies().remove(lobby);
+        }
+        if (aliceId != null) {
+            serverPlayers().remove(aliceId);
+        }
+        if (bobId != null) {
+            serverPlayers().remove(bobId);
         }
     }
 
@@ -267,5 +286,19 @@ class SelectActionIntegrationTest {
 
         return CLIENT.send(request.build(),
             HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<Lobby> serverLobbies() throws ReflectiveOperationException {
+        Field field = Server.class.getDeclaredField("lobbies");
+        field.setAccessible(true);
+        return (Set<Lobby>) field.get(null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<Long, Player> serverPlayers() throws ReflectiveOperationException {
+        Field field = Server.class.getDeclaredField("account2Player");
+        field.setAccessible(true);
+        return (Map<Long, Player>) field.get(null);
     }
 }
