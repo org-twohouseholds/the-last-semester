@@ -3,6 +3,7 @@ package com.extracreditstudios.thelastsemester.shared.model;
 import java.util.UUID;
 
 public class Player {
+    private Long accountId;
     private final UUID playerId = UUID.randomUUID();
     private String username;
 
@@ -12,8 +13,8 @@ public class Player {
     private Lobby lobby = null;
 
 
-    //for Testing?
-    public Player(String username) {
+    public Player(Long accountId, String username) {
+        this.accountId = accountId;
         this.username = username;
     }
 
@@ -29,6 +30,10 @@ public class Player {
 
     public UUID getPlayerId() {
         return playerId;
+    }
+
+    public Long getAccountId() {
+        return accountId;
     }
 
     public String getUsername() {

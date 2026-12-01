@@ -28,8 +28,8 @@ class MatchPlaythroughTest {
     private final Ability aussitzen = new Ability("Aussitzen", 8, 0, 4, List.of(), "description", 2 );
     private final Ability altklausur = new Ability("Altklausur", 20, 10, 9, List.of(), "description", 2 );
 
-    private final Player terence = new Player("Terence");
-    private final Player kim = new Player("Kim");
+    private final Player terence = new Player(null,"Terence");
+    private final Player kim = new Player(null,"Kim");
 
     private final TournamentParticipation hacker = fighter("Hacker", 80, 30, tippen, exploit, simpleHealAbility, kim);
     private final TournamentParticipation student = fighter("Ewiger Student", 100, 20, aussitzen, altklausur, simpleHealAbility, terence);
