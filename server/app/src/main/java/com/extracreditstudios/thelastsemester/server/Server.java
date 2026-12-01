@@ -14,9 +14,6 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.extracreditstudios.thelastsemester.shared.model.Character;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
-import com.extracreditstudios.thelastsemester.shared.model.Ability;
-import com.extracreditstudios.thelastsemester.shared.model.Match;
-import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -38,8 +35,6 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.sql.SQLException;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import javax.sql.DataSource;
@@ -266,9 +261,6 @@ public class Server {
             TournamentParticipation participant;
             synchronized (lobbies) {
                 Player player = account2Player.get(account.id());
-                if (player == null || player.getLobby() == null) {
-                    throw new ForbiddenResponse("You are not a participant in this match");
-                }
                 Lobby lobby = checkAndGetLobby(player);
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
                     throw new NotFoundResponse("Match not found");
@@ -292,9 +284,6 @@ public class Server {
 
                 if (!match.submitAbility(participant, ability)) {
                     throw new ConflictResponse("The action cannot be submitted at this time");
-                }
-                if (match.bothSubmitted()) {
-                    match.resolveTurn(System.currentTimeMillis());
                 }
             }
             ctx.status(204);
