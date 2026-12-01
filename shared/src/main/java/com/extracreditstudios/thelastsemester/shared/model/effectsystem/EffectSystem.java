@@ -11,7 +11,7 @@ public class EffectSystem {
     }
 
     public void applyEffects(CharacterInstance source, CharacterInstance target, EffectTiming timing) {
-        if(source.getActiveEffects().equals(null) || source.isDefeated() || target.isDefeated()){
+        if(source.getActiveEffects() == null || source.isDefeated() || target.isDefeated()){
             return;
         }
 

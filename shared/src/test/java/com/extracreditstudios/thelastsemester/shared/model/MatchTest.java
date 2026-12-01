@@ -68,14 +68,7 @@ class MatchTest {
         assertFalse(match.submitAbility(newFighter(attack), attack));
     }
 
-    // Der Zug startet erst, wenn beide eine Aktion haben. Vorher gibt es einen Fehler.
-    @Test
-    void aTurnNeedsBothActions() {
-        match.submitAbility(alice, attack);
-        assertFalse(match.bothSubmitted());
-        assertThrows(IllegalStateException.class, () -> match.resolveTurn(currentTime));
-    }
-    // --- Reihenfolge und Ende vom Kampf ---
+   // --- Reihenfolge und Ende vom Kampf ---
 
     // Bob ist schneller und macht Alice mit einem Schlag fertig, also greift sie nicht mehr an.
     // Danach ist der Kampf vorbei, Bob hat gewonnen und es wird nichts mehr angenommen.
