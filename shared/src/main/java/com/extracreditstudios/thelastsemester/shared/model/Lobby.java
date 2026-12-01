@@ -1,5 +1,6 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
 
@@ -98,16 +99,11 @@ public class Lobby {
         while (playerList.size() < maxPlayers) {
             Player bot = Player.bot(botNumber++, this);
             //TODO: how to set a real Character to bot. Random???
-            bot.setCharacter(new Character("test", 1, 1,
-                new Ability("test_ability", 1, 1, 1, List.of("effect"), "test", 1)));
+            bot.setCharacterInstance(GameContent.newCharacterInstance(0));
             playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
-            .map(player -> {
-                Character character = player.getCharacter();
-                CharacterInstance characterInstance = new CharacterInstance(character);
-                return new TournamentParticipation(characterInstance, player);
-            }).toList();
+            .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
         this.tournament = new Tournament(participants, effectSystem, this);
         this.tournament.start();
     }
@@ -131,7 +127,7 @@ public class Lobby {
         return new LobbyDTO(lobbyID, stateVersion, phase,
             deadlineMillis, maxPlayers, playerList
             .stream()
-            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacter().name(), p.isBot()))
+            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(), p.isBot()))
             .toList());
     }
 
