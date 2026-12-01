@@ -112,8 +112,9 @@ public class MessageValidator {
             .check(r -> r.ability() != null
                     && r.ability().name() != null && !r.ability().name().isBlank()
                     && r.ability().baseDamage() >= 0 && r.ability().energyCost() >= 0
+                    && r.ability().speed() >= 0 && r.ability().cpCost() >= 0
                     && r.ability().description() != null && !r.ability().description().isBlank(),
-                "Ability must have a name and description, with non-negative damage and energy cost")
+                "Ability must have a name and description, with non-negative damage, energy cost, speed, and CP cost")
             .get();
     }
 
