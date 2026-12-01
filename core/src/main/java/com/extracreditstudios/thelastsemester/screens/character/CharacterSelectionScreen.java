@@ -170,9 +170,8 @@ public class CharacterSelectionScreen extends BaseScreen {
         addButton("Learn more", plateTexture, btnX, learnY, btnW, btnH,
             () -> game.goTo(new CharacterInfoScreen(game, character)));
 
-        // TODO: gewählten Charakter speichern (character), dann weiter
         addButton("Choose", chooseTexture, btnX, learnY - btnH - 10, btnW, btnH,
-            () -> game.goTo(new HomeScreen(game)));
+            () -> CharacterApi.select(character, () -> game.goTo(new HomeScreen(game))));
 
         // Zurück-Pfeil und Name über dem Zettel
         float backW = screenW * 0.12f;

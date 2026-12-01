@@ -13,7 +13,7 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
-
+import com.extracreditstudios.thelastsemester.screens.character.CharacterApi;
 
 public class HomeScreen extends BaseScreen {
 
@@ -72,10 +72,12 @@ public class HomeScreen extends BaseScreen {
 
     private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
         ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
+        selector.select(Session.getSelectedCharacterId());
 
-        selector.setSelectionListener(
-            character -> Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName)
-        );
+        selector.setSelectionListener(character -> {
+            Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName);
+            CharacterApi.select(character, null);
+        });
 
         float freeHeight = Math.max(150f, availableHeight);
         float championHeight = freeHeight * 1.7f;
