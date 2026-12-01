@@ -10,6 +10,8 @@ import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import java.util.ArrayList;
 import java.util.List;
 import com.extracreditstudios.thelastsemester.battleScreen.Attack;
+import com.extracreditstudios.thelastsemester.screens.uicore.UiAssets;
+import com.extracreditstudios.thelastsemester.screens.settings.LoginScreen;
 
 public class TheLastSemesterGame extends Game {
 
@@ -26,15 +28,21 @@ public class TheLastSemesterGame extends Game {
         cp += amount;
     }
 
+    /** Skin, Schrift und AssetManager, einmal für die ganze App (siehe DesignKit). */
+    private UiAssets ui;
+
     @Override
     public void create() {
         Gdx.input.setCatchKey(Input.Keys.BACK, true);
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
         prefs = Gdx.app.getPreferences("the-last-semester");
+
+        // Muss vor dem ersten Screen existieren: Jeder Screen baut ein DesignKit
+        ui = new UiAssets();
+
         //setScreen(new HomeScreen(this));
-        setScreen(new HomeScreen(this));
-        //setScreen(new LoginScreen(this));
-        //gives you the basic attack
+        setScreen(new LoginScreen(this));
+
         // feste attacken zum testen ohne shop
         unlockedAttacks.add(new Attack("Basic Attack", 20, 0));
         unlockedAttacks.add(new Attack("Coffee Rush", 60, 55));
@@ -78,6 +86,10 @@ public class TheLastSemesterGame extends Game {
         return prefs;
     }
 
+    public UiAssets ui() {
+        return ui;
+    }
+
     @Override
     public void dispose() {
         Screen current = getScreen();
@@ -86,5 +98,8 @@ public class TheLastSemesterGame extends Game {
             current.dispose();
         }
         skin.dispose();
+
+        // zuletzt: Die Screens oben geben ihre Bilder noch beim AssetManager zurück
+        ui.dispose();
     }
 }

@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.server.db;
 
 import com.extracreditstudios.thelastsemester.server.security.Passwords;
+
 import io.javalin.http.ConflictResponse;
 import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.NotFoundResponse;
@@ -11,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+
 import javax.sql.DataSource;
 
 public class AccountStore {
@@ -35,8 +37,8 @@ public class AccountStore {
         }
     }
 
-    public static void changePassword(DataSource ds, String sessionTokenHash,
-                                      String oldPassword, String newPassword) throws SQLException {
+    public static void changePassword(DataSource ds, String sessionTokenHash, String oldPassword,
+                                      String newPassword) throws SQLException {
         String oldHash;
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
@@ -56,9 +58,8 @@ public class AccountStore {
         String newHash = Passwords.hash(newPassword);
 
         try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement(
-                 "UPDATE account SET password_hash = ? "
-                     + "WHERE session_token_hash = ? AND password_hash = ?")) {
+             PreparedStatement ps = c.prepareStatement("UPDATE account SET password_hash = ? " +
+                 "WHERE session_token_hash = ? AND password_hash = ?")) {
             ps.setString(1, newHash);
             ps.setString(2, sessionTokenHash);
             ps.setString(3, oldHash);
@@ -68,8 +69,7 @@ public class AccountStore {
         }
     }
 
-    public static String findPasswordHash(DataSource ds, String session_token_hash)
-        throws SQLException {
+    public static String findPasswordHash(DataSource ds, String session_token_hash) throws SQLException {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
                  "SELECT password_hash FROM account WHERE session_token_hash = ?")) {
@@ -94,21 +94,65 @@ public class AccountStore {
         }
     }
 
+    public static void deleteAccountByUsername(DataSource ds, String username, String passwordHash)
+        throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                 "DELETE FROM account WHERE username = ? " +
+                     "AND CAST(password_hash AS BINARY) = CAST(? AS BINARY)")) {
+            ps.setString(1, username);
+            ps.setString(2, passwordHash);
+            if (ps.executeUpdate() == 0) {
+                throw new ConflictResponse("Account changed before deletion");
+            }
+        }
+    }
+
+    /**
+     * Returns false if no account has this session token.
+     */
+    public static boolean selectCharacter(DataSource ds, String session_token_hash,
+                                          int character_id) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                 "UPDATE account SET selected_character_id = ? WHERE session_token_hash = ?")) {
+            ps.setInt(1, character_id);
+            ps.setString(2, session_token_hash);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     public static Account getAccount(DataSource ds, String username) throws SQLException {
         try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement("SELECT * FROM account WHERE username = ?")) {
+             PreparedStatement ps = c.prepareStatement(
+                 "SELECT * FROM account WHERE username = ?")) {
             ps.setString(1, username);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
-                return new Account(rs.getString("username"), rs.getString("password_hash"),
+                return new Account(rs.getLong("id"), rs.getString("username"), rs.getString("password_hash"),
                     rs.getString("session_token_hash"), rs.getInt("selected_character_id"));
             }
         }
         throw new NotFoundResponse("Account with username: " + username + " not found");
     }
 
-    public static void updateSessionToken(DataSource ds, String username, String session_token_hash) throws
-        SQLException {
+    public static Account getAccountBySessionTokenHash(DataSource ds, String sessionTokenHash) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                 "SELECT * FROM account WHERE session_token_hash = ?")) {
+            ps.setString(1, sessionTokenHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new Account(rs.getLong("id"), rs.getString("username"), rs.getString("password_hash"),
+                        rs.getString("session_token_hash"), rs.getInt("selected_character_id"));
+                }
+            }
+        }
+        throw new UnauthorizedResponse("Invalid session");
+    }
+
+    public static void updateSessionToken(DataSource ds, String username,
+                                          String session_token_hash) throws SQLException {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
                  "UPDATE account SET session_token_hash = ? WHERE username = ?")) {
