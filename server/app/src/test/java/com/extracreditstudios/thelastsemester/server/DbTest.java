@@ -124,12 +124,13 @@ class DbTest {
     @Test
     void selectCharacterWithUnknownSessionTokenIsUnauthorized() throws Exception {
         createAccount("alice");
+        Integer initialSelection = selectedCharacterId("alice");
 
         HttpResponse<String> response = selectCharacter(SessionTokens.newToken(), 2);
 
         assertEquals(401, response.statusCode());
         assertEquals("Bearer", response.headers().firstValue("WWW-Authenticate").orElse(""));
-        assertNull(selectedCharacterId("alice"));
+        assertEquals(initialSelection, selectedCharacterId("alice"));
     }
 
     @Test
@@ -449,10 +450,11 @@ class DbTest {
     @Test
     void selectCharacterAfterLogoutIsUnauthorized() throws Exception {
         String token = createAccount("alice");
+        Integer initialSelection = selectedCharacterId("alice");
         AccountStore.setSessionTokenNull(ds, SessionTokens.hash(token));
 
         assertEquals(401, selectCharacter(token, 2).statusCode());
-        assertNull(selectedCharacterId("alice"));
+        assertEquals(initialSelection, selectedCharacterId("alice"));
     }
 
     @Test
