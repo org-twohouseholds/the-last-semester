@@ -56,10 +56,12 @@ public class BattleScreen extends ScreenAdapter {
 
     private PerkAnimation perkAnimation;
     private PassiveAnimation passiveAnimation;
+    private KnockoutAnimation knockoutAnimation;
+    private boolean knockoutPlayed = false;
     private int playedAttacks = 0;
     private boolean passivesPlayed = false;
-    // short pause after the last hit, so the final animation is visible
-    private float finishDelay = 1.5f;
+    // pause after the last hit, so the K.O. animation can play completely
+    private float finishDelay = KnockoutAnimation.TOTAL_DURATION;
     private Battle battle;
     private float roundTimeLeft = ROUND_DURATION;
     private boolean roundOver = false;
@@ -100,6 +102,7 @@ public class BattleScreen extends ScreenAdapter {
         );
         perkAnimation = new PerkAnimation(stage, attackFont);
         passiveAnimation = new PassiveAnimation(stage, attackFont);
+        knockoutAnimation = new KnockoutAnimation(stage, attackFont);
         Gdx.input.setInputProcessor(stage);
     }
 
@@ -139,7 +142,7 @@ public class BattleScreen extends ScreenAdapter {
 
         Fighter hackerFighter = new Fighter(new Attack[] {});
 
-       // bitter.hp = 50;
+        // bitter.hp = 50;
         //bitter.energy = 100;
 
         battle = new Battle(bitter, hackerFighter);
@@ -187,7 +190,7 @@ public class BattleScreen extends ScreenAdapter {
     }
 
     private void finishBattle() {
-      // TournamentScreen zum testen entfernt
+        // TournamentScreen zum testen entfernt
       /*  game.addCP(10);
         if (players.length > 2) {
 
@@ -202,17 +205,17 @@ public class BattleScreen extends ScreenAdapter {
 
         } else {
 */
-            boolean isUserWinner = true;
-            String winnerName = players[0];
-            int earnedPoints = 30;
+        boolean isUserWinner = true;
+        String winnerName = players[0];
+        int earnedPoints = 30;
 
-            game.goTo(new FinalWinner(
-                game,
-                isUserWinner,
-                winnerName,
-                earnedPoints
-            ));
-        }
+        game.goTo(new FinalWinner(
+            game,
+            isUserWinner,
+            winnerName,
+            earnedPoints
+        ));
+    }
 
 
     // updates all UI elements with current battle data
@@ -237,6 +240,17 @@ public class BattleScreen extends ScreenAdapter {
             perkAnimation.play(
                 sceneView.getPlayer(), sceneView.getEnemy(),
                 battle.lastAttack, battle.lastDamage
+            );
+        }
+
+        // a fighter reached 0 hp -> play the K.O. animation once
+        if (battle.isOver() && !knockoutPlayed) {
+            knockoutPlayed = true;
+            boolean playerWon = battle.enemy.hp <= 0;
+            knockoutAnimation.play(
+                playerWon ? sceneView.getEnemy() : sceneView.getPlayer(),
+                playerWon ? sceneView.getPlayer() : sceneView.getEnemy(),
+                playerWon
             );
         }
     }
@@ -280,6 +294,10 @@ public class BattleScreen extends ScreenAdapter {
             passiveAnimation.dispose();
         }
 
+        if (knockoutAnimation != null) {
+            knockoutAnimation.dispose();
+        }
+
         if (attackFont != null) {
             attackFont.dispose();
         }
@@ -293,4 +311,3 @@ public class BattleScreen extends ScreenAdapter {
         }
     }
 }
-
