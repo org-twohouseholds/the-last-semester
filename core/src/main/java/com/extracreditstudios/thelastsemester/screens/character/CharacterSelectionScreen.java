@@ -53,7 +53,7 @@ public class CharacterSelectionScreen extends BaseScreen {
     protected void buildUi() {
         noteTexture = kit.texture("finaldesign_data/zettel_light.png");
         noteBigTexture = kit.texture(DesignKit.POPUP_NOTE);
-        pinTexture = kit.texture("finaldesign_data/Stecknadel.png");
+        pinTexture = kit.texture("finaldesign_data/stecknadel.png");
         arrowTexture = kit.texture(DesignKit.BACK_ARROW);
         chooseTexture = kit.texture(DesignKit.BUTTON_YELLOW);
         plateTexture = kit.texture(DesignKit.BUTTON_PLATE);
