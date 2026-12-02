@@ -4,391 +4,323 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.net.HttpRequestBuilder;
-import com.badlogic.gdx.scenes.scene2d.Actor;
-import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
-import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup;
-import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.utils.Scaling;
+import com.badlogic.gdx.scenes.scene2d.ui.Value;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
-import com.extracreditstudios.thelastsemester.screens.ChangePasswordScreen;
-import com.extracreditstudios.thelastsemester.screens.DesignKit;
+import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
 
+// Settings-Screen: Menü mit vier Einträgen (Privacy, Passwort ändern, Log Out, Konto löschen)
+// und Bestätigungs-Popups. Oben links der Back-Pfeil.
 public class SettingsScreen extends BaseScreen {
 
     private static final String TAG = "Settings";
 
     private static final String DELETE_ACCOUNT_URL =
         "https://the-last-semester.twohouseholds.com/api/account/delete";
+
     private static final String PROTOCOL_VERSION = "1.0.0";
 
-    private static final String PRIVACY_POLICY_URL =
-        "https://example.org/datenschutz";
+    // TODO: echte Datenschutz-URL eintragen
+    private static final String PRIVACY_POLICY_URL = "https://example.org/datenschutz";
 
-    private static final String BACKGROUND_FILE =
-        "finaldesign_data/setting_background.png";
-
-    private static final String BUTTON_FILE =
-        "finaldesign_data/button_new_yellow.png";
-
-    private static final String BACK_BUTTON_FILE =
-        "finaldesign_data/button_setting.png";
-
-    private static final float BUTTON_WIDTH_FRAC = 0.76f;
-
-    private static final float BUTTON_X = 0.51f;
-    private static final float[] BUTTON_Y = {0.45f, 0.55f, 0.65f, 0.75f};
-
-    private static final float BACK_X = 0.51f;
-    private static final float BACK_Y = 0.87f;
-
-    //private static final Color TEXT_DARK =
-    // new Color(0.1f, 0.1f, 0.1f, 1f);
+    private static final float MENU_WIDTH = 312f;
+    private static final Color DELETE_COLOR = new Color(240f / 255f, 91f / 255f, 98f / 255f, 1f);
 
     private final DesignKit kit = new DesignKit();
 
-    private Texture bgTexture;
-    private Texture buttonTexture;
-    private Texture backButtonTexture;
+    // werden in Menü und Popups gebraucht
+    private Texture plateTexture;
+    private Texture greenTexture;
+    private Texture redTexture;
+    private Texture fieldTexture;
 
-    public SettingsScreen(TheLastSemesterGame game) { super(game); }
+    private DesignKit.Popup popup;
+    private TextField passwordField;
+    private Label deleteStatusLabel;
+    private boolean deleting = false; // Löschen läuft gerade, kein zweites Absenden
+
+    public SettingsScreen(TheLastSemesterGame game) {
+        super(game);
+    }
 
     @Override
     protected void buildUi() {
+        plateTexture = kit.texture(DesignKit.BUTTON_PLATE);
+        greenTexture = kit.texture(DesignKit.BUTTON_GREEN);
+        redTexture = kit.texture(DesignKit.BUTTON_RED);
+        fieldTexture = kit.texture(DesignKit.TEXT_FIELD);
 
-        // Texturen über DesignKit laden
-        bgTexture = kit.texture(BACKGROUND_FILE);
-        buttonTexture = kit.texture(BUTTON_FILE);
-        backButtonTexture = kit.texture(BACK_BUTTON_FILE);
+        Texture background = kit.texture(DesignKit.SETTINGS_BACKGROUND);
+        Texture arrowTexture = kit.texture(DesignKit.BACK_ARROW);
 
-        float buttonAspect =
-            buttonTexture.getHeight() / (float) buttonTexture.getWidth();
+        root.setBackground(new TextureRegionDrawable(new TextureRegion(background)));
 
-        float backButtonAspect =
-            backButtonTexture.getHeight() / (float) backButtonTexture.getWidth();
+        // Menü beginnt unterhalb des Titels im Hintergrundbild
+        root.top();
+        root.add(createMenu())
+            .width(MENU_WIDTH)
+            .padTop(Value.percentHeight(0.40f, root));
 
-        Board board = new Board(bgTexture, buttonAspect);
+        // Back-Pfeil oben links
+        Image backButton = kit.imageOnly(arrowTexture, this::onBack);
 
-        // Privacy Policy
-        board.place(
-            plateButton(
-                "Privacy Policy",
-                () -> Gdx.net.openURI(PRIVACY_POLICY_URL)
-            ),
-            BUTTON_X,
-            BUTTON_Y[0],
-            BUTTON_WIDTH_FRAC
-        );
+        Table overlay = new Table();
+        overlay.setFillParent(true);
+        overlay.top().left();
+        overlay.add(backButton)
+            .width(68)
+            .height(68 * DesignKit.aspect(arrowTexture))
+            .padLeft(26)
+            .padTop(76);
 
-        // Change Password
-        board.place(
-            plateButton(
-                "Change Password",
-                () -> game.goTo(new ChangePasswordScreen())
-            ),
-            BUTTON_X,
-            BUTTON_Y[1],
-            BUTTON_WIDTH_FRAC
-        );
-
-        // Log Out
-        board.place(
-            plateButton("Log Out", this::logOut),
-            BUTTON_X,
-            BUTTON_Y[2],
-            BUTTON_WIDTH_FRAC
-        );
-
-        // Delete Account
-        board.place(
-            plateButton(
-                "Delete Account",
-                this::showDeleteAccountDialog
-            ),
-            BUTTON_X,
-            BUTTON_Y[3],
-            BUTTON_WIDTH_FRAC
-        );
-
-        // Back-Button unter den drei gelben Buttons
-        board.place(
-            backButton(),
-            BACK_X,
-            BACK_Y,
-            BUTTON_WIDTH_FRAC * 0.55f,
-            backButtonAspect
-        );
-
-        stage.addActor(board);
-        board.toBack();
+        stage.addActor(overlay);
     }
 
-    private Table plateButton(String text, Runnable action) {
-        return kit.imageButton(
-            text,
-            buttonTexture,
-            DesignKit.TEXT_DARK,
-            1.3f,
-            action
-        );
+    private Table createMenu() {
+        Table menu = new Table();
+        menu.defaults().growX();
+
+        addMenuButton(menu, "Privacy Policy", plateTexture, () -> Gdx.net.openURI(PRIVACY_POLICY_URL));
+        addMenuButton(menu, "Change Password", plateTexture, () -> game.goTo(new ChangePasswordScreen(game)));
+        addMenuButton(menu, "Log Out", kit.texture(DesignKit.BUTTON_YELLOW), this::showLogoutPopup);
+
+        // der Link behält seine natürliche Größe
+        menu.add(kit.underlinedLink("Delete Account", DELETE_COLOR, 1.1f, this::showDeleteConfirmPopup))
+            .fill(false, false);
+
+        return menu;
     }
 
-    private Table backButton() {
-        return kit.imageButton(
-            "Back",
-            backButtonTexture,
-            Color.BLACK,
-            1.2f,
-            this::onBack
-        );
-    }
+    private void addMenuButton(Table menu, String text, Texture texture, Runnable action) {
+        Table button = kit.imageButton(text, texture, DesignKit.TEXT_DARK, 1.3f, action);
 
-    private void showDeleteAccountDialog() {
-        TextField passwordField = new TextField("", skin);
-        passwordField.setMessageText("Enter your password");
-        passwordField.setPasswordMode(true);
-        passwordField.setPasswordCharacter('*');
-
-        Label statusLabel = new Label("", skin);
-        statusLabel.setFontScale(1.0f);
-        statusLabel.setWrap(true);
-
-        TextButton deleteButton = kit.button("Delete", "second");
-        TextButton cancelButton = kit.button("Cancel", "second");
-
-        // Dialog weiterhin mit dem BaseScreen-Skin erstellen
-        Dialog dialog = new Dialog(
-            "Delete Account",
-            skin,
-            "dialog"
-        ) {
-            @Override
-            protected void result(Object object) {
-                if (Boolean.TRUE.equals(object)) {
-                    cancel();
-                    deleteAccount(this, passwordField, statusLabel, deleteButton);
-                }
-            }
-        };
-
-        Label.LabelStyle titleStyle = new Label.LabelStyle(
-            dialog.getTitleLabel().getStyle()
-        );
-
-        titleStyle.font = kit.font();
-
-        dialog.getTitleLabel().setStyle(titleStyle);
-        dialog.getTitleLabel().setFontScale(1.3f);
-
-        // Warnhinweis mit Patrick Hand
-        Label.LabelStyle warningStyle = new Label.LabelStyle(
-            kit.skin().get("default", Label.LabelStyle.class)
-        );
-
-        warningStyle.font = kit.font();
-        statusLabel.setStyle(warningStyle);
-
-        Label warning = new Label(
-            "Do you really want to delete your account?\nThis cannot be undone.",
-            warningStyle
-        );
-
-        warning.setFontScale(1.2f);
-        warning.setWrap(true);
-
-        dialog.getContentTable()
-            .pad(16)
-            .add(warning)
-            .width(280)
+        menu.add(button)
+            .height(MENU_WIDTH * DesignKit.aspect(texture))
+            .padBottom(16)
             .row();
-        dialog.getContentTable()
-            .add(passwordField)
-            .width(280)
-            .padTop(12)
-            .row();
-        dialog.getContentTable()
-            .add(statusLabel)
-            .width(280)
-            .padTop(8);
-
-        deleteButton.getLabel().setFontScale(1.2f);
-        cancelButton.getLabel().setFontScale(1.2f);
-
-        dialog.button(deleteButton, true);
-        dialog.button(cancelButton, false);
-
-        dialog.show(stage);
     }
 
-    private void deleteAccount(
-        Dialog dialog,
-        TextField passwordField,
-        Label statusLabel,
-        TextButton deleteButton
-    ) {
-        if (deleteButton.isDisabled()) {
+    private void showLogoutPopup() {
+        showConfirmPopup("Log out?", "Are you sure you want to log out?", "Log out", greenTexture, 0.68f, 0.28f, () -> {
+            hidePopup();
+            Logout.run(() -> game.goTo(new LoginScreen(game)));
+        });
+    }
+
+    private void showDeleteConfirmPopup() {
+        showConfirmPopup("Delete Account", "Are you sure you want to delete your account?",
+            "Delete", redTexture, 0.60f, 0.32f, this::showDeletePasswordPopup);
+    }
+
+    // Popup mit "Cancel" und einem Aktions-Button untereinander
+    private void showConfirmPopup(String title, String message, String actionText, Texture actionTexture,
+                                  float buttonWidthFrac, float cancelY, Runnable action) {
+        if (popup != null) {
+            return;
+        }
+
+        float buttonWidth = stage.getWidth() * buttonWidthFrac;
+        float buttonHeight = buttonWidth * DesignKit.aspect(actionTexture);
+
+        DesignKit.Popup p = kit.popup(stage.getWidth(), stage.getHeight(), title, message, this::hidePopup);
+        p.addCenteredButton("Cancel", plateTexture, buttonWidth, buttonHeight, cancelY, this::hidePopup);
+        p.addCenteredButton(actionText, actionTexture, buttonWidth, buttonHeight, 0.12f, action);
+
+        showPopup(p);
+    }
+
+    private void showDeletePasswordPopup() {
+        float screenW = stage.getWidth();
+
+        DesignKit.Popup p = kit.popup(screenW, stage.getHeight(), "Delete Account",
+            "Please enter your password to continue.", this::hidePopup);
+
+        passwordField = kit.textField(fieldTexture, "Enter password", true, 100);
+        float fieldWidth = screenW * 0.68f;
+        passwordField.setBounds((screenW - fieldWidth) / 2f, p.yOnNote(0.38f), fieldWidth, 48);
+        p.addActor(passwordField);
+
+        deleteStatusLabel = kit.whiteLabel("", Color.BLACK, 0.85f);
+        deleteStatusLabel.setBounds(p.noteX + p.noteWidth * 0.10f, p.yOnNote(0.39f), p.noteWidth * 0.80f, 30);
+        p.addActor(deleteStatusLabel);
+
+        // Cancel und Delete nebeneinander
+        float groupWidth = screenW * 0.68f;
+        float gap = screenW * 0.025f;
+        float buttonWidth = (groupWidth - gap) / 2f;
+        float buttonHeight = groupWidth * DesignKit.aspect(redTexture);
+        float startX = (screenW - groupWidth) / 2f;
+
+        p.addButton("Cancel", plateTexture, startX, 0.16f, buttonWidth, buttonHeight, this::hidePopup);
+        p.addButton("Delete", redTexture, startX + buttonWidth + gap, 0.16f,
+            buttonWidth, buttonHeight, this::submitDeleteAccount);
+
+        showPopup(p);
+    }
+
+    private void showPopup(DesignKit.Popup newPopup) {
+        if (popup != null) {
+            popup.remove();
+        }
+
+        popup = newPopup;
+        stage.addActor(popup);
+    }
+
+    private void hidePopup() {
+        if (popup != null) {
+            popup.remove();
+            popup = null;
+        }
+
+        passwordField = null;
+        deleteStatusLabel = null;
+    }
+
+
+
+    private void submitDeleteAccount() {
+
+        if (passwordField == null || deleting) {
             return;
         }
 
         String password = passwordField.getText().trim();
+
         if (password.isEmpty()) {
-            statusLabel.setText("Password is required.");
+            deleteStatusLabel.setText("Password is required.");
             return;
         }
 
         String token = Session.getToken();
+
         if (token == null || token.isEmpty()) {
-            statusLabel.setText("Not logged in.");
+            deleteStatusLabel.setText("Not logged in.");
             return;
         }
 
-        deleteButton.setDisabled(true);
-        statusLabel.setText("Deleting account...");
+        deleteStatusLabel.setText("Deleting account...");
+        deleting = true;
 
-        String jsonBody = "{\"password\":\"" + escapeJson(password) + "\"}";
+        String jsonBody =
+            "{\"password\":\"" + escapeJson(password) + "\"}";
 
-        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
-            .method(Net.HttpMethods.POST)
-            .url(DELETE_ACCOUNT_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
-            .header("Authorization", "Bearer " + token)
-            .header("Content-Type", "application/json")
-            .content(jsonBody)
-            .timeout(10000)
-            .build();
+        Net.HttpRequest request =
+            new HttpRequestBuilder().newRequest()
+                .method(Net.HttpMethods.POST)
+                .url(DELETE_ACCOUNT_URL)
+                .header("protocol-version", PROTOCOL_VERSION)
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .content(jsonBody)
+                .timeout(10000)
+                .build();
 
-        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
-            @Override
-            public void handleHttpResponse(Net.HttpResponse response) {
-                int code = response.getStatus().getStatusCode();
-                String body = response.getResultAsString();
-                Gdx.app.log(TAG, "Delete account status: " + code);
+        Gdx.net.sendHttpRequest(
+            request,
+            new Net.HttpResponseListener() {
 
-                Gdx.app.postRunnable(() -> {
-                    if (code >= 200 && code < 300) {
-                        dialog.hide();
-                        Session.end();
-                        game.goTo(new LoginScreen(game));
-                    } else {
-                        deleteButton.setDisabled(false);
-                        statusLabel.setText("Failed (" + code + ")" + (body != null && !body.isEmpty() ? ": " + body : ""));
-                    }
-                });
+                @Override
+                public void handleHttpResponse(
+                    Net.HttpResponse response
+                ) {
+
+                    int code =
+                        response.getStatus().getStatusCode();
+
+                    String body =
+                        response.getResultAsString();
+
+                    Gdx.app.log(
+                        TAG,
+                        "Delete account status: " + code
+                    );
+
+                    Gdx.app.postRunnable(() -> {
+
+                        deleting = false;
+
+                        if (code >= 200 && code < 300) {
+
+                            hidePopup();
+                            Session.end();
+
+                            game.goTo(new LoginScreen(game));
+
+                        } else if (deleteStatusLabel != null) {
+
+                            deleteStatusLabel.setText(
+                                "Failed (" + code + ")"
+                                    + (body != null && !body.isEmpty()
+                                    ? ": " + body
+                                    : "")
+                            );
+                        }
+                    });
+                }
+
+                @Override
+                public void failed(Throwable t) {
+
+                    Gdx.app.error(
+                        TAG,
+                        "Delete account failed",
+                        t
+                    );
+
+                    Gdx.app.postRunnable(() -> {
+                        deleting = false;
+                        if (deleteStatusLabel != null) {
+                            deleteStatusLabel.setText(
+                                "Server unreachable."
+                            );
+                        }
+                    });
+                }
+
+                @Override
+                public void cancelled() {
+
+                    Gdx.app.postRunnable(() -> {
+                        deleting = false;
+                        if (deleteStatusLabel != null) {
+                            deleteStatusLabel.setText(
+                                "Request cancelled."
+                            );
+                        }
+                    });
+                }
             }
-
-            @Override
-            public void failed(Throwable t) {
-                Gdx.app.error(TAG, "Delete account failed", t);
-                Gdx.app.postRunnable(() -> {
-                    deleteButton.setDisabled(false);
-                    statusLabel.setText("Server unreachable.");
-                });
-            }
-
-            @Override
-            public void cancelled() {
-                Gdx.app.postRunnable(() -> {
-                    deleteButton.setDisabled(false);
-                    statusLabel.setText("Request cancelled.");
-                });
-            }
-        });
+        );
     }
 
     private static String escapeJson(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+        return value
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"");
     }
 
-    private void logOut() { Logout.run(() -> game.goTo(new LoginScreen(game))); }
-
     @Override
-    protected void onBack() { game.goTo(new HomeScreen(game)); }
+    protected void onBack() {
+        if (popup != null) {
+            hidePopup();
+        } else {
+            game.goTo(new HomeScreen(game));
+        }
+    }
 
     @Override
     public void dispose() {
         super.dispose();
         kit.dispose();
-    }
-
-    private static class Board extends WidgetGroup {
-
-        private final Image bg;
-        private final float buttonAspect;
-
-        private final Array<Actor> items = new Array<>();
-        private final Array<float[]> pos = new Array<>();
-
-        Board(Texture texture, float buttonAspect) {
-            this.buttonAspect = buttonAspect;
-
-            bg = new Image(texture);
-            bg.setScaling(Scaling.stretch);
-
-            addActor(bg);
-            setFillParent(true);
-        }
-
-        void place(
-            Actor actor,
-            float fx,
-            float fyFromTop,
-            float widthFrac
-        ) {
-            place(
-                actor,
-                fx,
-                fyFromTop,
-                widthFrac,
-                buttonAspect
-            );
-        }
-
-        void place(
-            Actor actor,
-            float fx,
-            float fyFromTop,
-            float widthFrac,
-            float aspect
-        ) {
-            addActor(actor);
-
-            items.add(actor);
-            pos.add(
-                new float[]{fx, fyFromTop, widthFrac, aspect}
-            );
-        }
-
-        @Override
-        public void layout() {
-            float w = getWidth();
-            float h = getHeight();
-
-            bg.setBounds(0, 0, w, h);
-
-            for (int i = 0; i < items.size; i++) {
-                Actor actor = items.get(i);
-                float[] p = pos.get(i);
-
-                if (p[2] > 0f) {
-                    float actorWidth = p[2] * w;
-                    float actorHeight = actorWidth * p[3];
-
-                    actor.setSize(actorWidth, actorHeight);
-                }
-
-                actor.setPosition(
-                    p[0] * w - actor.getWidth() / 2f,
-                    (1f - p[1]) * h - actor.getHeight() / 2f
-                );
-            }
-        }
     }
 }

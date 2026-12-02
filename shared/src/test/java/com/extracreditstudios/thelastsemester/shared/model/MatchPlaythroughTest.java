@@ -11,7 +11,6 @@ import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTi
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -22,32 +21,35 @@ class MatchPlaythroughTest {
 
     private final EffectSystem effectSystem = new EffectSystem();
     private final Effect simpleHealEffect = new Effect("Basic Heal", "Dieser Effekt heilt dich einmalig um 8 Leben",EffectType.HEAL, EffectTiming.AFTER_ATTACK, 1, 8.0);
-    private final Ability simpleHealAbility = new Ability("Bier Trinken", 0, 0, 9, List.of(simpleHealEffect.getName()));
+    private final Ability simpleHealAbility = new Ability("Bier Trinken", 0, 0, 9, List.of(simpleHealEffect.getName()), "description", 2 );
 
-    private final Ability tippen = new Ability("Tippen", 10, 0, 6, List.of());
-    private final Ability exploit = new Ability("Exploit", 25, 15, 8, List.of());
-    private final Ability aussitzen = new Ability("Aussitzen", 8, 0, 4, List.of());
-    private final Ability altklausur = new Ability("Altklausur", 20, 10, 9, List.of());
+    private final Ability tippen = new Ability("Tippen", 10, 0, 6, List.of(), "description", 2 );
+    private final Ability exploit = new Ability("Exploit", 25, 15, 8, List.of(), "description", 2 );
+    private final Ability aussitzen = new Ability("Aussitzen", 8, 0, 4, List.of(), "description", 2 );
+    private final Ability altklausur = new Ability("Altklausur", 20, 10, 9, List.of(), "description", 2 );
 
-    private final TournamentParticipation hacker = fighter("Hacker", 80, 30, tippen, exploit, simpleHealAbility);
-    private final TournamentParticipation student = fighter("Ewiger Student", 100, 20, aussitzen, altklausur, simpleHealAbility);
-    private final Match match = new Match(hacker, student, effectSystem);
+    private final Player terence = new Player(null,"Terence");
+    private final Player kim = new Player(null,"Kim");
+
+    private final TournamentParticipation hacker = fighter("Hacker", 80, 30, tippen, exploit, simpleHealAbility, kim);
+    private final TournamentParticipation student = fighter("Ewiger Student", 100, 20, aussitzen, altklausur, simpleHealAbility, terence);
+    private final Match match = new Match(hacker, student, effectSystem, null);
 
     public void setUpGame(){
         effectSystem.getRegistry().register(simpleHealEffect);
     }
 
-    private static TournamentParticipation fighter(String name, int hp, int energy, Ability basicAttack, Ability perk, Ability perk2) {
+    private static TournamentParticipation fighter(String name, int hp, int energy, Ability basicAttack, Ability perk, Ability perk2, Player player) {
         CharacterInstance instance = new CharacterInstance(new Character(name, hp, energy, basicAttack));
         instance.addPerk(perk);
         instance.addPerk(perk2);
-        return new TournamentParticipation(instance);
+        return new TournamentParticipation(instance, player);
     }
 
     private void playTurn(Ability hackerChoice, Ability studentChoice) {
         assertTrue(match.submitAbility(hacker, hackerChoice));
         assertTrue(match.submitAbility(student, studentChoice));
-        match.resolveTurn();
+        match.resolveTurn(System.currentTimeMillis());
     }
 
     private void assertHpAndEnergy(int hackerHp, int hackerEnergy, int studentHp, int studentEnergy) {
