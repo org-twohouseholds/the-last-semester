@@ -4,7 +4,7 @@
 - accounts
   - username: unique (case-insensitive), 3-20 characters
   - password: min. 15 characters
-    - stored as salted hash (random salt, Argon2id?)
+    - stored as salted hash (random salt, Argon2id)
   - (rate-limit failed logins)
 - login -> session token (random)
   - client sends with every request (for authentication)
@@ -13,3 +13,34 @@
   - deleted on logout
   - expires? (30d?)
 - (Spring Boot Security?)
+
+
+## Current implementation
+
+- accounts
+  - username: 3-20 characters (letters, digits and underscore)
+  - password: 15-128 characters
+  - password hashing: Argon2id with random salt
+    - iterations: 2
+    - memory: 19 MiB
+    - parallelism: 1
+  - passwords are never stored as plain text
+
+- session token
+  - generated using `SecureRandom` (32 random bytes)
+  - Base64 encoded (44 characters)
+  - stored as SHA-256 hash in the database
+  - generated on registration and successful login
+  - successful login replaces the previous token
+  - invalidated on logout or account deletion
+  - remains valid after a password change
+  - no expiration implemented yet
+
+- account deletion
+  - requires session token and password
+  - alternatively possible with username and password
+
+- open points
+  - rate limiting for failed logins
+  - session token expiration
+

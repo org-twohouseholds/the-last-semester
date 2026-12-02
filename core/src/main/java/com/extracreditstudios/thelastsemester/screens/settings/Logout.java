@@ -8,7 +8,7 @@ import com.extracreditstudios.thelastsemester.screens.Session;
 public final class Logout {
 
     /** TODO: LOGOUT_URL nachfragen und ändern */
-    private static final String LOGOUT_URL = "https://the-last-semester.twohouseholds.com/auth/logout";
+    private static final String LOGOUT_URL = "https://the-last-semester.twohouseholds.com/api/auth/logout";
 
     /** TODO: Prüft der Server beim Logout auch die Protokoll-Version? Wenn ja: welche? (ANNAHME: "1.0.0") */
     private static final String PROTOCOL_VERSION = "1.0.0";
