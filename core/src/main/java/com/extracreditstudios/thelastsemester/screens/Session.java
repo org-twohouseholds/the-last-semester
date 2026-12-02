@@ -5,6 +5,7 @@ package com.extracreditstudios.thelastsemester.screens;
 public final class Session {
 
     private static String token;
+    private static String lobbyId;
 
     private Session() {
 
@@ -22,8 +23,17 @@ public final class Session {
         return token != null;
     }
 
+     /** Lobby-ID der aktuellen Lobby, wird vom Lobby-Polling gesetzt */
+     public static String getLobbyId() {
+         return lobbyId;
+     }
+
+     public static void setLobbyId(String id) {
+         lobbyId = id;
+     }
+
     /** Beim Logout wird Token auf null gesetzt */
     public static void end() {
-        token = null;
+        token = null; lobbyId = null;
     }
 }

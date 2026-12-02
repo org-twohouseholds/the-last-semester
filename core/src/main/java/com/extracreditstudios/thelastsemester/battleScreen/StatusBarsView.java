@@ -10,6 +10,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
+import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 
 public class StatusBarsView {
 
@@ -35,6 +37,9 @@ public class StatusBarsView {
     private final ProgressBar enemyHpBar;
     private final ProgressBar enemyEnergyBar;
 
+    private final Label playerLabel;
+    private final Label enemyLabel;
+
     private static final float LABEL_FONT_SCALE = 1.2f;
 
     // creates and positions status bars for both fighters
@@ -56,11 +61,11 @@ public class StatusBarsView {
         // creates labels for both fighters
         Label.LabelStyle labelStyle = new Label.LabelStyle(font, Color.WHITE);
 
-        Label playerLabel = new Label("PLAYER", labelStyle);
+        playerLabel = new Label("PLAYER", labelStyle);
         playerLabel.setAlignment(Align.left);
         playerLabel.setFontScale(LABEL_FONT_SCALE);
 
-        Label enemyLabel = new Label("ENEMY", labelStyle);
+        enemyLabel = new Label("ENEMY", labelStyle);
         enemyLabel.setAlignment(Align.right);
         enemyLabel.setFontScale(LABEL_FONT_SCALE);
 
@@ -118,15 +123,23 @@ public class StatusBarsView {
     }
 
     // updates health and energy bars using the current battle data
-    public void update(Battle battle) {
+    public void update(MatchDTO m) {
+        CombatantDTO self = m.self();
+        CombatantDTO opp = m.opponent();
 
-        // updates the players status bars
-        playerHpBar.setValue(battle.player.hp);
-        playerEnergyBar.setValue(battle.player.energy);
+        playerHpBar.setValue(percent(self.currentHP(), self.maxHP()));
+        playerEnergyBar.setValue(percent(self.currentEnergy(), self.maxEnergy()));
 
-        // updates the enemies status bars in reverse direction
-        enemyHpBar.setValue(enemyHpBar.getMaxValue() - battle.enemy.hp);
-        enemyEnergyBar.setValue(enemyEnergyBar.getMaxValue() - battle.enemy.energy);
+        // Gegner-Balken füllen von rechts, daher invertiert (wie bisher)
+        enemyHpBar.setValue(BAR_MAX - percent(opp.currentHP(), opp.maxHP()));
+        enemyEnergyBar.setValue(BAR_MAX - percent(opp.currentEnergy(), opp.maxEnergy()));
+
+        if (!self.name().contentEquals(playerLabel.getText())) playerLabel.setText(self.name());
+        if (!opp.name().contentEquals(enemyLabel.getText())) enemyLabel.setText(opp.name());
+    }
+
+    private float percent(int current, int max) {
+        return max <= 0 ? 0f : BAR_MAX * current / max;
     }
 }
 
