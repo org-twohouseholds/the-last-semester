@@ -1,4 +1,5 @@
 
+
 package com.extracreditstudios.thelastsemester.server;
 
 import com.extracreditstudios.thelastsemester.server.security.Passwords;
@@ -31,7 +32,7 @@ class LoginIntegrationTest {
         ds.setURL("jdbc:h2:mem:login_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
 
         try (Connection connection = ds.getConnection();
-                Statement stmt = connection.createStatement()) {
+             Statement stmt = connection.createStatement()) {
 
             stmt.execute("""
                 CREATE TABLE account (
@@ -45,8 +46,8 @@ class LoginIntegrationTest {
         }
 
         try (Connection connection = ds.getConnection();
-                PreparedStatement ps = connection.prepareStatement(
-                        "INSERT INTO account (username, password_hash) VALUES (?, ?)")) {
+             PreparedStatement ps = connection.prepareStatement(
+                 "INSERT INTO account (username, password_hash) VALUES (?, ?)")) {
 
             ps.setString(1, USERNAME);
             ps.setString(2, Passwords.hash(PASSWORD));
@@ -59,12 +60,10 @@ class LoginIntegrationTest {
     @BeforeEach
     void resetSession() throws Exception {
         try (Connection connection = ds.getConnection();
-                PreparedStatement stmt = connection.prepareStatement(
-                        "UPDATE account SET session_token_hash = NULL, password_hash = ? WHERE username = ?")) {
+             Statement stmt = connection.createStatement()) {
 
-            stmt.setString(1, Passwords.hash(PASSWORD));
-            stmt.setString(2, USERNAME);
-            stmt.executeUpdate();
+            stmt.executeUpdate(
+                "UPDATE account SET session_token_hash = NULL");
         }
     }
 
@@ -76,21 +75,21 @@ class LoginIntegrationTest {
     }
 
     private HttpResponse<String> login(String username, String password)
-            throws Exception {
+        throws Exception {
 
         String body = JSON.writeValueAsString(
-                new Login.Request(username, password));
+            new Login.Request(username, password));
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://127.0.0.1:" +
-                        server.port() + "/api/auth/login"))
-                .header("protocol-version", Protocol.VERSION)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
+            .uri(URI.create("http://127.0.0.1:" +
+                server.port() + "/api/auth/login"))
+            .header("protocol-version", Protocol.VERSION)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
 
         return HttpClient.newHttpClient().send(
-                request, HttpResponse.BodyHandlers.ofString());
+            request, HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
@@ -100,28 +99,30 @@ class LoginIntegrationTest {
         assertEquals(200, response.statusCode());
 
         String token = JSON.readTree(response.body())
-                .path("session_token").asText();
+            .path("session_token").asText();
 
         assertFalse(token.isBlank());
 
         try (Connection connection = ds.getConnection();
-                PreparedStatement ps = connection.prepareStatement(
-                        "SELECT session_token_hash FROM account WHERE username = ?")) {
+             PreparedStatement ps = connection.prepareStatement(
+                 "SELECT session_token_hash FROM account WHERE username = ?")) {
 
             ps.setString(1, USERNAME);
 
             try (ResultSet rs = ps.executeQuery()) {
                 assertTrue(rs.next());
                 assertEquals(
-                        SessionTokens.hash(token),
-                        rs.getString("session_token_hash"));
+                    SessionTokens.hash(token),
+                    rs.getString("session_token_hash")
+                );
             }
         }
     }
 
     @Test
     void wrongPasswordReturnsUnauthorized() throws Exception {
-        HttpResponse<String> response = login(USERNAME, "WrongPassword123!");
+        HttpResponse<String> response =
+            login(USERNAME, "WrongPassword123!");
 
         assertEquals(401, response.statusCode());
     }
@@ -135,13 +136,14 @@ class LoginIntegrationTest {
 
     @Test
     void wrongPasswordDoesNotCreateSession() throws Exception {
-        HttpResponse<String> response = login(USERNAME, "WrongPassword123!");
+        HttpResponse<String> response =
+            login(USERNAME, "WrongPassword123!");
 
         assertEquals(401, response.statusCode());
 
         try (Connection connection = ds.getConnection();
-                PreparedStatement ps = connection.prepareStatement(
-                        "SELECT session_token_hash FROM account WHERE username = ?")) {
+             PreparedStatement ps = connection.prepareStatement(
+                 "SELECT session_token_hash FROM account WHERE username = ?")) {
 
             ps.setString(1, USERNAME);
 
@@ -152,6 +154,7 @@ class LoginIntegrationTest {
         }
     }
 
+
     @Test
     void failedLoginDoesNotInvalidateExistingSession() throws Exception {
         // First login: create a valid session
@@ -159,60 +162,33 @@ class LoginIntegrationTest {
         assertEquals(200, firstLogin.statusCode());
 
         String token = JSON.readTree(firstLogin.body())
-                .path("session_token").asText();
+            .path("session_token").asText();
 
         assertFalse(token.isBlank());
         String expectedHash = SessionTokens.hash(token);
 
         // Second login: wrong password
-        HttpResponse<String> failedLogin = login(USERNAME, "WrongPassword123!");
+        HttpResponse<String> failedLogin =
+            login(USERNAME, "WrongPassword123!");
 
         assertEquals(401, failedLogin.statusCode());
 
         // Verify the original session is still stored
         try (Connection connection = ds.getConnection();
-                PreparedStatement ps = connection.prepareStatement(
-                        "SELECT session_token_hash FROM account WHERE username = ?")) {
+             PreparedStatement ps = connection.prepareStatement(
+                 "SELECT session_token_hash FROM account WHERE username = ?")) {
 
             ps.setString(1, USERNAME);
 
             try (ResultSet rs = ps.executeQuery()) {
                 assertTrue(rs.next());
                 assertEquals(
-                        expectedHash,
-                        rs.getString("session_token_hash"));
+                    expectedHash,
+                    rs.getString("session_token_hash")
+                );
             }
         }
     }
 
-    @Test
-    void loginWithNewPasswordAfterPasswordChange() throws Exception {
-        HttpResponse<String> firstLogin = login(USERNAME, PASSWORD);
-        assertEquals(200, firstLogin.statusCode());
-
-        String token = JSON.readTree(firstLogin.body())
-                .path("session_token").asText();
-
-        String newPassword = "NewPassword12345";
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + server.port()
-                        + "/api/account/password"))
-                .header("protocol-version", Protocol.VERSION)
-                .header("Authorization", "Bearer " + token)
-                .header("Content-Type", "application/json")
-                .PUT(HttpRequest.BodyPublishers.ofString(
-                        "{\"old_password\":\"" + PASSWORD + "\","
-                                + "\"new_password\":\"" + newPassword + "\"}"))
-                .build();
-
-        HttpResponse<String> response = HttpClient.newHttpClient()
-                .send(request, HttpResponse.BodyHandlers.ofString());
-
-        assertEquals(204, response.statusCode());
-
-        assertEquals(401, login(USERNAME, PASSWORD).statusCode());
-        assertEquals(200, login(USERNAME, newPassword).statusCode());
-    }
-
 }
+

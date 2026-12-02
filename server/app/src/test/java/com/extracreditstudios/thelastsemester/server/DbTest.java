@@ -35,7 +35,7 @@ import org.testcontainers.utility.MountableFile;
  * Runs against a throwaway MySQL container. Skipped when Docker is not
  * available.
  */
-class SelectCharacterDbTest {
+class DbTest {
 
     private static final String LOOPBACK = "127.0.0.1";
 
