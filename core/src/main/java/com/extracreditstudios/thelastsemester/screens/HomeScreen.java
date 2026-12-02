@@ -5,12 +5,14 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.character.ChampionSelector;
 import com.extracreditstudios.thelastsemester.screens.character.CharacterSelectionScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.character.CharacterApi;
@@ -55,9 +57,27 @@ public class HomeScreen extends BaseScreen {
                 () -> game.goTo(new CharacterSelectionScreen(game))))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
+        //Fehlerzeile unter Join Button
+        Label joinStatus = new Label("", skin);
+
         root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> game.goTo(new JoinLobbyScreen(game, "Lobby-123"))))
-            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
+                () -> LobbyApi.join(new LobbyApi.JoinListener() {
+                    @Override
+                    public void joined() {
+                        // TODO: "Lobby-123" ist noch ein Platzhalter -> echte LobbyID kommt mit LobbyPoller
+                        game.goTo(new JoinLobbyScreen(game, "Lobby-123"));
+                    }
+
+                    @Override
+                    public void failed(String message) {
+                        joinStatus.setText(message); // Serverfehler zuerst einloggen!!
+                    }
+                })))
+            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(8).row();
+
+        root.add(joinStatus).padBottom(32).row();
+
+        //=======================================================================================
 
         // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter
         addCarousel(stageW, stageH, stageH - headerHeight - footerHeight, footerHeight);

@@ -98,7 +98,7 @@ public class JoinLobbyScreen extends BaseScreen {
         popup.addCenteredButton("Cancel", plate, w, h, 0.28f, this::hidePopup);
         popup.addCenteredButton("Quit", green, w, h, 0.12f, () -> {
             hidePopup();
-            game.goTo(new HomeScreen(game));
+            LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
         });
 
         stage.addActor(popup);
