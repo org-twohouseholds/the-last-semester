@@ -4,6 +4,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.ChangePassword;
 import com.extracreditstudios.thelastsemester.shared.messages.Delete;
 import com.extracreditstudios.thelastsemester.shared.messages.Login;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -100,6 +101,20 @@ public class MessageValidator {
             .check(r -> validateUsername(r.username()),
                 "Username must be 3-20 characters: letters, digits, _")
             .check(r -> validatePassword(r.password()), "Password must be 15-128 characters")
+            .get();
+    }
+
+    public static SelectAction.Request validateSelectAction(Context ctx) {
+        return ctx.bodyValidator(SelectAction.Request.class)
+            .check(r -> r.lobbyId() != null && !r.lobbyId().isBlank(), "Lobby ID is required")
+            .check(r -> r.matchId() != null && !r.matchId().isBlank(), "Match ID is required")
+            .check(r -> r.turn() != null && r.turn() >= 1, "Turn must be at least 1")
+            .check(r -> r.ability() != null
+                    && r.ability().name() != null && !r.ability().name().isBlank()
+                    && r.ability().baseDamage() >= 0 && r.ability().energyCost() >= 0
+                    && r.ability().speed() >= 0 && r.ability().cpCost() >= 0
+                    && r.ability().description() != null && !r.ability().description().isBlank(),
+                "Ability must have a name and description, with non-negative damage, energy cost, speed, and CP cost")
             .get();
     }
 
