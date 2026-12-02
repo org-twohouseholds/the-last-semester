@@ -2,22 +2,23 @@ package com.extracreditstudios.thelastsemester.server;
 
 import com.extracreditstudios.thelastsemester.server.db.*;
 import com.extracreditstudios.thelastsemester.server.security.*;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.ChangePassword;
 import com.extracreditstudios.thelastsemester.shared.messages.Delete;
 import com.extracreditstudios.thelastsemester.shared.messages.Login;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
-import com.extracreditstudios.thelastsemester.shared.model.Character;
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.ForbiddenResponse;
@@ -81,6 +82,7 @@ public class Server {
         setupLobbyPolling(server, ds);
         setupMatchPolling(server, ds);
         setupSelectCharacter(server, ds);
+        selectAction(server, ds);
 
         server.get("/protocol-version", ctx -> {
             ctx.header("Cache-Control", "no-store");
@@ -241,6 +243,52 @@ public class Server {
         });
     }
 
+    private static void selectAction(Javalin server, DataSource ds) {
+        server.post("/api/fight/select", ctx -> {
+            String session_token = checkAndGetSessionToken(ctx);
+            String session_token_hash = SessionTokens.hash(session_token);
+            Account account;
+            try {
+                account = AccountStore.getAccountBySessionTokenHash(ds, session_token_hash);
+            } catch (UnauthorizedResponse e) {
+                ctx.header("WWW-Authenticate", "Bearer");
+                throw new UnauthorizedResponse("A valid session token is required");
+            }
+
+            SelectAction.Request request = MessageValidator.validateSelectAction(ctx);
+            Match match;
+            TournamentParticipation participant;
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
+                    throw new NotFoundResponse("Match not found");
+                }
+                match = findMatch(lobby, account.id())
+                    .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
+                    .orElseThrow(() -> new NotFoundResponse("Match not found"));
+                participant = participantOf(match, account.id());
+            }
+
+            // Muss, weil Thread wie mehrere HTTP Anfragen funktionieren
+            synchronized (match) {
+                if (request.turn() != match.getTurnNumber()) {
+                    throw new ConflictResponse("The requested turn is no longer current");
+                }
+
+                Ability ability = participant.getCharacter().getAbilities().stream()
+                    .filter(candidate -> candidate.toDTO().equals(request.ability()))
+                    .findFirst()
+                    .orElseThrow(() -> new BadRequestResponse("Ability is not available to this player"));
+
+                if (!match.submitAbility(participant, ability)) {
+                    throw new ConflictResponse("The action cannot be submitted at this time");
+                }
+            }
+            ctx.status(204);
+        });
+    }
+
     private static void setupJoinLobby(Javalin server, DataSource ds) {
         server.post("/api/lobby/join", ctx -> {
             String sessionToken = checkAndGetSessionToken(ctx);
@@ -258,8 +306,7 @@ public class Server {
                     .orElseGet(Server::createLobby);
                 lobby.addPlayer(player);
                 player.setLobby(lobby);
-                player.setCharacter(new Character("test", 1, 1,
-                    new Ability("test_ability", 1, 1, 1, List.of("effect"),"test",1)));
+                player.setCharacterInstance(GameContent.newCharacterInstance(account.selected_character_id()));
                 lobby.incrementStateVersion();
             }
             ctx.status(204);
@@ -267,7 +314,7 @@ public class Server {
     }
 
     private static Lobby createLobby() {
-        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, new EffectSystem());
+        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem());
         lobbies.add(lobby);
         return lobby;
     }

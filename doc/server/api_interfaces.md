@@ -79,8 +79,76 @@
   - output: HTTP status code
 - (re-roll perks)
 
+
+### Protocol and authentication
+
+- local testing URL: `http://127.0.0.1:7070` (requires local port mapping)
+- protocol version: `1.0.0`
+- protocol header: `protocol-version`
+- session token header: `Authorization: Bearer <session_token>`
+- JSON requests: `Content-Type: application/json`
+
+### Input validation
+
+- username: 3-20 characters (letters, digits and underscore)
+- password (register/login): 15-128 characters
+- old password: must not be empty
+- new password: 15-128 characters
+- password (delete account): must not be empty
+- session token: 44 characters in Base64 format
+- character ID: integer between 0 and 3 (mapping not decided yet)
+
+### HTTP status codes
+
+- register
+  - `201` account created
+  - `400` invalid input
+  - `409` username already taken (MySQL)
+- login
+  - `200` login successful
+  - `400` invalid input
+  - `401` incorrect password
+  - `404` account not found
+- logout
+  - `204` logout completed (also for unknown tokens with valid format)
+  - `401` missing or invalid token format
+- delete account
+  - `204` account deleted
+  - `400` invalid request body
+  - `401` missing or invalid session token
+  - `403` incorrect password
+  - `409` account changed before deletion
+- delete account with username and password
+  - `204` account deleted
+  - `400` invalid request body
+  - `403` unknown username or incorrect password
+  - `409` account changed before deletion
+- change password
+  - `204` password changed
+  - `400` invalid input
+  - `401` missing or invalid session token
+  - `403` incorrect old password
+  - `409` concurrent changes
+- select character
+  - `204` character selected
+  - `400` invalid character ID or request body
+  - `401` missing or invalid session token
+- all API endpoints
+  - `426` missing or incorrect protocol version
+
+### Implementation notes
+
+- passwords and session tokens are stored as hashes
+- successful login replaces the previous session token
+- logout invalidates the session token
+- changing the password does not invalidate the current session
+- deleting an account also removes its session token
+- character selection is stored in the account table
+- tournament and shop endpoints are planned but not implemented in the current server version
+- `GET /api/account` is not implemented yet
+
 ### Open questions
 
-- error codes -> meanings
+- error codes for future endpoints -> meanings
 - indices -> meanings
 - `phase` values -> meanings & content
