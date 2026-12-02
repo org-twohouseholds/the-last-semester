@@ -68,10 +68,10 @@ public class Match {
         }
         if (!bothSubmitted()) {
             if(pendingActions.get(participantA) == null) {
-               pendingActions.put(participantA, getVaildRandomAbility(participantA.getCharacter()));
+               pendingActions.put(participantA, getValidRandomAbility(participantA.getCharacter()));
             }
             if(pendingActions.get(participantB) == null) {
-               pendingActions.put(participantB, getVaildRandomAbility(participantB.getCharacter()));
+               pendingActions.put(participantB, getValidRandomAbility(participantB.getCharacter()));
             }
         }
 
@@ -144,7 +144,7 @@ public class Match {
     }
 
 
-    private Ability getVaildRandomAbility(CharacterInstance characterInstance) {
+    private Ability getValidRandomAbility(CharacterInstance characterInstance) {
         List<Ability> usable = characterInstance.getAbilities().stream()
             .filter(characterInstance::canUse)
             .toList();
