@@ -2,6 +2,7 @@ package com.extracreditstudios.thelastsemester.server;
 
 import com.extracreditstudios.thelastsemester.server.db.*;
 import com.extracreditstudios.thelastsemester.server.security.*;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.ChangePassword;
 import com.extracreditstudios.thelastsemester.shared.messages.Delete;
 import com.extracreditstudios.thelastsemester.shared.messages.Login;
@@ -12,8 +13,6 @@ import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
-import com.extracreditstudios.thelastsemester.shared.model.Character;
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -307,8 +306,7 @@ public class Server {
                     .orElseGet(Server::createLobby);
                 lobby.addPlayer(player);
                 player.setLobby(lobby);
-                player.setCharacter(new Character("test", 1, 1,
-                    new Ability("test_ability", 1, 1, 1, List.of("effect"),"test",1)));
+                player.setCharacterInstance(GameContent.newCharacterInstance(account.selected_character_id()));
                 lobby.incrementStateVersion();
             }
             ctx.status(204);
@@ -316,7 +314,7 @@ public class Server {
     }
 
     private static Lobby createLobby() {
-        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, new EffectSystem());
+        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem());
         lobbies.add(lobby);
         return lobby;
     }

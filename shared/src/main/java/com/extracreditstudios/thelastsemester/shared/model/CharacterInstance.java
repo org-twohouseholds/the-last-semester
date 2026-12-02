@@ -82,6 +82,10 @@ public class CharacterInstance {
         return maxEnergy;
     }
 
+    public Character getCharacter() {
+        return character;
+    }
+
     /** Basic attack first, followed by perks in acquisition order. */
     public List<Ability> getAbilities() {
         List<Ability> abilities = new ArrayList<>();

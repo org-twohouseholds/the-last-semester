@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.extracreditstudios.thelastsemester.server.db.AccountStore;
 import com.extracreditstudios.thelastsemester.server.db.Account;
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
@@ -109,18 +110,18 @@ class SelectActionTest {
         bobId = bobAccount.id();
 
         lobbyId = UUID.randomUUID().toString();
-        EffectSystem effectSystem = new EffectSystem();
+        EffectSystem effectSystem = GameContent.createEffectSystem();
         lobby = new Lobby(lobbyId, 60_000L, effectSystem);
 
-        aliceAbility = new Ability("Alice attack", 10, 0, 5, List.of(), "Alice attack", 0);
-        bobAbility = new Ability("Bob attack", 10, 0, 3, List.of(), "Bob attack", 0);
+        aliceAbility = GameContent.basicAttack();
+        bobAbility = GameContent.basicAttack();
 
         alice = new Player(aliceId, "select_action_alice");
         bob = new Player(bobId, "select_action_bob");
         alice.setLobby(lobby);
         bob.setLobby(lobby);
-        alice.setCharacter(new Character("Alice", 100, 50, aliceAbility));
-        bob.setCharacter(new Character("Bob", 100, 50, bobAbility));
+        alice.setCharacterInstance(GameContent.newCharacterInstance(0));
+        bob.setCharacterInstance(GameContent.newCharacterInstance(2));
         lobby.addPlayer(alice);
         lobby.addPlayer(bob);
 
