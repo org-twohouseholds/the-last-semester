@@ -3,6 +3,8 @@ package com.extracreditstudios.thelastsemester.screens.lobby;
 import com.badlogic.gdx.graphics.Texture;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
+import com.extracreditstudios.thelastsemester.screens.character.CharacterInfoScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentIntroScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
@@ -75,7 +77,8 @@ public class JoinLobbyScreen extends BaseScreen {
 
         if (timeRemaining <= 0f) {
             tournamentStarted = true;
-            game.goTo(new TournamentScreen(game));
+//game.goTo(new TournamentScreen(game));
+            game.goTo(new TournamentIntroScreen(game));
         }
     }
 

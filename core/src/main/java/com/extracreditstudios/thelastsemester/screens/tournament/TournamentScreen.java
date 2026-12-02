@@ -14,6 +14,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
+//import com.extracreditstudios.thelastsemester.screens.result.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 
@@ -152,10 +153,7 @@ public class TournamentScreen extends BaseScreen {
             String winnerName = players[0];
             int earnedPoints = 30;
 
-            game.goTo(new FinalWinner(
-                game, isUserWinner, winnerName, earnedPoints
-            ));
-
+            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
         } else {
 
             String[] winners = new String[players.length / 2];

@@ -137,7 +137,6 @@ public class RegisterScreen extends AuthScreen {
         return null;
     }
 
-    // API (vom Kollegen, unverändert)
 
     private void sendRegisterRequest(
         String username,
@@ -241,8 +240,7 @@ public class RegisterScreen extends AuthScreen {
         );
     }
 
-    // einzige Abweichung vom Kollegen: bei Erfolg geht es weiter zum Login-Screen
-    // (statt "Konto erstellt!" anzuzeigen)
+
     public void onRegisterResult(
         boolean success,
         String message
