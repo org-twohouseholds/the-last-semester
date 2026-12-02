@@ -94,6 +94,12 @@ public class HomeScreen extends BaseScreen {
         ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
         selector.select(Session.getSelectedCharacterId());
 
+        if (!Session.isCharacterSynced()) {
+            GameCharacter defaultChar = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+            Gdx.app.log("HomeScreen", "Champion gewählt (Default): " + defaultChar.displayName);
+            CharacterApi.select(defaultChar, null);
+        }
+
         selector.setSelectionListener(character -> {
             Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName);
             CharacterApi.select(character, null);

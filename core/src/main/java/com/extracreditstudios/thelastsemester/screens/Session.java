@@ -5,6 +5,7 @@ public final class Session {
 
     private static String token;
     private static int selectedCharacterId = 0;
+    private static boolean characterSynced = false;
 
     private Session() {
 
@@ -12,6 +13,7 @@ public final class Session {
 
     public static void start(String newToken) {
         token = newToken;
+        characterSynced = false;
     }
 
     public static String getToken() {
@@ -30,9 +32,18 @@ public final class Session {
         selectedCharacterId = characterId;
     }
 
+    public static boolean isCharacterSynced() {
+        return characterSynced;
+    }
+
+    public static void markCharacterSynced() {
+        characterSynced = true;
+    }
+
     /** Beim Logout wird Token auf null gesetzt */
     public static void end() {
         token = null;
         selectedCharacterId = 0;
+        characterSynced = false;
     }
 }

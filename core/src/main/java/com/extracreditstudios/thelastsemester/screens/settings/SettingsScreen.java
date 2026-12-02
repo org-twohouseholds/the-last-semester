@@ -25,7 +25,7 @@ public class SettingsScreen extends BaseScreen {
     private static final String TAG = "Settings";
 
     private static final String DELETE_ACCOUNT_URL =
-        "https://the-last-semester.twohouseholds.com/account/delete";
+        "https://the-last-semester.twohouseholds.com/api/account/delete";
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 

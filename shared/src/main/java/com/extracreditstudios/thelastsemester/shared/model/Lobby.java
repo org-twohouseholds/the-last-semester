@@ -1,15 +1,19 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
+import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 public class Lobby {
 
     private String lobbyID;
 
-    private int maxPlayers = 8;
+    private int maxPlayers = 2;
 
     private final List<Player> playerList;
 
@@ -46,6 +50,10 @@ public class Lobby {
         return playerList;
     }
 
+    public void setPhase(GamePhase phase) {
+        this.phase = phase;
+    }
+
     public GamePhase getPhase() {
         return phase;
     }
@@ -70,6 +78,10 @@ public class Lobby {
         return tournament;
     }
 
+    public synchronized boolean isFinished() {
+        return finished;
+    }
+
     public synchronized void removePlayer(Player player) {
         playerList.remove(player);
     }
@@ -83,15 +95,15 @@ public class Lobby {
     }
 
     public void startTournament(){
-        if(playerList.size() < 8){
-            //TODO Lobby mit bots befüllen + (Lobby size aus config laden?)
+        int botNumber = 1;
+        while (playerList.size() < maxPlayers) {
+            Player bot = Player.bot(botNumber++, this);
+            //TODO: how to set a real Character to bot. Random???
+            bot.setCharacterInstance(GameContent.newCharacterInstance(0));
+            playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
-            .map(player -> {
-                Character character = player.getCharacter();
-                CharacterInstance characterInstance = new CharacterInstance(character);
-                return new TournamentParticipation(characterInstance, player);
-            }).toList();
+            .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
         this.tournament = new Tournament(participants, effectSystem, this);
         this.tournament.start();
     }
@@ -110,13 +122,21 @@ public class Lobby {
         }
     }, 0, 100, TimeUnit.MILLISECONDS);
     */
+    /** Only call while the lock on `Server.lobbies` is held. */
+    public LobbyDTO toLobbyDto(){
+        return new LobbyDTO(lobbyID, stateVersion, phase,
+            deadlineMillis, maxPlayers, playerList
+            .stream()
+            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(), p.isBot()))
+            .toList());
+    }
 
     public synchronized void tick(long now) {
         switch (phase) {
 
             case LOBBY :
-
-                if (now >= deadlineMillis) {
+                boolean isFull = playerList.size() >= maxPlayers;
+                if (isFull || now >= deadlineMillis) {
                     if(playerList.size() == 0){
                     finished = true;
                     break;

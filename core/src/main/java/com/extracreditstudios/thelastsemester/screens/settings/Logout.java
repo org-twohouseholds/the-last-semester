@@ -7,6 +7,7 @@ import com.extracreditstudios.thelastsemester.screens.Session;
 
 public final class Logout {
 
+
     private static final String LOGOUT_URL = "https://the-last-semester.twohouseholds.com/api/auth/logout";
 
     private static final String PROTOCOL_VERSION = "1.0.0";

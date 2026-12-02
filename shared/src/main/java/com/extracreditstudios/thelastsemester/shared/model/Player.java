@@ -3,17 +3,18 @@ package com.extracreditstudios.thelastsemester.shared.model;
 import java.util.UUID;
 
 public class Player {
+    private Long accountId;
     private final UUID playerId = UUID.randomUUID();
     private String username;
 
-    private Character character;
+    private CharacterInstance characterInstance;
     private boolean bot;
 
     private Lobby lobby = null;
 
 
-    //for Testing?
-    public Player(String username) {
+    public Player(Long accountId, String username) {
+        this.accountId = accountId;
         this.username = username;
     }
 
@@ -31,6 +32,10 @@ public class Player {
         return playerId;
     }
 
+    public Long getAccountId() {
+        return accountId;
+    }
+
     public String getUsername() {
         return username;
     }
@@ -43,12 +48,12 @@ public class Player {
         this.lobby = lobby;
     }
 
-    public void setCharacter(Character character) {
-        this.character = character;
+    public void setCharacterInstance(CharacterInstance characterInstance) {
+        this.characterInstance = characterInstance;
     }
 
-    public Character getCharacter() {
-        return character;
+    public CharacterInstance getCharacterInstance() {
+        return characterInstance;
     }
 
     public boolean isBot() {

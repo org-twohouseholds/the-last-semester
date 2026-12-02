@@ -35,7 +35,7 @@ class MatchStateTest {
 
     private TournamentParticipation fighter(String name) {
         return new TournamentParticipation(
-            new CharacterInstance(new Character("Test", 100, 50, basic)), new Player(name));
+            new CharacterInstance(new Character("Test", 100, 50, basic)), new Player(null, name));
     }
 
     @Test

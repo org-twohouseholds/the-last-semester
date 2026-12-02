@@ -28,6 +28,7 @@ public final class CharacterApi {
             finish(whenDone);
             return;
         }
+        Session.markCharacterSynced();
 
         String jsonBody = "{\"character_id\":" + character.index + "}";
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
