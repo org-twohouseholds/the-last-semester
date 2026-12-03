@@ -40,7 +40,7 @@ public class BattleScreen extends ScreenAdapter {
     private static final float ROUND_DURATION = BalanceConfig.FIGHT_MILLIS / 1000f;
 
     private static final float POLL_INTERVAL = 0.25f;
-    private static final boolean USE_FAKE = true;   // false = echter Server
+    private static final boolean USE_FAKE = false;   // false = echter Server
     private static final int EARNED_POINTS = 30;    // TODO: klaeren
 
     // TODO: take the character names from the character selection
