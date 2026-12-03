@@ -67,10 +67,14 @@ public class Match {
             throw new IllegalStateException("The match has already finished");
         }
         if (!bothSubmitted()) {
-            //TODO wenn ein oder beide Spieler keine Ability abgegeben haben, muss zufällig gewählt werden
-            //fillMissingAction()
-            throw new IllegalStateException("Both combatant must submit an action first.");
+            if(pendingActions.get(participantA) == null) {
+               pendingActions.put(participantA, getValidRandomAbility(participantA.getCharacter()));
+            }
+            if(pendingActions.get(participantB) == null) {
+               pendingActions.put(participantB, getValidRandomAbility(participantB.getCharacter()));
+            }
         }
+
         TournamentParticipation first = findFasterCombatant();
         TournamentParticipation second = first == participantA ? participantB : participantA;
 
@@ -139,9 +143,18 @@ public class Match {
         return winner;
     }
 
+
+    private Ability getValidRandomAbility(CharacterInstance characterInstance) {
+        List<Ability> usable = characterInstance.getAbilities().stream()
+            .filter(characterInstance::canUse)
+            .toList();
+
+        return usable.get((int) (Math.random() * usable.size()));
+    }
+
     private TournamentParticipation findFasterCombatant() {
 
-        //If both have the same speed its random who comes first TODO maybe implement seed
+        //If both have the same speed its random who comes first
         if (pendingActions.get(participantB).speed() > pendingActions.get(participantA).speed()) {
             return participantB;
         }else if(pendingActions.get(participantB).speed() == pendingActions.get(participantA).speed()){

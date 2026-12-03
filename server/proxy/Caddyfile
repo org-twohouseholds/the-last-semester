@@ -1,3 +1,6 @@
+{
+    key_type p384
+}
 the-last-semester.twohouseholds.com {
     reverse_proxy app:7070
 }
