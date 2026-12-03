@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:3306:3306" # expose on localhost for manual queries
     environment:
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_pw
+      MYSQL_ROOT_HOST: localhost # root only via socket
       MYSQL_DATABASE: the_last_semester
       MYSQL_USER: user
       MYSQL_PASSWORD_FILE: /run/secrets/db_pw

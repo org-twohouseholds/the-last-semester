@@ -62,16 +62,10 @@ public class DesignKit implements Disposable {
     public static final String POPUP_NOTE = FOLDER + "zettel_big.png";
 
     public static final String[] CHAMPION_IMAGES = {
-       /* FOLDER + "The Esoteric.png",
-        FOLDER + "The Bitter One.png",
-        FOLDER + "The Alcoholic.png",
-        FOLDER + "The Hacker.png"
-
-        */
-        FOLDER + "The esoteric.png",
-        FOLDER + "The bitter one.png",
-        FOLDER + "The alcoholic.png",
-        FOLDER + "The hacker.png"
+        FOLDER + "the_esoteric.png",
+        FOLDER + "the_bitter_one.png",
+        FOLDER + "the_alcoholic.png",
+        FOLDER + "the_hacker.png"
     };
 
     public static final String[] PROFILE_PICS = {

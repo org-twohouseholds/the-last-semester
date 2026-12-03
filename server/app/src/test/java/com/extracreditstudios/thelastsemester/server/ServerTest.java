@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ServerTest {
 
     private static final String LOOPBACK = "127.0.0.1";
+    private static final String DELETE_ACCOUNT_PAGE = "/delete-account/";
 
     private static Javalin server;
     private static HttpClient client;
@@ -32,8 +34,10 @@ class ServerTest {
 
     @BeforeAll
     static void setUp() throws IOException {
-        try (InputStream stream = ServerTest.class.getResourceAsStream("/static/index.html")) {
-            assertNotNull(stream, "Expected /static/index.html resource on classpath");
+        try (InputStream stream = ServerTest.class.getResourceAsStream(
+                "/static/delete-account/index.html")) {
+            assertNotNull(stream,
+                    "Expected /static/delete-account/index.html resource on classpath");
             indexHtml = stream.readAllBytes();
         }
         // No test reaches the database, so no DataSource is needed.
@@ -50,8 +54,8 @@ class ServerTest {
     }
 
     @Test
-    void getRootServesStaticHtmlWithoutProtocolVersion() throws Exception {
-        HttpResponse<String> response = send(request("GET", "/"));
+    void getDeleteAccountPageServesStaticHtmlWithoutProtocolVersion() throws Exception {
+        HttpResponse<String> response = send(request("GET", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
@@ -59,37 +63,50 @@ class ServerTest {
     }
 
     @Test
-    void headRootSendsSameHeadersAsGetWithoutBody() throws Exception {
-        HttpResponse<String> response = send(request("HEAD", "/"));
+    void headDeleteAccountPageSendsSameHeadersAsGetWithoutBody() throws Exception {
+        HttpResponse<String> get = send(request("GET", DELETE_ACCOUNT_PAGE));
+        HttpResponse<String> response = send(request("HEAD", DELETE_ACCOUNT_PAGE));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
-        assertEquals(String.valueOf(indexHtml.length),
-            response.headers().firstValue("Content-Length").orElse(""));
+        assertEquals(get.headers().firstValue("Content-Type"),
+                response.headers().firstValue("Content-Type"));
+        assertEquals(get.headers().firstValue("Content-Length"),
+                response.headers().firstValue("Content-Length"));
         assertEquals("", response.body());
     }
 
     @Test
-    void getRootWithQueryParametersServesStaticHtml() throws Exception {
-        HttpResponse<String> response = send(request("GET", "/?source=test"));
+    void getDeleteAccountPageWithQueryParametersServesStaticHtml() throws Exception {
+        HttpResponse<String> response = send(request("GET", DELETE_ACCOUNT_PAGE + "?source=test"));
 
         assertEquals(200, response.statusCode());
         assertHtml(response);
         assertTrue(response.body().contains("<!DOCTYPE html>"));
     }
 
+    @Test
+    void protocolVersionCanBeDiscoveredWithoutAProtocolHeader() throws Exception {
+        HttpResponse<String> response = send(request("GET", "/protocol-version"));
+
+        assertEquals(200, response.statusCode());
+        assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(Protocol.VERSION,
+                new ObjectMapper().readTree(response.body()).path("protocolVersion").asText());
+    }
+
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
-        "POST, /api/auth/login",
-        "GET, /api/auth/login",
-        "HEAD, /api/auth/login",
-        "POST, /api/auth/register",
-        "POST, /api/auth/logout",
-        "PUT, /api/account/password",
-        "POST, /api/account/delete",
-        "GET, /api/account/delete",
-        "POST, /api/character/select",
-        "GET, /api/auth/unknown",
+            "POST, /api/auth/login",
+            "GET, /api/auth/login",
+            "HEAD, /api/auth/login",
+            "POST, /api/auth/register",
+            "POST, /api/auth/logout",
+            "PUT, /api/account/password",
+            "POST, /api/account/delete",
+            "GET, /api/account/delete",
+            "POST, /api/character/select",
+            "GET, /api/auth/unknown",
     })
     void apiPathsRequireProtocolVersion(String method, String path) throws Exception {
         assertEquals(426, send(request(method, path)).statusCode());
@@ -97,9 +114,9 @@ class ServerTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
-        "GET, /api/auth/login",
-        "POST, /api/auth/login",
-        "POST, /api/character/select",
+            "GET, /api/auth/login",
+            "POST, /api/auth/login",
+            "POST, /api/character/select",
     })
     void apiPathsRejectWrongProtocolVersion(String method, String path) throws Exception {
         HttpRequest.Builder request = request(method, path).header("protocol-version", "0.0.0");
@@ -111,15 +128,94 @@ class ServerTest {
     void apiPathWithProtocolVersionReachesHandler() throws Exception {
         // An empty body fails validation before the handler touches the database.
         HttpRequest.Builder request = request("POST", "/api/auth/login")
-            .header("protocol-version", Protocol.VERSION)
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString("{}"));
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"));
 
         assertEquals(400, send(request).statusCode());
     }
 
-    // The select character tests below fail before the handler touches the database.
+    @Test
+    void logoutWithoutSessionTokenIsUnauthorized() throws Exception {
+        HttpRequest.Builder request = request("POST", "/api/auth/logout")
+                .header("protocol-version", Protocol.VERSION);
 
+        assertEquals(401, send(request).statusCode());
+    }
+
+    @Test
+    void logoutWithInvalidSessionTokenIsUnauthorized() throws Exception {
+        HttpRequest.Builder request = request("POST", "/api/auth/logout")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Authorization", "Bearer invalid");
+
+        assertEquals(401, send(request).statusCode());
+    }
+
+    @Test
+    void changePasswordWithoutSessionTokenIsUnauthorized() throws Exception {
+        HttpRequest.Builder request = request("PUT", "/api/account/password")
+                .header("protocol-version", Protocol.VERSION);
+
+        assertEquals(401, send(request).statusCode());
+    }
+
+    @Test
+    void changePasswordWithInvalidAuthorizationIsUnauthorized() throws Exception {
+        HttpRequest.Builder request = request("PUT", "/api/account/password")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Authorization", "Basic invalid");
+
+        assertEquals(401, send(request).statusCode());
+    }
+
+    @Test
+    void deleteAccountWithoutSessionTokenIsUnauthorized() throws Exception {
+        HttpRequest.Builder request = request("POST", "/api/account/delete")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"password\":\"OldPassword12345\"}"));
+
+        assertEquals(401, send(request).statusCode());
+    }
+
+    @Test
+    void deleteAccountWithInvalidSessionTokenIsUnauthorized() throws Exception {
+        HttpRequest.Builder request = request("POST", "/api/account/delete")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Authorization", "Bearer invalid")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"password\":\"OldPassword12345\"}"));
+
+        assertEquals(401, send(request).statusCode());
+    }
+
+    @Test
+    void deleteWithCredentialsWithoutUsernameIsBadRequest() throws Exception {
+        HttpRequest.Builder request = request("POST", "/api/account/delete-with-credentials")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"password\":\"OldPassword12345\"}"));
+
+        assertEquals(400, send(request).statusCode());
+    }
+
+    @Test
+    void deleteWithCredentialsWithoutPasswordIsBadRequest() throws Exception {
+        HttpRequest.Builder request = request("POST", "/api/account/delete-with-credentials")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"username\":\"alice\"}"));
+
+        assertEquals(400, send(request).statusCode());
+    }
+
+    // The select character tests below fail before the handler touches the
+    // database.
     @Test
     void selectCharacterWithoutSessionTokenIsUnauthorized() throws Exception {
         HttpResponse<String> response = send(selectCharacter(null, "{\"character_id\": 2}"));
@@ -129,32 +225,32 @@ class ServerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Bearer ", "Bearer invalid", "Basic abc", "invalid"})
+    @ValueSource(strings = { "Bearer ", "Bearer invalid", "Basic abc", "invalid" })
     void selectCharacterWithInvalidSessionTokenIsUnauthorized(String authorization)
-        throws Exception {
+            throws Exception {
         HttpRequest.Builder request = selectCharacter(null, "{\"character_id\": 2}")
-            .header("Authorization", authorization);
+                .header("Authorization", authorization);
 
         assertEquals(401, send(request).statusCode());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "{}",                                  // missing character_id
-        "{\"character_id\": null}",
-        "{\"other\": 2}",
-        "{\"character_id\": -1}",              // not a selectable character
-        "{\"character_id\": 4}",
-        "{\"character_id\": 2147483648}",
-        "{\"character_id\": 2.5}",             // not an integer
-        "{\"character_id\": \"2\"}",
-        "{\"character_id\": true}",
-        "{\"character_id\": 2, \"other\": 1}", // unexpected field
-        "",                                    // invalid JSON
-        "{\"character_id\": 2",
-        "{\"character_id\": 2} {}",
-        "[2]",
-        "2",
+            "{}", // missing character_id
+            "{\"character_id\": null}",
+            "{\"other\": 2}",
+            "{\"character_id\": -1}", // not a selectable character
+            "{\"character_id\": 4}",
+            "{\"character_id\": 2147483648}",
+            "{\"character_id\": 2.5}", // not an integer
+            "{\"character_id\": \"2\"}",
+            "{\"character_id\": true}",
+            "{\"character_id\": 2, \"other\": 1}", // unexpected field
+            "", // invalid JSON
+            "{\"character_id\": 2",
+            "{\"character_id\": 2} {}",
+            "[2]",
+            "2",
     })
     void selectCharacterWithInvalidBodyIsBadRequest(String body) throws Exception {
         assertEquals(400, send(selectCharacter(SessionTokens.newToken(), body)).statusCode());
@@ -162,12 +258,12 @@ class ServerTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
-        "GET, /favicon.ico",
-        "GET, /robots.txt",
-        "HEAD, /favicon.ico",
-        "POST, /",
-        "OPTIONS, /",
-        "GET, /auth",
+            "GET, /favicon.ico",
+            "GET, /robots.txt",
+            "HEAD, /favicon.ico",
+            "POST, /",
+            "OPTIONS, /",
+            "GET, /auth",
     })
     void nonApiPathsDoNotRequireProtocolVersion(String method, String path) throws Exception {
         assertEquals(404, send(request(method, path)).statusCode());
@@ -176,11 +272,11 @@ class ServerTest {
     @Test
     void contextPathKeepsPageAndProtocolCheckWorking() throws Exception {
         Javalin prefixed = startServer(
-            Server.createServer(null, cfg -> cfg.router.contextPath = "/prefix"));
+                Server.createServer(null, cfg -> cfg.router.contextPath = "/prefix"));
         try {
             String prefixedUrl = urlOf(prefixed) + "/prefix";
 
-            HttpResponse<String> page = send(request(prefixedUrl, "GET", "/"));
+            HttpResponse<String> page = send(request(prefixedUrl, "GET", DELETE_ACCOUNT_PAGE));
             assertEquals(200, page.statusCode());
             assertHtml(page);
 
@@ -192,7 +288,8 @@ class ServerTest {
     }
 
     private static Javalin startServer(Javalin javalin) {
-        // Port 0 picks a free port. Binding to loopback keeps the test server off the network.
+        // Port 0 picks a free port. Binding to loopback keeps the test server off the
+        // network.
         return javalin.start(LOOPBACK, 0);
     }
 
@@ -206,16 +303,16 @@ class ServerTest {
 
     private static HttpRequest.Builder request(String url, String method, String path) {
         return HttpRequest.newBuilder(URI.create(url + path))
-            .method(method, HttpRequest.BodyPublishers.noBody());
+                .method(method, HttpRequest.BodyPublishers.noBody());
     }
 
     /** Builds a select character request with a valid protocol version. */
     static HttpRequest.Builder selectCharacter(String url, String sessionToken, String body) {
         HttpRequest.Builder request = HttpRequest
-            .newBuilder(URI.create(url + "/api/character/select"))
-            .header("protocol-version", Protocol.VERSION)
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(body));
+                .newBuilder(URI.create(url + "/api/character/select"))
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body));
         if (sessionToken != null) {
             request.header("Authorization", "Bearer " + sessionToken);
         }
@@ -227,14 +324,14 @@ class ServerTest {
     }
 
     private static HttpResponse<String> send(HttpRequest.Builder request)
-        throws IOException, InterruptedException {
+            throws IOException, InterruptedException {
         return client.send(request.build(),
-            HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private static void assertHtml(HttpResponse<String> response) {
         String contentType = response.headers().firstValue("Content-Type").orElse("");
         assertTrue(contentType.startsWith("text/html"),
-            "Expected text/html Content-Type, got: " + contentType);
+                "Expected text/html Content-Type, got: " + contentType);
     }
 }

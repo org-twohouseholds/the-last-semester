@@ -20,7 +20,7 @@ import com.extracreditstudios.thelastsemester.screens.Session;
 public class ChangePasswordScreen extends AuthScreen {
 
     private static final String CHANGE_PASSWORD_URL =
-        "https://the-last-semester.twohouseholds.com/account/password";
+        "https://the-last-semester.twohouseholds.com/api/account/password";
     private static final String PROTOCOL_VERSION = "1.0.0";
 
     private TextField oldPass;
