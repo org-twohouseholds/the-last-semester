@@ -11,7 +11,10 @@ import com.badlogic.gdx.utils.Align;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
 
@@ -51,7 +54,7 @@ public class FinalWinner extends BaseScreen {
 
     // Nur zum Testen, bis die echten Turnierdaten da sind. Später entfernen.
     public FinalWinner(TheLastSemesterGame game) {
-        this(game, GameCharacter.ALL.get(1));
+        this(game, GameCharacter.ALL.get(Session.getSelectedCharacterId()));
     }
 
     @Override
@@ -67,7 +70,7 @@ public class FinalWinner extends BaseScreen {
         showButtonsLater();
     }
 
-    /** Bild passend zum Charakter, über die Reihenfolge in DesignKit.CHAMPION_IMAGES. */
+    // Bild passend zum Charakter, über die Reihenfolge in DesignKit.CHAMPION_IMAGES
     private String background() {
         for (int i = 0; i < DesignKit.CHAMPION_IMAGES.length; i++) {
             if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath())) {
@@ -77,7 +80,7 @@ public class FinalWinner extends BaseScreen {
         return BACKGROUNDS[0];
     }
 
-    /** Konfetti startet über dem Screen, fällt schräg nach unten, dreht sich und verschwindet. */
+    // Konfetti startet über dem Screen, fällt schräg nach unten, dreht sich und verschwindet
     private void rainConfetti() {
         Texture texture = kit.texture(CONFETTI);
         float w = stage.getWidth();
@@ -109,7 +112,7 @@ public class FinalWinner extends BaseScreen {
         }
     }
 
-    /** "Play again" und "Main Menu", gleich groß, unten in der Mitte. */
+    // "Play again" und "Main Menu", gleich groß, unten in der Mitte
     private Table buttons() {
         Texture yellow = kit.texture(DesignKit.BUTTON_YELLOW);
         Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
@@ -140,14 +143,24 @@ public class FinalWinner extends BaseScreen {
         ));
     }
 
-    /** Direkt in eine neue Lobby, ein Klick weniger als über das Hauptmenü. */
+    // Play again: erst die alte Lobby verlassen, dann neu beitreten und in die Lobby gehen
     private void onPlayAgain() {
-        // TODO: hier dasselbe aufrufen wie der "Play"-Button im HomeScreen
-        game.goTo(new HomeScreen(game));
+        LobbyApi.quit(() -> LobbyApi.join(new LobbyApi.JoinListener() {
+            @Override
+            public void joined() {
+                game.goTo(new JoinLobbyScreen(game, "Lobby-123")); // gleiche Id wie im HomeScreen
+            }
+
+            @Override
+            public void failed(String message) {
+                game.goTo(new HomeScreen(game)); // Beitritt geklappt nicht -> zurück ins Hauptmenü
+            }
+        }));
     }
 
+    // erst auf dem Server die Lobby verlassen, dann ins Hauptmenü
     private void onMainMenu() {
-        game.goTo(new HomeScreen(game));
+        LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
     }
 
     @Override

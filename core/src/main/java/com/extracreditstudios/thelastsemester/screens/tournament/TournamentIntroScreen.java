@@ -7,19 +7,32 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
 
-
+// Kurzer Intro-Screen vor dem Turnier: Der Dekan am Pult begrüßt die Spieler.
+// Nach ein paar Sekunden geht es automatisch weiter mit dem Kampf.
 public class TournamentIntroScreen extends BaseScreen {
 
-    private static final float SHOW_SECONDS = 5f;
+    private static final float SHOW_SECONDS = 4f;
 
+    // Platzhalter, bis die echten Spieler aus der Lobby kommen
+    // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
+    private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
+    /*
+    private static final String[] TEST_PLAYERS = {
+        "Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"
+    };
+    */
+
+    // Dateinamen: Groß-/Kleinschreibung muss genau zu den Dateien in assets/finaldesign_data passen
     private static final String BACKGROUND_FILE = "finaldesign_data/intro_bg.png";
     private static final String DEAN_FILE = "finaldesign_data/dekan.png";
-    private static final String BUBBLE_FILE = "finaldesign_data/Sprechblase.png";
+    private static final String BUBBLE_FILE = "finaldesign_data/sprechblase.png";
 
     private static final String TEXT =
         "Only one of you\ncan be the Valedictorian.\nMay the games begin!";
@@ -28,15 +41,17 @@ public class TournamentIntroScreen extends BaseScreen {
     private static final float FRAME_W = 430f;
     private static final float FRAME_H = 932f;
 
-
+    // dekan.png hat transparenten Rand um die Figur, deshalb ist die Bildbreite so groß.
+    // Die Figur steht hinter dem Pult, ihre Unterkante liegt auf der Pultkante (y = 560).
     private static final float DEAN_X = 111f;
-    private static final float DEAN_TOP = 347f;
+    private static final float DEAN_TOP = 343f;
     private static final float DEAN_W = 330f;
 
     private static final float BUBBLE_X = 38f;
     private static final float BUBBLE_TOP = 128f;
     private static final float BUBBLE_W = 370f;
 
+    // Mittelpunkt des Textes in der Blase (ohne den Zipfel unten)
     private static final float TEXT_CENTER_X = 219f;
     private static final float TEXT_CENTER_Y = 222f;
     private static final float TEXT_W = 280f;
@@ -86,18 +101,18 @@ public class TournamentIntroScreen extends BaseScreen {
             timeLeft -= delta;
             if (timeLeft <= 0f) {
                 finished = true;
-                game.goTo(new TournamentScreen(game));
+                game.goTo(new BattleScreen(game, TEST_PLAYERS));
             }
         }
         super.render(delta);
     }
 
-    // TODO: hier später LobbyApi.quit(...) aufrufen, damit man auch auf dem Server die Lobby verlässt
+    // Zurück: erst auf dem Server die Lobby verlassen, dann ins Hauptmenü
     @Override
     protected void onBack() {
         if (!finished) {
             finished = true;
-            game.goTo(new HomeScreen(game));
+            LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
         }
     }
 

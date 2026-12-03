@@ -60,8 +60,11 @@ public class HomeScreen extends BaseScreen {
         //Fehlerzeile unter Join Button
         Label joinStatus = new Label("", skin);
 
+        // MVP: vor dem Join immer erst die alte Lobby verlassen, sonst kommt nach einem Absturz
+        // oder geschlossener App "Du bist schon in einer Lobby" (409)
+        // alt: () -> LobbyApi.join(new LobbyApi.JoinListener() { ... })
         root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> LobbyApi.join(new LobbyApi.JoinListener() {
+                () -> LobbyApi.quit(() -> LobbyApi.join(new LobbyApi.JoinListener() {
                     @Override
                     public void joined() {
                         // TODO: "Lobby-123" ist noch ein Platzhalter -> echte LobbyID kommt mit LobbyPoller
@@ -72,7 +75,7 @@ public class HomeScreen extends BaseScreen {
                     public void failed(String message) {
                         joinStatus.setText(message); // Serverfehler zuerst einloggen!!
                     }
-                })))
+                }))))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(8).row();
 
         root.add(joinStatus).padBottom(32).row();

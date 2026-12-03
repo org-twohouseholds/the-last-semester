@@ -12,11 +12,14 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
-
 
 public class ResultScreen extends BaseScreen {
 
@@ -67,6 +70,7 @@ public class ResultScreen extends BaseScreen {
 
     private final DesignKit kit = new DesignKit();
     private final ResultType type;
+    private final String[] players; // Spieler dieser Runde
     private final GameCharacter character;
     private final int[] hpPerRound;   // HP in Prozent je gespielter Runde, die letzte ist die aktuelle
     private final int enemyHpLeft;    // nur bei ELIMINATED, sonst -1
@@ -80,18 +84,26 @@ public class ResultScreen extends BaseScreen {
     private DesignKit.Popup popup;
 
     public ResultScreen(TheLastSemesterGame game, ResultType type, GameCharacter character,
-                        int[] hpPerRound, int enemyHpLeft) {
+                        int[] hpPerRound, int enemyHpLeft, String[] players) {
         super(game);
         this.type = type;
+        this.players = players;
         this.character = character;
         this.hpPerRound = hpPerRound;
         this.enemyHpLeft = enemyHpLeft;
     }
 
     // Nur zum Testen, bis die echten Turnierdaten da sind. Später entfernen.
+    public ResultScreen(TheLastSemesterGame game, ResultType type, String[] players) {
+        this(game, type, GameCharacter.ALL.get(Session.getSelectedCharacterId()),
+            type == ResultType.ROUND_WON ? new int[]{78} : new int[]{78, 0}, 26, players);
+    }
+
+    // Nur zum Testen, bis die echten Turnierdaten da sind. Später entfernen.
     public ResultScreen(TheLastSemesterGame game, ResultType type) {
-        this(game, type, GameCharacter.ALL.get(1),
-            type == ResultType.ROUND_WON ? new int[]{78} : new int[]{78, 0}, 26);
+        // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
+        this(game, type, new String[]{"Tom", "Tim"});
+        // this(game, type, new String[]{"Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"});
     }
 
     @Override
@@ -101,14 +113,12 @@ public class ResultScreen extends BaseScreen {
 
         stage.addActor(new ExamPaper(kit, w, stage.getHeight(), line));
 
-
         float textW = w * TEXT_WIDTH;
         float textPadRight = w * 0.03f;
 
         Table sheet = new Table();
         sheet.setFillParent(true);
         sheet.top().padTop(ExamPaper.HEADER_LINES * line);
-
 
         polaroid = polaroid();
         polaroid.setAlign(Align.top);
@@ -136,7 +146,7 @@ public class ResultScreen extends BaseScreen {
         animate();
     }
 
-
+    // ist die Überschrift zu breit, wird die Schrift kleiner (aber nicht unter HEADLINE_MIN_SCALE)
     private void fitToWidth(Label label, float maxWidth) {
         float textWidth = label.getPrefWidth();
 
@@ -145,6 +155,7 @@ public class ResultScreen extends BaseScreen {
         }
     }
 
+    // Polaroid der gespielten Figur (gleicher Index wie in DesignKit.CHAMPION_IMAGES)
     private Image polaroid() {
         for (int i = 0; i < DesignKit.CHAMPION_IMAGES.length; i++) {
             if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath())) {
@@ -154,7 +165,7 @@ public class ResultScreen extends BaseScreen {
         return new Image();
     }
 
-
+    // rechts neben dem Polaroid: leere Sterne, bei gewonnener Runde dazu die Note A
     private Table verdict(float w) {
         Texture starsTexture = kit.texture(STARS_EMPTY);
         stars = image(starsTexture);
@@ -176,7 +187,7 @@ public class ResultScreen extends BaseScreen {
         return t;
     }
 
-
+    // FAILED-Stempel über die untere rechte Ecke des Polaroids
     private void placeFailedStamp(float w) {
         Texture texture = kit.texture(STAMP_FAILED);
         grade = image(texture);
@@ -192,7 +203,7 @@ public class ResultScreen extends BaseScreen {
         stage.addActor(grade);
     }
 
-
+    // goldene Sterne genau auf die leeren Sterne legen (Lage siehe STAR_SLOTS)
     private void placeGoldStars() {
         Vector2 origin = stars.localToStageCoordinates(new Vector2(stars.getImageX(), stars.getImageY()));
         float groupW = stars.getImageWidth();
@@ -215,6 +226,7 @@ public class ResultScreen extends BaseScreen {
         }
     }
 
+    // Text der Überschrift
     private String message() {
         String round = RoundsTable.ROUND_NAMES[hpPerRound.length - 1];
 
@@ -227,7 +239,7 @@ public class ResultScreen extends BaseScreen {
         return "Eliminated in the " + round;
     }
 
-
+    // Stempel schlägt ein, Sterne füllen sich, danach erscheinen die Buttons
     private void animate() {
         grade.setOrigin(Align.center);
         grade.setScale(2.5f);
@@ -256,7 +268,6 @@ public class ResultScreen extends BaseScreen {
             stars.addAction(Actions.sequence(Actions.delay(fillDelay), Actions.fadeOut(0.6f)));
         }
 
-
         buttons.getColor().a = 0f;
         buttons.setTouchable(Touchable.disabled);
         buttons.addAction(Actions.sequence(
@@ -266,7 +277,7 @@ public class ResultScreen extends BaseScreen {
         ));
     }
 
-
+    // Buttons unten: Continue/Leave bei gewonnener Runde, sonst Play again/Main Menu
     private Table buttons(float w) {
         Texture yellow = kit.texture(DesignKit.BUTTON_YELLOW);
         Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
@@ -291,7 +302,6 @@ public class ResultScreen extends BaseScreen {
         buttons = t;
         return t;
     }
-
 
     private void showLeavePopup() {
         if (popup != null) {
@@ -325,18 +335,40 @@ public class ResultScreen extends BaseScreen {
         }
     }
 
+    // Turnier vorbei -> Gewinner-Screen, sonst direkt der nächste Kampf mit der halben Spielerzahl
     private void onContinue() {
-        // TODO: nur zum Testen, später new TournamentScreen(game)
-        game.goTo(new FinalWinner(game));
+        if (players.length <= 2) {
+            game.goTo(new FinalWinner(game));
+            return;
+        }
+
+        String[] winners = new String[players.length / 2];
+
+        for (int i = 0; i < winners.length; i++) {
+            winners[i] = players[i * 2];
+        }
+
+        game.goTo(new BattleScreen(game, winners));
     }
 
+    // Play again: erst die alte Lobby verlassen, dann neu beitreten und in die Lobby gehen
     private void onPlayAgain() {
-        // TODO: hier dasselbe aufrufen wie der "Play"-Button im HomeScreen
-        onMainMenu();
+        LobbyApi.quit(() -> LobbyApi.join(new LobbyApi.JoinListener() {
+            @Override
+            public void joined() {
+                game.goTo(new JoinLobbyScreen(game, "Lobby-123")); // gleiche Id wie im HomeScreen
+            }
+
+            @Override
+            public void failed(String message) {
+                game.goTo(new HomeScreen(game)); // Beitritt geklappt nicht -> zurück ins Hauptmenü
+            }
+        }));
     }
 
+    // erst auf dem Server die Lobby verlassen, dann ins Hauptmenü
     private void onMainMenu() {
-        game.goTo(new HomeScreen(game));
+        LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
     }
 
     @Override

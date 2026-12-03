@@ -119,6 +119,7 @@ public class LoginScreen extends AuthScreen {
             showMessage("Bitte Name und Passwort eingeben", ERROR_COLOR);
             return;
         }
+        Session.setUsername(username); // MVP: Name für die Lobby merken
 
         showMessage("Bitte warten...", INFO_COLOR);
         setBusy(true);

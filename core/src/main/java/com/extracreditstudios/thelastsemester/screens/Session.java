@@ -1,9 +1,10 @@
 package com.extracreditstudios.thelastsemester.screens;
 
-/** TODO: Soll man eingeloggt bleiben, wenn die App geschlossen wird? */
+// TODO: Soll man eingeloggt bleiben, wenn die App geschlossen wird?
 public final class Session {
 
     private static String token;
+    private static String username;
     private static int selectedCharacterId = 0;
     private static boolean characterSynced = false;
 
@@ -24,6 +25,15 @@ public final class Session {
         return token != null;
     }
 
+    // Name aus dem Login, wird in der Lobby angezeigt
+    public static void setUsername(String name) {
+        username = name;
+    }
+
+    public static String getUsername() {
+        return username;
+    }
+
     public static int getSelectedCharacterId() {
         return selectedCharacterId;
     }
@@ -40,9 +50,10 @@ public final class Session {
         characterSynced = true;
     }
 
-    /** Beim Logout wird Token auf null gesetzt */
+    // Beim Logout werden Token, Name und Auswahl zurückgesetzt
     public static void end() {
         token = null;
+        username = null;
         selectedCharacterId = 0;
         characterSynced = false;
     }
