@@ -41,12 +41,21 @@ public class ResultScreen extends BaseScreen {
     };
 
     // gleiche Reihenfolge wie DesignKit.CHAMPION_IMAGES
-    private static final String[] POLAROIDS = {
+    /*private static final String[] POLAROIDS = {
         FOLDER + "pol_esoteric.png",
         FOLDER + "pol_bitter.png",
         FOLDER + "pol_alcoholic.png",
         FOLDER + "pol_hacker.png"
     };
+
+     */
+    private static final String[] POLAROIDS = {
+        FOLDER + "pol_bitter.png",
+        FOLDER + "pol_esoteric.png",
+        FOLDER + "pol_hacker.png",
+        FOLDER + "pol_alcoholic.png"
+    };
+
 
     // Lage der drei Sterne in stars_lose.png: {Mitte x, Mitte y von oben, Breite}, als Anteil des Bildes
     private static final float[][] STAR_SLOTS = {
@@ -55,7 +64,7 @@ public class ResultScreen extends BaseScreen {
         {0.84f, 0.64f, 0.29f}
     };
 
-    // Maße in Papierlinien
+    // Maße in Papierlinien, claude:
     private static final int TOP_LINES = 6;   // Polaroid, Sterne, Note
     private static final float TEXT_WIDTH = 0.77f;
 

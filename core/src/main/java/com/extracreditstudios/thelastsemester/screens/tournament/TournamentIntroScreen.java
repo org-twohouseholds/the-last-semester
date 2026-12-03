@@ -18,7 +18,7 @@ import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
 // Nach ein paar Sekunden geht es automatisch weiter mit dem Kampf.
 public class TournamentIntroScreen extends BaseScreen {
 
-    private static final float SHOW_SECONDS = 4f;
+    private static final float SHOW_SECONDS = 3f;
 
     // Platzhalter, bis die echten Spieler aus der Lobby kommen
     // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
@@ -61,6 +61,11 @@ public class TournamentIntroScreen extends BaseScreen {
     private final DesignKit kit = new DesignKit();
 
     private float timeLeft = SHOW_SECONDS;
+
+    // Test, um Spiel zu skippen
+    private static final boolean SKIP_BATTLE = false; // wenn ich zeigen will, dann auf false
+    private static final boolean DEMO_WIN = true;   // false = ausgeschieden
+
     private boolean finished = false;
 
     public TournamentIntroScreen(TheLastSemesterGame game) {
@@ -101,7 +106,15 @@ public class TournamentIntroScreen extends BaseScreen {
             timeLeft -= delta;
             if (timeLeft <= 0f) {
                 finished = true;
-                game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                // Test, um Spiel zu skippen:
+                // game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                if (SKIP_BATTLE) {
+                    game.goTo(new ResultScreen(game,
+                        DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+                        TEST_PLAYERS));
+                } else {
+                    game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                }
             }
         }
         super.render(delta);

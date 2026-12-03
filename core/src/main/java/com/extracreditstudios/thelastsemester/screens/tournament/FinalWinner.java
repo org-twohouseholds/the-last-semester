@@ -26,10 +26,10 @@ public class FinalWinner extends BaseScreen {
 
     // gleiche Reihenfolge wie DesignKit.CHAMPION_IMAGES
     private static final String[] BACKGROUNDS = {
-        FOLDER + "final_esoteric.png",
         FOLDER + "final_bitter.png",
-        FOLDER + "final_alcoholic.png",
-        FOLDER + "final_hacker.png"
+        FOLDER + "final_esoteric.png",
+        FOLDER + "final_hacker.png",
+        FOLDER + "final_alcoholic.png"
     };
 
     // Konfetti

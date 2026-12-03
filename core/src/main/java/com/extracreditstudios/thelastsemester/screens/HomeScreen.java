@@ -13,6 +13,8 @@ import com.extracreditstudios.thelastsemester.screens.character.CharacterSelecti
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import java.util.ArrayList;
+import java.util.List;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.character.CharacterApi;
@@ -94,8 +96,29 @@ public class HomeScreen extends BaseScreen {
 
 
     private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
-        ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
-        selector.select(Session.getSelectedCharacterId());
+      //  ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
+      //  selector.select(Session.getSelectedCharacterId());
+        // MVP: nur die sichtbaren Charaktere im Karussell
+        List<GameCharacter> shown = new ArrayList<>();
+        for (int index : CharacterSelectionScreen.VISIBLE) {
+            shown.add(GameCharacter.ALL.get(index));
+        }
+
+// ist mein Charakter nicht dabei, nehme ich den ersten sichtbaren
+        int start = 0;
+        boolean found = false;
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i).index == Session.getSelectedCharacterId()) {
+                start = i;
+                found = true;
+            }
+        }
+        if (!found) {
+            Session.setSelectedCharacterId(shown.get(0).index);
+        }
+
+        ChampionSelector selector = new ChampionSelector(kit, shown, kit.texture(DesignKit.ARROW), true);
+        selector.select(start);
 
         if (!Session.isCharacterSynced()) {
             GameCharacter defaultChar = GameCharacter.ALL.get(Session.getSelectedCharacterId());

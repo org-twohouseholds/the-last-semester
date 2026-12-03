@@ -6,6 +6,7 @@ import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.CharacterSelectionScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentIntroScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
@@ -106,9 +107,16 @@ public class JoinLobbyScreen extends BaseScreen {
         }
         testJoinTimer = TEST_JOIN_SECONDS;
 
-        int characterId;
+        /*int characterId;
         do {
             characterId = MathUtils.random(1, GameCharacter.ALL.size());
+        } while (characterId == myCharacterId);
+         */
+
+        int characterId;
+        do {
+            int[] shown = CharacterSelectionScreen.VISIBLE;
+            characterId = shown[MathUtils.random(shown.length - 1)] + 1;   // characterId zählt ab 1
         } while (characterId == myCharacterId);
 
         setPlayer(nextTestSlot, new LobbyPlayer("Player " + (nextTestSlot + 1), false, characterId));

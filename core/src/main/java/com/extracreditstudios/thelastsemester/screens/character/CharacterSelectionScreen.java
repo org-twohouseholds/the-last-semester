@@ -24,6 +24,14 @@ public class CharacterSelectionScreen extends BaseScreen {
     private static final float CARD_CHAR_WIDTH = 156f;
     private static final float CARD_CHAR_HEIGHT = 190f;
 
+
+    // nur 2 character
+    // MVP: nur diese Charaktere sind sichtbar (Index in GameCharacter.ALL). Für alle vier: {0, 1, 2, 3}
+    //private static final int[] VISIBLE = {0,2};
+    public static final int[] VISIBLE = {0,2};
+    // MVP: die zwei Zettel um so viel nach oben schieben (0 = wie vorher)
+    private static final float CARDS_UP = 100f;
+
     private final DesignKit kit = new DesignKit();
 
     private Texture noteTexture;
@@ -72,12 +80,33 @@ public class CharacterSelectionScreen extends BaseScreen {
         // Zettel im Raster, 2 Spalten x 2 Reihen
         float anchorHeight = 144 * DesignKit.aspect(noteTexture);
 
+        /*
         for (GameCharacter character : GameCharacter.ALL) {
             Group card = buildCard(character);
             DesignKit.onClick(card, () -> showPopup(character));
 
             float x = character.index % 2 == 0 ? 92 : 284;
             float y = character.index / 2 == 0 ? 544 : 272;
+
+            scene.add(card);
+            scene.placeCentered(card, x, y, 144, anchorHeight);
+        }
+
+         */
+
+        int slot = 0;
+        for (GameCharacter character : GameCharacter.ALL) {
+            if (!isVisible(character)) {
+                continue;
+            }
+
+            Group card = buildCard(character);
+            DesignKit.onClick(card, () -> showPopup(character));
+
+            float x = slot % 2 == 0 ? 92 : 284;
+            // float y = slot / 2 == 0 ? 544 : 272;
+            float y = (slot / 2 == 0 ? 544 : 272) - CARDS_UP;
+            slot++;
 
             scene.add(card);
             scene.placeCentered(card, x, y, 144, anchorHeight);
@@ -225,6 +254,14 @@ public class CharacterSelectionScreen extends BaseScreen {
 
         backButton.setVisible(true);
         title.setVisible(true);
+    }
+    private boolean isVisible(GameCharacter character) {
+        for (int index : VISIBLE) {
+            if (index == character.index) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
