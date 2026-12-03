@@ -7,15 +7,11 @@ import com.extracreditstudios.thelastsemester.screens.Session;
 
 public final class Logout {
 
-    /** TODO: LOGOUT_URL nachfragen und ändern */
+
     private static final String LOGOUT_URL = "https://the-last-semester.twohouseholds.com/api/auth/logout";
 
-    /** TODO: Prüft der Server beim Logout auch die Protokoll-Version? Wenn ja: welche? (ANNAHME: "1.0.0") */
     private static final String PROTOCOL_VERSION = "1.0.0";
 
-    /** TODO: WIE wird der Token mitgeschickt? Im Header oder als JSON im Body?
-    *      Wenn Header: wie heißt er? (ANNAHME: Header "Authorization" mit "Bearer <token>") -> Header
-           (Wenn Body: wie heißt das Feld im JSON?)*/
     private static final String TOKEN_HEADER = "Authorization";
     private static final String TOKEN_PREFIX = "Bearer ";
 

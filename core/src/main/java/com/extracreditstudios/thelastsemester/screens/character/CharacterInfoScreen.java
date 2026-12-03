@@ -129,8 +129,7 @@ public class CharacterInfoScreen extends BaseScreen {
     }
 
     private void onChoose() {
-        // TODO: gewählten Charakter speichern (character), dann weiter
-        game.goTo(new HomeScreen(game));
+        CharacterApi.select(character, () -> game.goTo(new HomeScreen(game)));
     }
 
     @Override

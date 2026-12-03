@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.net.HttpRequestBuilder;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -150,7 +151,8 @@ public class SettingsScreen extends BaseScreen {
         p.addActor(passwordField);
 
         deleteStatusLabel = kit.whiteLabel("", Color.BLACK, 0.85f);
-        deleteStatusLabel.setBounds(p.noteX + p.noteWidth * 0.10f, p.yOnNote(0.39f), p.noteWidth * 0.80f, 30);
+        deleteStatusLabel.setTouchable(Touchable.disabled); // Statuszeile soll keine Klicks abfangen
+        deleteStatusLabel.setBounds(p.noteX + p.noteWidth * 0.10f, p.yOnNote(0.30f), p.noteWidth * 0.80f, 30);
         p.addActor(deleteStatusLabel);
 
         // Cancel und Delete nebeneinander
@@ -165,6 +167,7 @@ public class SettingsScreen extends BaseScreen {
             buttonWidth, buttonHeight, this::submitDeleteAccount);
 
         showPopup(p);
+        stage.setKeyboardFocus(passwordField); // Cursor direkt ins Passwortfeld
     }
 
     private void showPopup(DesignKit.Popup newPopup) {
@@ -194,7 +197,7 @@ public class SettingsScreen extends BaseScreen {
             return;
         }
 
-        String password = passwordField.getText().trim();
+        String password = passwordField.getText();
 
         if (password.isEmpty()) {
             deleteStatusLabel.setText("Password is required.");

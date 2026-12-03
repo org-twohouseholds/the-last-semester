@@ -92,7 +92,7 @@ public class ChangePasswordScreen extends AuthScreen {
         return overlay;
     }
 
-    /** Hier nicht aktiv: Dieser Screen sperrt sich selbst über "submitting" (API-Teil). */
+
     @Override
     protected TextField[] inputFields() {
         return new TextField[]{oldPass, newPass, confirmPass};
@@ -103,9 +103,7 @@ public class ChangePasswordScreen extends AuthScreen {
         return submitBtn;
     }
 
-    // ===============================================================
-    // API (unverändert aus der alten Version)
-    // ===============================================================
+
 
     private void submitPasswordChange() {
         if (submitting) {
