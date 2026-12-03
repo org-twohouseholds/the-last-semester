@@ -32,7 +32,7 @@ public class TournamentIntroScreen extends BaseScreen {
     // Dateinamen: Groß-/Kleinschreibung muss genau zu den Dateien in assets/finaldesign_data passen
     private static final String BACKGROUND_FILE = "finaldesign_data/intro_bg.png";
     private static final String DEAN_FILE = "finaldesign_data/dekan.png";
-    private static final String BUBBLE_FILE = "finaldesign_data/sprechblase.png";
+    private static final String BUBBLE_FILE = "finaldesign_data/Sprechblase.png";
 
     private static final String TEXT =
         "Only one of you\ncan be the Valedictorian.\nMay the games begin!";
