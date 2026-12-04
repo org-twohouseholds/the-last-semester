@@ -62,6 +62,10 @@ public class CharacterInstance {
         perks.add(perk);
     }
 
+    public boolean hasFreePerkSlot() {
+        return perks.size() < MAX_PERKS;
+    }
+
     public boolean isDefeated() {
         return currentHP == 0;
     }
