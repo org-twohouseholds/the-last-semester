@@ -1,0 +1,137 @@
+package com.extracreditstudios.thelastsemester.shared.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
+import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class LobbyShopTest {
+    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L, GameContent.createEffectSystem());
+    private final Player alice = player("Alice");
+    private final Player bob = player("Bob");
+
+    @Test
+    void aFullLobbyEntersShopAndPollingKeepsEachPlayersOffersStable() {
+        long now = System.currentTimeMillis();
+        startShop(now);
+
+        assertEquals(GamePhase.SHOP, lobby.getPhase());
+        ShopDTO initial = lobby.getShopState(alice);
+        assertEquals("SHOP_TEST", initial.lobbyId());
+        assertEquals(now + BalanceConfig.SHOP_MILLIS, initial.deadlineMillis().longValue());
+        assertEquals(2, initial.offers().size());
+        assertNull(initial.selectedOfferIndex());
+        assertEquals(initial, lobby.getShopState(alice));
+        lobby.tick(now + 1);
+        assertEquals(initial, lobby.getShopState(alice));
+        assertThrows(UnsupportedOperationException.class, () -> initial.offers().clear());
+
+        ShopDTO bobBefore = lobby.getShopState(bob);
+        assertTrue(lobby.selectShopAbility(alice, initial.stateVersion(), 0, now + 1));
+        assertEquals(bobBefore, lobby.getShopState(bob));
+        assertNull(initial.selectedOfferIndex());
+        assertEquals(Integer.valueOf(0), lobby.getShopState(alice).selectedOfferIndex());
+    }
+
+    @Test
+    void selectionsRequireMembershipAnOpenShopAndAnUnexpiredDeadline() {
+        long now = System.currentTimeMillis();
+        assertFalse(lobby.selectShopAbility(alice, 0, 0, now));
+        assertThrows(IllegalStateException.class, () -> lobby.getShopState(alice));
+        startShop(now);
+
+        ShopDTO initial = lobby.getShopState(alice);
+        Player outsider = player("Outsider");
+        assertThrows(IllegalArgumentException.class, () -> lobby.getShopState(outsider));
+        assertThrows(IllegalArgumentException.class,
+            () -> lobby.selectShopAbility(outsider, initial.stateVersion(), 0, now));
+        assertThrows(IllegalArgumentException.class, () -> lobby.getShopState(null));
+
+        long lobbyVersion = lobby.getStateVersion();
+        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion() - 1, 0, now));
+        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion(), -1, now));
+        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion(), 0, initial.deadlineMillis()));
+        assertEquals(initial, lobby.getShopState(alice));
+        assertEquals(lobbyVersion, lobby.getStateVersion());
+
+        assertTrue(lobby.selectShopAbility(alice, initial.stateVersion(), 0, initial.deadlineMillis() - 1));
+        assertTrue(lobby.getStateVersion() > lobbyVersion);
+        ShopDTO selected = lobby.getShopState(alice);
+        assertFalse(lobby.selectShopAbility(alice, selected.stateVersion(), 1, now));
+        assertEquals(selected, lobby.getShopState(alice));
+    }
+
+    @Test
+    void timeoutKeepsConfirmedChoicesAndAssignsOneOfferToTheOtherPlayer() {
+        long now = System.currentTimeMillis();
+        startShop(now);
+        ShopDTO aliceShop = lobby.getShopState(alice);
+        ShopDTO bobShop = lobby.getShopState(bob);
+        assertTrue(lobby.selectShopAbility(alice, aliceShop.stateVersion(), 0, now));
+
+        long deadline = aliceShop.deadlineMillis();
+        lobby.tick(deadline);
+
+        assertEquals(GamePhase.FIGHT, lobby.getPhase());
+        assertEquals(deadline + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
+        assertEquals(2, alice.getCharacterInstance().getAbilities().size());
+        assertEquals(aliceShop.offers().get(0), alice.getCharacterInstance().getAbilities().get(1).toDTO());
+        assertEquals(2, bob.getCharacterInstance().getAbilities().size());
+        assertTrue(bobShop.offers().contains(bob.getCharacterInstance().getAbilities().get(1).toDTO()));
+
+        TournamentParticipation bobParticipant = lobby.getTournament().getParticipants().stream()
+            .filter(participant -> participant.getPlayer() == bob).findFirst().orElseThrow();
+        assertNotNull(bobParticipant.getSelectedOfferIndex());
+        assertEquals(bobShop.offers().get(bobParticipant.getSelectedOfferIndex()),
+            bob.getCharacterInstance().getAbilities().get(1).toDTO());
+        Match match = lobby.getTournament().getBracket().get(0);
+        assertEquals(deadline + Match.TURN_DURATION_MILLIS, match.getTurnDeadlineMillis().longValue());
+        assertEquals(1, match.getTurnNumber());
+
+        assertFalse(lobby.selectShopAbility(bob, bobShop.stateVersion(), 0, deadline));
+        assertThrows(IllegalStateException.class, () -> lobby.getShopState(bob));
+        lobby.tick(deadline + 1);
+        assertEquals(2, bob.getCharacterInstance().getAbilities().size());
+        assertEquals(1, match.getTurnNumber());
+    }
+
+    @Test
+    void timeoutStillStartsTheFightWhenNoPlayerHasAFreeSlot() {
+        List<Ability> pool = GameContent.perkPool();
+        for (int i = 0; i < 3; i++) {
+            alice.getCharacterInstance().addPerk(pool.get(i));
+            bob.getCharacterInstance().addPerk(pool.get(i));
+        }
+        long now = System.currentTimeMillis();
+        startShop(now);
+        assertTrue(lobby.getShopState(alice).offers().isEmpty());
+        assertTrue(lobby.getShopState(bob).offers().isEmpty());
+
+        lobby.tick(lobby.getDeadlineMillis());
+
+        assertEquals(GamePhase.FIGHT, lobby.getPhase());
+        assertEquals(4, alice.getCharacterInstance().getAbilities().size());
+        assertEquals(4, bob.getCharacterInstance().getAbilities().size());
+    }
+
+    private void startShop(long now) {
+        lobby.addPlayer(alice);
+        lobby.addPlayer(bob);
+        lobby.tick(now);
+    }
+
+    private Player player(String name) {
+        Player player = new Player(null, name);
+        player.setLobby(lobby);
+        player.setCharacterInstance(GameContent.newCharacterInstance(GameContent.HACKER));
+        return player;
+    }
+}
