@@ -218,7 +218,7 @@ class SelectActionTest {
     @Test
     void unavailableAbilityIsBadRequest() throws Exception {
         AbilityDTO unavailableAbility = new AbilityDTO(
-            "Unavailable", 10, 0, 4, "Not available to this player", 0);
+            "Unavailable", 10, 0, 4, "Not available to this player");
 
         HttpResponse<String> response = select(aliceToken, request(unavailableAbility));
 
@@ -228,14 +228,14 @@ class SelectActionTest {
 
     @Test
     void negativeSpeedIsBadRequest() throws Exception {
-        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, -1, "Description", 0);
+        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, -1, "Description");
 
         assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
     }
 
     @Test
     void negativeCpCostIsBadRequest() throws Exception {
-        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, 1, "Description", -1);
+        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, 1, "Description");
 
         assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
     }
