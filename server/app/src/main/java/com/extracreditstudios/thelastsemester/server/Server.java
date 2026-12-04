@@ -83,6 +83,7 @@ public class Server {
         setupMatchPolling(server, ds);
         setupSelectCharacter(server, ds);
         selectAction(server, ds);
+        setupShopBuy(server, ds);
 
         server.get("/protocol-version", ctx -> {
             ctx.header("Cache-Control", "no-store");
@@ -286,6 +287,16 @@ public class Server {
                 }
             }
             ctx.status(204);
+        });
+    }
+
+    private static void setupShopBuy(Javalin server, DataSource ds) {
+        server.post("/api/shop/buy", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+
+            throw new HttpResponseException(501, "Shop purchase is not implemented yet");
         });
     }
 
