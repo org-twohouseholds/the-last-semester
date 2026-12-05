@@ -1,91 +1,131 @@
-package com.extracreditstudios.thelastsemester.battleScreen;
 
-// creates and manages the visual battle scene, including background and both characters
+package com.extracreditstudios.thelastsemester.battleScreen;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.Scaling;
 
-public class SceneView implements Disposable {
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 
-    private static final String BACKGROUND_PATH = "backgrounds/campus_2.png";
-    private static final String PLAYER_PATH = "champions_resized/TheBitterOne.png";
-    private static final String ENEMY_PATH = "champions_resized/TheHacker.png";
+public class SceneView {
 
-    // Reference height used to calculate positions and sizes
-    private static final float WORLD_H = 700f;
+    private static final String BACKGROUND_PATH =
+        "backgrounds/campus_2.png";
 
-    // Player position and size
     private static final float PLAYER_X = -10f;
     private static final float PLAYER_HEIGHT = 340f;
     private static final float PLAYER_Y = 120f;
-    private static final float PLAYER_ASPECT = 170f / 430f;
 
-    // Enemy position and size
+    private static final float ENEMY_X = 245f;
     private static final float ENEMY_HEIGHT = 315f;
     private static final float ENEMY_Y = 155f;
-    private static final float ENEMY_ASPECT = 150f / 400f;
 
-    private final Texture backgroundTex;
-    private final Texture playerTex;
-    private final Texture enemyTex;
-
+    private final Stage stage;
+    private final Texture backgroundTexture;
     private final Image background;
-    private final Image player;
-    private final Image enemy;
 
-    // loads textures and adds scene elements to stage
+    private final CharacterRenderer characterRenderer;
+
+    private Image player;
+    private Image enemy;
+
+    private GameCharacter playerCharacter;
+    private GameCharacter enemyCharacter;
+
     public SceneView(Stage stage) {
+        this(stage, GameCharacter.ALL.get(1), GameCharacter.ALL.get(3));
+    }
 
-        backgroundTex = new Texture(Gdx.files.internal(BACKGROUND_PATH));
-        playerTex = new Texture(Gdx.files.internal(PLAYER_PATH), true);
-        enemyTex = new Texture(Gdx.files.internal(ENEMY_PATH), true);
+    public SceneView(
+        Stage stage,
+        GameCharacter playerCharacter,
+        GameCharacter enemyCharacter
+    ) {
+        this.stage = stage;
 
-        playerTex.setFilter(
-            Texture.TextureFilter.MipMapLinearLinear,
-            Texture.TextureFilter.Linear
-        );
-        enemyTex.setFilter(
-            Texture.TextureFilter.MipMapLinearLinear,
-            Texture.TextureFilter.Linear
-        );
-
-        background = new Image(backgroundTex);
-        background.setScaling(Scaling.fill);
-
-        player = new Image(playerTex);
-
-        // mirror enemy image
-        TextureRegion enemyRegion = new TextureRegion(enemyTex);
-        enemyRegion.flip(true, false);
-        enemy = new Image(enemyRegion);
-
-        // order
+        backgroundTexture = new Texture(Gdx.files.internal(BACKGROUND_PATH));
+        background = new Image(backgroundTexture);
         stage.addActor(background);
+
+        characterRenderer = new CharacterRenderer();
+
+        setCharacters(playerCharacter, enemyCharacter);
+    }
+
+    /**
+     * Tauscht die beiden Charaktere aus.
+     * Kann später mit den Charakter-IDs aus dem Server-Snapshot
+     * aufgerufen werden.
+     */
+    public void setCharacters(
+        GameCharacter newPlayer,
+        GameCharacter newEnemy
+    ) {
+        if (newPlayer == null || newEnemy == null) {
+            return;
+        }
+
+        int playerIndex = player == null
+            ? stage.getActors().size
+            : stage.getActors().indexOf(player, true);
+
+        int enemyIndex = enemy == null
+            ? stage.getActors().size
+            : stage.getActors().indexOf(enemy, true);
+
+        if (player != null) {
+            player.remove();
+        }
+
+        if (enemy != null) {
+            enemy.remove();
+        }
+
+        playerCharacter = newPlayer;
+        enemyCharacter = newEnemy;
+
+        player = characterRenderer.createImage(playerCharacter, false);
+        enemy = characterRenderer.createImage(enemyCharacter, true);
+
         stage.addActor(player);
         stage.addActor(enemy);
     }
 
-    // adjusts size and position of scene elements
-    public void layout(float w, float h) {
+    public void layout(float worldWidth, float worldHeight) {
+        background.setBounds(0, 0, worldWidth, worldHeight);
 
-        background.setBounds(0, 0, w, h);
+        CharacterVisualConfig playerConfig =
+            CharacterVisualConfig.forCharacter(playerCharacter);
 
-        // calculates scaling factor based on screen height
-        float scale = h / WORLD_H;
+        CharacterVisualConfig enemyConfig =
+            CharacterVisualConfig.forCharacter(enemyCharacter);
 
-        // calculates and sets players size and position
-        float pH = PLAYER_HEIGHT * scale;
-        player.setBounds(PLAYER_X, PLAYER_Y * scale, pH * PLAYER_ASPECT, pH);
+        float playerHeight =
+            PLAYER_HEIGHT * playerConfig.getHeightScale();
 
-        // calculates and sets enemies size and position
-        float eH = ENEMY_HEIGHT * scale;
-        float eW = eH * ENEMY_ASPECT;
-        enemy.setBounds(w - eW, ENEMY_Y * scale, eW, eH);
+        float playerWidth =
+            playerHeight * characterRenderer.getAspectRatio(playerCharacter);
+
+        player.setBounds(
+            PLAYER_X + playerConfig.getOffsetX(),
+            PLAYER_Y + playerConfig.getOffsetY(),
+            playerWidth,
+            playerHeight
+        );
+
+        float enemyHeight =
+            ENEMY_HEIGHT * enemyConfig.getHeightScale();
+
+        float enemyWidth =
+            enemyHeight * characterRenderer.getAspectRatio(enemyCharacter);
+
+        enemy.setBounds(
+            ENEMY_X + enemyConfig.getOffsetX(),
+            ENEMY_Y + enemyConfig.getOffsetY(),
+            enemyWidth,
+            enemyHeight
+        );
     }
 
     public Image getPlayer() {
@@ -96,10 +136,17 @@ public class SceneView implements Disposable {
         return enemy;
     }
 
-    @Override
+    public GameCharacter getPlayerCharacter() {
+        return playerCharacter;
+    }
+
+    public GameCharacter getEnemyCharacter() {
+        return enemyCharacter;
+    }
+
     public void dispose() {
-        backgroundTex.dispose();
-        playerTex.dispose();
-        enemyTex.dispose();
+        backgroundTexture.dispose();
+        characterRenderer.dispose();
     }
 }
+

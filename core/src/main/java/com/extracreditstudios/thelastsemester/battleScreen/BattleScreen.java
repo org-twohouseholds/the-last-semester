@@ -13,12 +13,12 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
-//import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.MatchStatus;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 
 
 import java.util.List;
@@ -46,6 +46,9 @@ public class BattleScreen extends ScreenAdapter {
     // TODO: take the character names from the character selection
     private static final String PLAYER_CHARACTER = "The Bitter One";
     private static final String ENEMY_CHARACTER = "The Hacker";
+
+    private final int playerCharacterId;
+    private final int enemyCharacterId;
 
     private final TheLastSemesterGame game;
     private final String[] players;
@@ -76,9 +79,15 @@ public class BattleScreen extends ScreenAdapter {
     private boolean battleFinished = false;
 
 
-    public BattleScreen(TheLastSemesterGame game, String[] players) {
+    public BattleScreen(TheLastSemesterGame game, String[] players, int playerCharacterId, int enemyCharacterId) {
         this.game = game;
         this.players = players;
+        this.playerCharacterId = playerCharacterId;
+        this.enemyCharacterId = enemyCharacterId;
+    }
+
+    public BattleScreen(TheLastSemesterGame game, String[] players) {
+        this(game, players, 2, 4);
     }
 
     @Override
@@ -88,9 +97,13 @@ public class BattleScreen extends ScreenAdapter {
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory(); loadResources();
 
+        GameCharacter playerCharacter =
+            GameCharacter.ALL.get(playerCharacterId - 1);
 
+        GameCharacter enemyCharacter =
+            GameCharacter.ALL.get(enemyCharacterId - 1);
 
-        sceneView = new SceneView(stage);
+        sceneView = new SceneView(stage, playerCharacter, enemyCharacter);
         sceneView.layout(viewport.getWorldWidth(), viewport.getWorldHeight());
 
         roundTimerView = new RoundTimerView(stage, drawables, ROUND_DURATION);
@@ -160,7 +173,8 @@ public class BattleScreen extends ScreenAdapter {
             @Override
             public void onSnapshot(MatchDTO m) {
                 Gdx.app.log("BattleScreen", "MATCH SNAPSHOT EMPFANGEN");
-                Gdx.app.log("BattleScreen", "Abilities: " + m.myAbilities().size());
+                Gdx.app.log("BattleScreen", "Abilities: " +
+                    (m.myAbilities() == null ? "NULL" : m.myAbilities().size()));
 
                 hadSnapshot = true;
                 applySnapshot(m);
@@ -251,6 +265,11 @@ public class BattleScreen extends ScreenAdapter {
         if (USE_FAKE) {
             return;
         }
+
+        // Debug-Ausgabe
+        Gdx.app.log("BattleScreen", "Lobby-ID: Lobby-123");
+        Gdx.app.log("BattleScreen", "Match-ID: " + m.matchId());
+        Gdx.app.log("BattleScreen", "Turn: " + m.turnNumber());
 
         actionPending = true;
 

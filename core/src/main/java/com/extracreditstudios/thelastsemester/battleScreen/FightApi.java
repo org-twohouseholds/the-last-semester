@@ -17,7 +17,11 @@ import com.badlogic.gdx.utils.JsonWriter;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
+// Handles communication between the client and the server during a fight.
+// Retrieves match data and sends the player's selected abilities.
 public final class FightApi {
+
+    // Base URL of the game server API.
     private static final String BASE_URL = "https://the-last-semester.twohouseholds.com/api";
     private static final String FIGHT_URL = BASE_URL + "/fight";
     private static final String SELECT_URL = BASE_URL + "/fight/select";
@@ -51,7 +55,13 @@ public final class FightApi {
         Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
             @Override public void handleHttpResponse(Net.HttpResponse r) {
                 int code = r.getStatus().getStatusCode();
+
                 String body = r.getResultAsString();
+
+                Gdx.app.log("FightApi", "HTTP-Status: " + code);
+                Gdx.app.log("FightApi", "Serverantwort: " + r.getResultAsString());
+
+
                 inFlight.set(false);
                 if (code == 200) {
                     try {
@@ -123,8 +133,14 @@ public final class FightApi {
             public void handleHttpResponse(Net.HttpResponse r) {
                 int code = r.getStatus().getStatusCode();
 
+                String response = r.getResultAsString();
+
+                Gdx.app.log("FightApi", "Select-URL: " + SELECT_URL);
+                Gdx.app.log("FightApi", "Select-HTTP-Status: " + code);
+                Gdx.app.log("FightApi", "Select-Serverantwort: " + response);
+
                 Gdx.app.postRunnable(() -> {
-                    if (code == 204) {
+                    if (code == 200 || code == 204) {
                         listener.onSuccess();
                     } else {
                         listener.onError(code);

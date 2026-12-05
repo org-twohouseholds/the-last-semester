@@ -22,9 +22,10 @@ import java.util.List;
 public class AttackButtonsView {
 
     private static final float BUTTON_W = 165f;
-    private static final float BUTTON_H = 65f;
+    private static final float BUTTON_H = 85f;
     private static final float BUTTON_PAD = 6f;
     private static final float PAD_BOTTOM = 25f;
+    //stores all attack buttons
     private final TextButton[] buttons;
 
     // shadow for the selected button and for unaffordable attacks
@@ -34,6 +35,8 @@ public class AttackButtonsView {
 
     // initializes attack buttons using the provided textures, font and attack data
     public AttackButtonsView(
+        // Creates the attack buttons using the available abilities.
+        // The callback informs the BattleScreen when an attack is selected.
         Stage stage,
         Texture buttonTexture,
         BitmapFont font,
@@ -103,9 +106,9 @@ public class AttackButtonsView {
             buttons[i].setText(
                 a.name() +
                     "\nDamage: " + a.baseDamage() +
-                    " | Energy: " + a.energyCost()
+                    " | Energy: " + a.energyCost() +
+                    "\nSpeed: " + a.speed()
             );
-
             buttons[i].setDisabled(disabled);
 
             if (selected) {
