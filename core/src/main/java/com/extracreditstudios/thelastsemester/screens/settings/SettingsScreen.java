@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.net.HttpRequestBuilder;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -29,8 +30,7 @@ public class SettingsScreen extends BaseScreen {
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 
-    // TODO: echte Datenschutz-URL eintragen
-    private static final String PRIVACY_POLICY_URL = "https://example.org/datenschutz";
+    private static final String PRIVACY_POLICY_URL = "https://the-last-semester.twohouseholds.com/privacy/index.html";
 
     private static final float MENU_WIDTH = 312f;
     private static final Color DELETE_COLOR = new Color(240f / 255f, 91f / 255f, 98f / 255f, 1f);
@@ -95,7 +95,14 @@ public class SettingsScreen extends BaseScreen {
 
         // der Link behält seine natürliche Größe
         menu.add(kit.underlinedLink("Delete Account", DELETE_COLOR, 1.1f, this::showDeleteConfirmPopup))
-            .fill(false, false);
+            .fill(false, false)
+            .row();
+
+        // Impressum auch nach dem Login in zwei Klicks erreichbar (§ 18 Abs. 1 MStV)
+        menu.add(kit.underlinedLink("Impressum", DesignKit.HINT_COLOR, 0.95f,
+                () -> Gdx.net.openURI(AuthScreen.IMPRINT_URL)))
+            .fill(false, false)
+            .padTop(24);
 
         return menu;
     }
@@ -144,13 +151,15 @@ public class SettingsScreen extends BaseScreen {
         DesignKit.Popup p = kit.popup(screenW, stage.getHeight(), "Delete Account",
             "Please enter your password to continue.", this::hidePopup);
 
-        passwordField = kit.textField(fieldTexture, "Enter password", true, 100);
+        passwordField = kit.textField(fieldTexture, "Enter password", true, 128);
         float fieldWidth = screenW * 0.68f;
         passwordField.setBounds((screenW - fieldWidth) / 2f, p.yOnNote(0.38f), fieldWidth, 48);
         p.addActor(passwordField);
 
         deleteStatusLabel = kit.whiteLabel("", Color.BLACK, 0.85f);
         deleteStatusLabel.setBounds(p.noteX + p.noteWidth * 0.10f, p.yOnNote(0.39f), p.noteWidth * 0.80f, 30);
+        // Das Label liegt über dem Passwortfeld und darf dessen Taps nicht abfangen
+        deleteStatusLabel.setTouchable(Touchable.disabled);
         p.addActor(deleteStatusLabel);
 
         // Cancel und Delete nebeneinander
@@ -194,7 +203,8 @@ public class SettingsScreen extends BaseScreen {
             return;
         }
 
-        String password = passwordField.getText().trim();
+        // Nicht trimmen: Passwörter werden unverändert gespeichert
+        String password = passwordField.getText();
 
         if (password.isEmpty()) {
             deleteStatusLabel.setText("Password is required.");
