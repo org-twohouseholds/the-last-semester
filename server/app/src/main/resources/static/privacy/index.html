@@ -4,15 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy | The Last Semester</title>
+  <!-- German version: /datenschutz/index.html. Keep both in sync: make every change in both files. -->
   <style>
     :root { color-scheme: light dark; }
     body { font-family: system-ui, sans-serif; line-height: 1.65; margin: 0; }
     main { max-width: 760px; margin: auto; padding: 2rem 1.25rem 3rem; }
     h1 { line-height: 1.2; margin-bottom: .35rem; }
     h2 { font-size: 1.2rem; margin-top: 2rem; line-height: 1.4; }
+    h3 { font-size: 1rem; margin-top: 1.5rem; }
     .updated { opacity: .8; }
     a { overflow-wrap: anywhere; color: inherit; }
+    li { margin: .25rem 0; }
     address { font-style: normal; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    th, td { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+    th { font-weight: 600; }
+    .objection { border: 2px solid currentColor; border-radius: 6px; padding: .25rem 1rem; margin: 1.5rem 0; }
+    footer { margin-top: 3rem; opacity: .8; }
   </style>
 </head>
 <body>
@@ -20,64 +29,161 @@
   <header>
     <h1>Privacy Policy</h1>
     <p><strong>The Last Semester</strong></p>
-    <p class="updated">Last updated 1 December 2026</p>
+    <p class="updated">Last updated: 2 December 2026 · <a href="/datenschutz/index.html" lang="de">Deutsche Fassung</a></p>
   </header>
 
   <section>
-    <h2>1. Controller and privacy contact</h2>
-    <p>This policy covers the Android game The Last Semester and its associated website.</p>
-    <p>Collin Traub is the data controller. You can reach him at the following correspondence address or by email.</p>
+    <h2>1. Who is responsible</h2>
+    <p>The Last Semester is an Android game developed by students as a project at Hochschule für Technik Stuttgart (HFT Stuttgart). This policy explains how personal data is processed when you use the game, its game server and this website.</p>
+    <p>The student named below alone decides how and why your data is processed and is the controller under Article 4(7) of the General Data Protection Regulation (GDPR). In this policy, "we" means this person. HFT Stuttgart is not the controller.</p>
     <address>
-      Collin Traub<br>
+      Colin Traub<br>
       Bromenlandweg 25<br>
       71034 Böblingen<br>
       Germany
     </address>
-    <p>Privacy contact <a href="mailto:cntraub@gmail.com">cntraub@gmail.com</a></p>
+    <p>Email: <a href="mailto:colin.traub@proton.me">colin.traub@proton.me</a></p>
   </section>
 
   <section>
-    <h2>2. Accounts and authentication</h2>
-    <p>You must provide a username and password to create an account. You can choose a username without providing your real name, email address or telephone number. The database stores your username, an automatically assigned account ID, one-way hashes of your password and current sign-in token, and your saved character choice if you have made one.</p>
-    <p>We process your password when you register, sign in, change your password or confirm account deletion. The app uses a sign-in token to identify you when it makes requests on your behalf. Account data stays in the active database while your account exists. Signing in again replaces the stored token hash. A successful sign-out clears it.</p>
-    <p>We use this information to provide the requested game service, including account management, authentication and saving your character choice, under Article 6(1)(b) GDPR.</p>
+    <h2>2. Overview</h2>
+    <p>This table gives an overview of the most important data. The sections below explain the details.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Purpose</th><th>Legal basis (GDPR)</th><th>Retention</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Username, account ID, password hash, selected character</td>
+            <td>Providing your game account</td>
+            <td>Contract (Art. 6(1)(b))</td>
+            <td>Until you delete your account, at the latest when the project ends on 1 March 2027 (section 7)</td>
+          </tr>
+          <tr>
+            <td>Sign-in token hash</td>
+            <td>Keeping you signed in</td>
+            <td>Contract (Art. 6(1)(b))</td>
+            <td>Until your next sign-in, a successful sign-out or account deletion, at the latest 1 March 2027 (section 7)</td>
+          </tr>
+          <tr>
+            <td>Lobby and match data, including your username, which other players can see</td>
+            <td>Online multiplayer</td>
+            <td>Contract (Art. 6(1)(b)); for the small record kept after account deletion: legitimate interest (Art. 6(1)(f))</td>
+            <td>Server working memory only (section 4)</td>
+          </tr>
+          <tr>
+            <td>IP address and other connection data</td>
+            <td>Delivering the connection, fixing faults and protecting the server</td>
+            <td>Legitimate interest (Art. 6(1)(f))</td>
+            <td>Normal requests: not kept. Error logs: until overwritten, at the latest 1 March 2027. Login attempts on the server's administrative access: 14 days (section 5)</td>
+          </tr>
+          <tr>
+            <td>Your email address and message when you contact us</td>
+            <td>Answering your request</td>
+            <td>Legal obligation (Art. 6(1)(c) with Art. 12 to 22) for privacy requests; otherwise legitimate interest (Art. 6(1)(f))</td>
+            <td>Until your request is resolved, at the latest 1 March 2027 (section 7)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section>
-    <h2>3. Connections, logs and service providers</h2>
-    <p>When you use the game or website, we process your IP address and request information to connect you to the service. Server diagnostic logs can include IP addresses, request details and error information. The app can also record account-operation responses in device logs.</p>
-    <p>Docker’s local logging driver rotates server logs as they fill. Its documented defaults are up to five files of 20 MB each per container. Older files are removed as new ones are created, so the length of time logs are kept depends on log volume.</p>
-    <p>Prepaid-Host provides hosting in Frankfurt, Germany, and processes data on our behalf under a data processing agreement pursuant to Article 28 GDPR.</p>
-    <p>We rely on our legitimate interests in delivering the public website, troubleshooting errors and keeping the service secure and reliable under Article 6(1)(f) GDPR.</p>
+    <h2>3. Your game account</h2>
+    <p>To register, you choose a username and a password. Usernames are 3 to 20 characters long and may contain letters, digits and underscores. We do not ask for your real name, age, email address or telephone number. Choose a nickname that does not reveal your real name, school or contact details, because other players can see it (section 4).</p>
+    <ul>
+      <li>Your username and an automatically assigned account ID.</li>
+      <li>Your password. It is sent over an encrypted connection when you register, sign in, change your password or delete your account. We store only a salted Argon2id hash: a one-way scrambled value that cannot be turned back into your password.</li>
+      <li>A sign-in token that keeps you signed in while the app is running. The app keeps it in your phone's working memory and does not save it. Our database stores only a SHA-256 hash of it. Keeping the token in memory is strictly necessary for the signed-in service you asked for (§ 25(2) no. 2 TDDDG).</li>
+      <li>Your selected character. Until you choose one, the default character is stored.</li>
+    </ul>
+    <p>We need this data to provide the game account you asked for (Article 6(1)(b) GDPR). You are not legally or contractually obliged to provide it, but without a username and password you cannot create an account or play online.</p>
+    <p>Like most apps, the game writes technical status and error messages, such as the status code of a request, to your phone's local Android log. These messages stay on your phone, we cannot see them, and Android overwrites them after a while.</p>
   </section>
 
   <section>
-    <h2>4. Account deletion, backups and database logs</h2>
-    <p>In the game, sign in, open Settings, choose <strong>Delete Account</strong> and confirm with your password. You can also use the <a href="/delete-account/index.html">account deletion page</a>. Enter your username and password, tick the confirmation box and choose <strong>Delete account permanently</strong>.</p>
-    <p>Successful deletion removes your username, account ID, password and token hashes, and saved character choice from the active game database.</p>
-    <p>We make daily backups and delete each backup after 10 days. A backup made before deletion can still contain your account data until it expires. We keep backups to restore the service if data is lost, based on our legitimate interest under Article 6(1)(f) GDPR.</p>
-    <p>Database change logs (MySQL binary logs) can also contain earlier account records. MySQL 8.4 documents a default expiration period of 30 days for these logs. The effective production setting has yet to be verified.</p>
+    <h2>4. Online multiplayer</h2>
+    <p>When you play online, the server puts you in a lobby. The other players in that lobby see your username, the character you selected and whether a player is a computer-controlled bot. In a match, your opponent's app also receives a player ID that stays the same until the server restarts, your health and energy, whether you have chosen your next action, what happened in each turn and who won.</p>
+    <p>Lobby and match data is held only in the server's working memory and is never written to the account database. Lobbies and matches are discarded shortly after they end. Once you have joined a lobby, the server also keeps a small record in working memory: your account ID, username and player ID, and the state of your character from your last game (such as health and energy). It keeps this record until the server is next restarted, at the latest until the project ends on 1 March 2027. This record stays even if you delete your account in the meantime. If you delete your account during an online game, your username and game state can remain visible to the other players until that lobby closes.</p>
+    <p>The legal basis for running lobbies and matches is Article 6(1)(b) GDPR, because showing players to each other and running matches are part of the multiplayer game you choose to play. Keeping the small record after you delete your account is based on our legitimate interest in not restarting the server during other players' games (Article 6(1)(f) GDPR).</p>
   </section>
 
   <section>
-    <h2>5. Privacy correspondence</h2>
-    <p>If you contact us about privacy, we use your email address, message, any information or attachments you provide and our replies to handle your enquiry. Please keep your password out of email. The legal bases are Article 6(1)(c) GDPR for handling statutory rights requests and Article 6(1)(f) GDPR for replying to other privacy enquiries.</p>
-    <p>We use Google’s Gmail service for privacy correspondence. Google may process messages and related information outside the European Economic Area. See <a href="https://policies.google.com/privacy?hl=en#europeanrequirements">Google’s Privacy Policy</a> for information about its processing and <a href="https://policies.google.com/privacy/frameworks">Google’s data transfer frameworks</a> for information about international transfers.</p>
-    Proposed retention criterion, pending controller confirmation: Keep privacy correspondence only as long as needed to resolve the enquiry, or longer if required by law or needed to establish, exercise or defend legal claims
+    <h2>5. Connection data and this website</h2>
+    <p>Whenever the app or your browser connects to our server, your IP address and technical connection data, such as the time, the requested address and the browser or app information sent with the request, are processed so that the connection can be established and secured. We do not keep access logs for the game or this website, so normal requests are not recorded after they have been answered.</p>
+    <p>If a request fails, the error log of the web server or game server may record the time, your IP address, the requested address and, for some game errors, a username. We use these entries only to fix faults. The logs are overwritten automatically as they fill up and are deleted when the project ends, on 1 March 2027 at the latest.</p>
+    <p>To protect the server against attacks, attempts to log in to its administrative access (SSH) are recorded in the system log with IP address and time. These entries are deleted automatically after 14 days. After five failed attempts, the security tool fail2ban blocks the IP address for one hour and deletes its own records after one day. Normal use of the game or this website does not create such entries.</p>
+    <p>The legal basis is our legitimate interest in delivering a working and secure service (Article 6(1)(f) GDPR).</p>
+    <p>This website does not use cookies, tracking or content from other providers. The account deletion page sends the username and password you enter only to our own server.</p>
+    <p>All connections between the app or website and our server are encrypted with HTTPS. On the server, passwords and sign-in tokens are stored only as hashes. These measures protect your data, but no system can guarantee absolute security.</p>
   </section>
-  <section>
-    <h2>6. Your privacy rights</h2>
-    <p>Subject to the GDPR’s conditions, you can request access, rectification, erasure, restriction of processing and data portability. You can use the privacy contact in section 1 to exercise these rights.</p>
 
-    <h3>Right to object under Article 21 GDPR</h3>
-    <p>You can object at any time to processing based on legitimate interests on grounds relating to your particular situation. We will stop that processing unless we demonstrate compelling legitimate grounds that override your interests, rights and freedoms, or the processing is necessary to establish, exercise or defend legal claims.</p>
+  <section>
+    <h2>6. Service providers and recipients</h2>
+    <ul>
+      <li><strong>Hosting:</strong> The game server, the database and this website run on servers of Prepaid-Host (<a href="https://prepaid-host.com">prepaid-host.com</a>) in Frankfurt am Main, Germany. The host processes data only on our instructions, under a data processing agreement (Article 28 GDPR).</li>
+      <li><strong>Other players:</strong> They see the data described in section 4.</li>
+      <li><strong>Testers in the project team:</strong> To find and fix faults, they can read account IDs, usernames and selected characters, but no password or sign-in token hashes. They act on our instructions. The legal basis is our legitimate interest in a working game (Article 6(1)(f) GDPR).</li>
+      <li><strong>Email:</strong> Our email provider for the contact address in section 1 is Proton AG in Geneva, Switzerland (<a href="https://proton.me/mail/privacy-policy">Proton Mail privacy policy</a>). Proton stores emails on its servers in Switzerland, Germany or Norway. For Switzerland, the European Commission has decided that it ensures an adequate level of data protection (Article 45 GDPR).</li>
+      <li><strong>Google Play:</strong> When you download the game from Google Play, Google processes data about you under its own responsibility, as described in <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Google shows us installation totals. If you allow your phone to share diagnostics with Google, Google may also give us technical crash reports. We use them only to fix faults and delete any copies we make by 1 March 2027 at the latest.</li>
+    </ul>
+    <p>We do not sell personal data and do not pass it on to anyone else unless the law requires us to. Apart from email, as described above, and what other players can see, we do not transfer personal data to countries outside the European Economic Area.</p>
+    <p>The game contains no advertising, analytics or crash-reporting SDKs. We do not use your data for advertising, profiling or automated decisions within the meaning of Article 22 GDPR.</p>
+  </section>
+
+  <section id="deletion">
+    <h2>7. Retention and account deletion</h2>
+    <p>We keep your account data for as long as your account exists, but no longer than the project runs. The Last Semester is a time-limited student project. When it ends, planned for 1 March 2027, we will close the game server, delete all accounts and withdraw the app from Google Play.</p>
+    <p>A new sign-in replaces your sign-in token hash. Signing out removes it from the server if the server can be reached. Otherwise the token stays valid until your next sign-in, your account deletion or the end of the project. Changing your password does not end your current sign-in.</p>
+
+    <h3>Deleting your account</h3>
+    <p>In the game: sign in, open the settings, select "Delete Account" and enter your password exactly as you use it to sign in.</p>
+    <p>On the web, without the app: open our <a href="https://the-last-semester.twohouseholds.com/delete-account/index.html">account deletion page</a>, enter your username and password, tick the confirmation box and select "Delete account permanently".</p>
+    <p>If you can no longer sign in, write to us (section 1). We may need information that shows the account is yours.</p>
+    <p>Deletion immediately removes your account record from the database: username, account ID, password hash, sign-in token hash and selected character. Section 4 explains what can remain in the server's working memory until the server restarts.</p>
+
+    <h3>No backups</h3>
+    <p>We do not create backups of the database. A deleted account therefore cannot be restored, and no backup copies of it remain.</p>
+
+    <h3>Privacy requests and other messages</h3>
+    <p>Emailing us is optional, but without your email address and message we cannot reply. We use them to answer you. For privacy requests, the GDPR obliges us to respond (Article 6(1)(c) with Articles 12 to 22 GDPR). For other messages, our legitimate interest is helping players with questions about the game (Article 6(1)(f) GDPR). We delete our correspondence when your request is resolved, and by 1 March 2027 at the latest. Our email provider keeps encrypted backups for up to 30 days, so deleted messages can remain in them for that long. Please never send your password by email.</p>
+  </section>
+
+  <section>
+    <h2>8. Your rights</h2>
+    <p>Under the GDPR you have the right to:</p>
+    <ul>
+      <li>access your personal data (Article 15),</li>
+      <li>have inaccurate data corrected (Article 16),</li>
+      <li>have your data erased (Article 17),</li>
+      <li>have processing restricted (Article 18),</li>
+      <li>receive the data you gave us in a common, machine-readable format, pass it on to another provider, or have us send it there directly where technically possible (Article 20).</li>
+    </ul>
+    <p>To exercise these rights, write to us by email or post (section 1). Your game account contains neither your name nor your email address, so we may need to check that an account belongs to you before we disclose or change its data. If we cannot link a request to an account, we will tell you (Articles 11(2) and 12(6) GDPR). You can always delete your account yourself (section 7).</p>
+    <p>We respond without undue delay, normally within one month. If a request is complex or there are many requests and we need up to two more months, we will tell you why within the first month (Article 12(3) GDPR).</p>
+
+    <div class="objection">
+      <h3>Your right to object (Article 21 GDPR)</h3>
+      <p>Some processing is based on our legitimate interests (Article 6(1)(f) GDPR): connection and error data and the protection of the server (section 5), the small record kept after account deletion (section 4), tester access (section 6) and messages that are not privacy requests (section 7). You have the right to object to this processing at any time, on grounds relating to your particular situation. We will then stop unless we can demonstrate compelling legitimate grounds that override your interests, rights and freedoms, or unless the processing serves to establish, exercise or defend legal claims. To object, write to the email address in section 1.</p>
+    </div>
 
     <h3>Right to lodge a complaint</h3>
-    <p>You can lodge a complaint with a data protection supervisory authority, particularly in the EU member state where you usually live, work or where the alleged infringement took place. You can also <a href="https://www.baden-wuerttemberg.datenschutz.de/beschwerde/">lodge a complaint with the Baden-Württemberg data protection supervisory authority</a>.</p>
+    <p>You may lodge a complaint with a data protection supervisory authority, in particular in the EU member state where you live or work or where the alleged infringement took place (Article 77 GDPR). The authority responsible for us is the State Commissioner for Data Protection and Freedom of Information Baden-Württemberg (<a href="https://www.baden-wuerttemberg.datenschutz.de">Landesbeauftragter für den Datenschutz und die Informationsfreiheit Baden-Württemberg</a>).</p>
+  </section>
+
+  <section>
+    <h2>9. Age</h2>
+    <p>The Last Semester is aimed at players aged 13 and over. Its age rating of 12 describes the game's content. We do not ask for your age. If you are under 18, please ask a parent or guardian before you create an account, and read this policy together with them. You can delete your account yourself at any time (section 7), and you can ask us about your data yourself or with help from someone you trust.</p>
+  </section>
+
+  <section>
+    <h2>10. Changes to this policy</h2>
+    <p>We update this policy when the game or the way it processes data changes. If we want to use your data for a new purpose, we will tell you in the app before we start. When the project ends on 1 March 2027, we will close the game server, delete all accounts, take this website offline and withdraw the app from Google Play.</p>
   </section>
 
   <footer>
-    <nav aria-label="Legal"><a href="/impressum/index.html">Impressum</a></nav>
+    <p><a href="/impressum/index.html">Impressum</a> · <a href="/delete-account/index.html">Delete account</a></p>
   </footer>
 </main>
 </body>
