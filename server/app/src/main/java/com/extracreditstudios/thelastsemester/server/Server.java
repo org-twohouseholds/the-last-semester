@@ -10,6 +10,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectShopAbility;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
@@ -296,7 +297,19 @@ public class Server {
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
 
-            throw new HttpResponseException(501, "Shop purchase is not implemented yet");
+            SelectShopAbility.Request request = MessageValidator.validateSelectShopAbility(ctx);
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
+                    throw new NotFoundResponse("Shop not found");
+                }
+                if (!lobby.selectShopAbility(
+                    player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
+                    throw new ConflictResponse("The shop selection can no longer be applied");
+                }
+            }
+            ctx.status(204);
         });
     }
 
