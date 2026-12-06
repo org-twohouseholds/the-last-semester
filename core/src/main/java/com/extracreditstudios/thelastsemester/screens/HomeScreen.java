@@ -1,49 +1,22 @@
-
 package com.extracreditstudios.thelastsemester.screens;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.screens.character.ChampionSelector;
+import com.extracreditstudios.thelastsemester.screens.character.CharacterSelectionScreen;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
+import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 
-/**
- * Home-Screen nach Entwurf: Hintergrund, Titel, großer Champion mit Pfeilen,
- * zwei Zettel (Character grün, Join gelb).
- * Alle bisherigen Ziele bleiben erreichbar: Settings über das Zahnrad.
- */
+
 public class HomeScreen extends BaseScreen {
 
-    private static final boolean ARROW_POINTS_LEFT = true;
-
-    private static final String[] CHAMPION_NAMES = {
-        "Champion 1", "Champion 2", "Champion 3", "Champion 4"
-    };
-
-    // ---- Layout ----
-    private static final float TOP_BAR_PAD = 10f;
-    private static final float TITLE_WIDTH_FRAC = 0.55f;
-    private static final float TITLE_TOP_PAD = 4f;
-    private static final float GEAR_HIT_SIZE = 64f;
-    private static final float BUTTON_GAP = 18f;
-    private static final float BOTTOM_PAD = 40f;
-    private static final float PLATE_FONT_SCALE = 1.5f;
-    private static final float LINK_FONT_SCALE = 0.8f;
-
-    private static final float CHAMPION_SCALE = 1.7f;
-    private static final float CHAMPION_RAISE = 50f;
-    private static final float CHAMPION_ASPECT = 0.38f;
-    private static final float ARROW_SPACE = 100f;
-    private static final float ARROW_TOP_FRAC = 0.30f;
-    private static final float ARROW_SIZE = 44f;
-
     private final DesignKit kit = new DesignKit();
-
-    private ChampionSelector championSelector;
 
     public HomeScreen(TheLastSemesterGame game) {
         super(game);
@@ -51,184 +24,78 @@ public class HomeScreen extends BaseScreen {
 
     @Override
     protected void buildUi() {
-        addBackgroundIfAvailable();
-
         Texture greenTexture = kit.texture(DesignKit.BUTTON_GREEN);
         Texture yellowTexture = kit.texture(DesignKit.BUTTON_YELLOW);
         Texture titleTexture = kit.texture(DesignKit.TITLE);
 
-        // Höhe der Zettel folgt dem Seitenverhältnis des Bildes
-        float plateHeight = BUTTON_WIDTH * DesignKit.aspect(greenTexture);
+        float stageW = stage.getWidth();
+        float stageH = stage.getHeight();
 
-        float stageW = stage.getWidth() > 0
-            ? stage.getWidth()
-            : Gdx.graphics.getWidth();
+        float buttonHeight = BUTTON_WIDTH * DesignKit.aspect(greenTexture);
+        float titleWidth = stageW * 0.55f;
+        float titleHeight = titleWidth * DesignKit.aspect(titleTexture);
 
-        float stageH = stage.getHeight() > 0
-            ? stage.getHeight()
-            : Gdx.graphics.getHeight();
+        // Kopf: Zahnrad und Titel, Fuß: zwei Buttons
+        float headerHeight = 10 + 64 + 4 + titleHeight;
+        float footerHeight = 2 * buttonHeight + 18 + 40;
 
-        Table topBar = addTopBar();
-        float titleH = addTitle(titleTexture, stageW);
+        // Zahnrad rechts oben
+        Image gear = kit.imageOnly(kit.texture(DesignKit.GEAR), () -> game.goTo(new SettingsScreen(game)));
+        root.add(gear).size(64).expandX().right().padTop(10).padRight(12).row();
 
-        // Platz, den alles außer dem Champion belegt
-        float used = TOP_BAR_PAD + topBar.getPrefHeight()
-            + TITLE_TOP_PAD + titleH
-            + 2 * plateHeight + BUTTON_GAP + BOTTOM_PAD;
-
-        addChampionSelector(stageW, stageH - used);
-
-        addPlateButton(
-            "Character",
-            greenTexture,
-            DesignKit.TEXT_LIGHT,
-            plateHeight,
-            BUTTON_GAP,
-            () -> game.goTo(new CharacterSelectionScreen(game))
-        );
-
-        addPlateButton(
-            "Join",
-            yellowTexture,
-            DesignKit.TEXT_DARK,
-            plateHeight,
-            BOTTOM_PAD,
-            () -> game.goTo(new JoinLobbyScreen(game, "Lobby-123"))
-        );
-    }
-
-
-    private Table addTopBar() {
-        Table topBar = new Table();
-
-        topBar.add().expandX();
-        topBar.add(createSettingsButton())
-            .right()
-            .size(GEAR_HIT_SIZE);
-
-        root.add(topBar)
-            .fillX()
-            .padTop(TOP_BAR_PAD)
-            .padLeft(12)
-            .padRight(12)
-            .row();
-
-        return topBar;
-    }
-
-    private float addTitle(Texture titleTexture, float stageW) {
         Image title = new Image(titleTexture);
         title.setScaling(Scaling.fit);
+        root.add(title).width(titleWidth).height(titleHeight).padTop(4).row();
 
-        float titleW = stageW * TITLE_WIDTH_FRAC;
-        float titleH = titleW * DesignKit.aspect(titleTexture);
+        // flexibler Platz schiebt die Buttons nach unten
+        root.add().expandY().row();
 
-        root.add(title)
-            .width(titleW)
-            .height(titleH)
-            .padTop(TITLE_TOP_PAD)
-            .row();
+        root.add(kit.whiteImageButton("Character", greenTexture, 1.5f,
+                () -> game.goTo(new CharacterSelectionScreen(game))))
+            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
-        return titleH;
-    }
+        root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
+                () -> game.goTo(new JoinLobbyScreen(game))))
+            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
 
-    private void addChampionSelector(float stageW, float visibleH) {
-        championSelector = new ChampionSelector(
-            kit.skin(),
-            CHAMPION_NAMES,
-            DesignKit.CHAMPION_IMAGES,
-            DesignKit.ARROW,
-            ARROW_POINTS_LEFT
-        );
+        // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter
+        addCarousel(stageW, stageH, stageH - headerHeight - footerHeight, footerHeight);
 
-        championSelector.setSelectionListener(
-            (index, name) ->
-                Gdx.app.log("HomeScreen", "Champion gewählt: " + name)
-        );
-
-        float visible = Math.max(150f, visibleH);
-        float championH = visible * CHAMPION_SCALE;
-        float overlap = championH - visible;
-        float championW = Math.min(
-            stageW - ARROW_SPACE,
-            championH * CHAMPION_ASPECT
-        );
-
-        championSelector.setChampionSize(championW, championH);
-
-        championSelector.setArrowTopPadding(
-            Math.max(
-                0f,
-                ARROW_TOP_FRAC * championH - ARROW_SIZE / 2f
-            )
-        );
-
-        root.add(championSelector)
-            .expandY()
-            .bottom()
-            .padTop(-CHAMPION_RAISE)
-            .padBottom(-overlap + CHAMPION_RAISE)
-            .row();
-    }
-
-    private void addPlateButton(
-        String text,
-        Texture texture,
-        com.badlogic.gdx.graphics.Color textColor,
-        float height,
-        float padBottom,
-        Runnable action
-    ) {
-        root.add(
-                kit.imageButton(
-                    text,
-                    texture,
-                    textColor,
-                    PLATE_FONT_SCALE,
-                    action
-                )
-            )
-            .width(BUTTON_WIDTH)
-            .height(height)
-            .padBottom(padBottom)
-            .row();
-    }
-
-
-    private Actor createSettingsButton() {
-        Runnable openSettings =
-            () -> game.goTo(new SettingsScreen(game));
-
-        Texture gear = kit.textureOrNull(DesignKit.GEAR);
-
-        return gear != null
-            ? kit.imageOnly(gear, openSettings)
-            : kit.link("Settings", LINK_FONT_SCALE, openSettings);
-    }
-
-    private void addBackgroundIfAvailable() {
-        Texture texture = kit.textureOrNull(DesignKit.HOME_BACKGROUND);
-
-        if (texture == null) {
-            return;
-        }
-
-        Image background = new Image(texture);
+        Image background = new Image(kit.texture(DesignKit.HOME_BACKGROUND));
         background.setScaling(Scaling.fill);
         background.setFillParent(true);
-
         stage.addActor(background);
         background.toBack();
+    }
+
+
+    private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
+        ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
+
+        float freeHeight = Math.max(150f, availableHeight);
+        float championHeight = freeHeight * 1.7f;
+        float championWidth = Math.min(stageW - 100, championHeight * 0.38f); // 100 = Platz für die Pfeile
+
+        selector.setChampionSize(championWidth, championHeight);
+        selector.setArrowTopPadding(Math.max(0f, 0.30f * championHeight - 22)); // Pfeile auf 30 % der Höhe
+        selector.pack();
+
+
+        float overhang = championHeight - freeHeight;
+        selector.setPosition((stageW - selector.getWidth()) / 2f, footerHeight - overhang + 50);
+
+        Group layer = new Group();
+        layer.setTouchable(Touchable.childrenOnly);
+        layer.setSize(stageW, stageH);
+        layer.addActor(selector);
+
+        stage.addActor(layer);
+        layer.toBack();
     }
 
     @Override
     public void dispose() {
         super.dispose();
-
-        if (championSelector != null) {
-            championSelector.dispose();
-        }
-
         kit.dispose();
     }
 }

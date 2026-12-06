@@ -7,20 +7,47 @@ import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import java.util.ArrayList;
+import java.util.List;
+import com.extracreditstudios.thelastsemester.battleScreen.Attack;
+import com.extracreditstudios.thelastsemester.screens.uicore.UiAssets;
+import com.extracreditstudios.thelastsemester.screens.settings.LoginScreen;
 
 public class TheLastSemesterGame extends Game {
 
     private Skin skin;
     private Preferences prefs;
+    private int cp = 0;
+    private final List<Attack> unlockedAttacks = new ArrayList<>();
+
+    public int getCP() {
+        return cp;
+    }
+
+    public void addCP(int amount) {
+        cp += amount;
+    }
+
+    /** Skin, Schrift und AssetManager, einmal für die ganze App (siehe DesignKit). */
+    private UiAssets ui;
 
     @Override
     public void create() {
         Gdx.input.setCatchKey(Input.Keys.BACK, true);
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
         prefs = Gdx.app.getPreferences("the-last-semester");
+
+        // Muss vor dem ersten Screen existieren: Jeder Screen baut ein DesignKit
+        ui = new UiAssets();
+
         //setScreen(new HomeScreen(this));
-        setScreen(new HomeScreen(this));
-        //setScreen(new LoginScreen(this));
+        setScreen(new LoginScreen(this));
+
+        // feste attacken zum testen ohne shop
+        unlockedAttacks.add(new Attack("Basic Attack", 20, 0));
+        unlockedAttacks.add(new Attack("Coffee Rush", 60, 55));
+        unlockedAttacks.add(new Attack("Copy & Paste", 70, 80));
+        unlockedAttacks.add(new Attack("Group Project", 65, 70));
     }
 
     public void goTo(Screen next) {
@@ -32,6 +59,24 @@ public class TheLastSemesterGame extends Game {
             }
         });
     }
+    public void addAttack(Attack attack) {
+        unlockedAttacks.add(attack);
+    }
+
+    public List<Attack> getUnlockedAttacks() {
+        return unlockedAttacks;
+    }
+    public void resetAttacks() {
+        unlockedAttacks.clear();
+        unlockedAttacks.add(new Attack("Basic Attack", 20, 0));
+        unlockedAttacks.add(new Attack("Coffee Rush", 60, 55));
+        unlockedAttacks.add(new Attack("Copy & Paste", 70, 80));
+        unlockedAttacks.add(new Attack("Group Project", 65, 70));
+    }
+    //check if you have a certain attack
+    public boolean doYouHaveThisAttack(Attack a){
+        return unlockedAttacks.contains(a);
+    }
 
     public Skin getSkin() {
         return skin;
@@ -39,6 +84,10 @@ public class TheLastSemesterGame extends Game {
 
     public Preferences getPrefs() {
         return prefs;
+    }
+
+    public UiAssets ui() {
+        return ui;
     }
 
     @Override
@@ -49,5 +98,8 @@ public class TheLastSemesterGame extends Game {
             current.dispose();
         }
         skin.dispose();
+
+        // zuletzt: Die Screens oben geben ihre Bilder noch beim AssetManager zurück
+        ui.dispose();
     }
 }

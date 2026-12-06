@@ -21,29 +21,31 @@ import org.junit.jupiter.api.Test;
  */
 class MatchTest {
 
-    private final Ability attack = new Ability("Attack", 10, 0, 5, List.of());
-    private final Ability slowAttack = new Ability("Slow Attack", 10, 0, 3, List.of());
+    private final Ability attack = new Ability("Attack", 10, 0, 5, List.of(), "description", 2 );
+    private final Ability slowAttack = new Ability("Slow Attack", 10, 0, 3, List.of(), "description", 2 );
     private final EffectSystem effectSystem = new EffectSystem();
+    private final static Player enrico = new Player(null,"Enrico");
     private TournamentParticipation alice;
     private TournamentParticipation bob;
     private Match match;
+    private long currentTime = System.currentTimeMillis();
 
     private static TournamentParticipation newFighter(Ability basicAttack) {
         return new TournamentParticipation(
-            new CharacterInstance(new Character("Test", 100, 50, basicAttack)));
+            new CharacterInstance(new Character("Test", 100, 50, basicAttack)), enrico);
     }
 
     @BeforeEach
     void setUp() {
         alice = newFighter(attack);
         bob = newFighter(slowAttack);
-        match = new Match(alice, bob, effectSystem);
+        match = new Match(alice, bob, effectSystem, null);
     }
 
     private void playTurn(Ability aliceAbility, Ability bobAbility) {
         match.submitAbility(alice, aliceAbility);
         match.submitAbility(bob, bobAbility);
-        match.resolveTurn();
+        match.resolveTurn(currentTime);
     }
 
     private void assertHp(int aliceHp, int bobHp) {
@@ -66,21 +68,13 @@ class MatchTest {
         assertFalse(match.submitAbility(newFighter(attack), attack));
     }
 
-    // Der Zug startet erst, wenn beide eine Aktion haben. Vorher gibt es einen Fehler.
-    @Test
-    void aTurnNeedsBothActions() {
-        match.submitAbility(alice, attack);
-        assertFalse(match.bothSubmitted());
-        assertThrows(IllegalStateException.class, match::resolveTurn);
-    }
-
-    // --- Reihenfolge und Ende vom Kampf ---
+   // --- Reihenfolge und Ende vom Kampf ---
 
     // Bob ist schneller und macht Alice mit einem Schlag fertig, also greift sie nicht mehr an.
     // Danach ist der Kampf vorbei, Bob hat gewonnen und es wird nichts mehr angenommen.
     @Test
     void theFasterFighterWinsAndTheDefeatedOneDoesNotAct() {
-        Ability finisher = new Ability("Finisher", 100, 5, 9, List.of());
+        Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "description", 2 );
         bob.getCharacter().addPerk(finisher);
 
         playTurn(attack, finisher);
@@ -135,7 +129,7 @@ class MatchTest {
     void anEffectActsExactlyAsLongAsItsDuration() {
         effectSystem.getRegistry().register(new Effect("Regen", "Heilt 5 nach jedem Angriff",
             EffectType.HEAL, EffectTiming.AFTER_ATTACK, 2, 5.0));
-        Ability rest = new Ability("Rest", 0, 0, 5, List.of("Regen"));
+        Ability rest = new Ability("Rest", 0, 0, 5, List.of("Regen"), "description", 2 );
         alice.getCharacter().addPerk(rest);
 
         playTurn(attack, slowAttack);

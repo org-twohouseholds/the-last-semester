@@ -6,8 +6,7 @@
   <uses-feature android:name="android.hardware.type.pc" android:required="false" />
   <uses-permission android:name="android.permission.INTERNET" />
   <application
-      android:allowBackup="true"
-      android:fullBackupContent="true"
+      android:allowBackup="false"
       android:icon="@drawable/ic_launcher"
       android:isGame="true"
       android:appCategory="game"
