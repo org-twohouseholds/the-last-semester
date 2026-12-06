@@ -76,6 +76,7 @@ www-test/
 /ios-moe/bin/
 /headless/bin/
 /server/bin/
+/server/app/bin/
 /shared/bin/
 *.tmp
 *.bak

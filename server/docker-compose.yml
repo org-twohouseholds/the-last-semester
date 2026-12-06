@@ -2,6 +2,8 @@ services:
 
   db:
     image: mysql:8.4
+    # Kein Binlog: keine Replikation/Backups, und gelöschte Konten blieben sonst darin stehen
+    command: ["--disable-log-bin"]
     restart: unless-stopped
     ports:
       - "127.0.0.1:3306:3306" # expose on localhost for manual queries
