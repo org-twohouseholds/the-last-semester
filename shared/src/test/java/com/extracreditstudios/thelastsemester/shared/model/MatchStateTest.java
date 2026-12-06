@@ -60,9 +60,7 @@ class MatchStateTest {
         assertEquals(50, forAlice.self().currentEnergy());
         assertEquals(List.of(basic.toDTO(), perk.toDTO()), forAlice.myAbilities());
         assertEquals(perk.description(), forAlice.myAbilities().get(1).description());
-        assertEquals(perk.cpCost(), forAlice.myAbilities().get(1).cpCost());
         assertEquals(perk.description(), forAlice.mySubmittedAbility().description());
-        assertEquals(perk.cpCost(), forAlice.mySubmittedAbility().cpCost());
         assertEquals(List.of(basic.toDTO()), forBob.myAbilities());
         assertEquals(perk.toDTO(), forAlice.mySubmittedAbility());
         assertNull(forBob.mySubmittedAbility());

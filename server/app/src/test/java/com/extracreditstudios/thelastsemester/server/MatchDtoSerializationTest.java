@@ -46,7 +46,7 @@ class MatchDtoSerializationTest {
         assertEquals(selected, json.readValue(encoded, MatchDTO.class));
         var tree = json.readTree(encoded);
         assertEquals("Own description", tree.get("mySubmittedAbility").get("description").asText());
-        assertEquals(7, tree.get("myAbilities").get(1).get("cpCost").asInt());
+        assertFalse(tree.get("myAbilities").get(1).has("cpCost"));
         assertTrue(tree.get("opponentHasSubmitted").asBoolean());
         assertFalse(encoded.contains("Opponent Secret"));
         assertFalse(encoded.contains("Secret description"));
