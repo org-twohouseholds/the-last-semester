@@ -181,7 +181,7 @@ public class LoginScreen extends AuthScreen {
                         String token = readToken(answer);
 
                         if (token != null) {
-                            onLoginSuccess(token);
+                            onLoginSuccess(token, username);
                         } else {
                             onLoginFailed(
                                 "Unerwartete Antwort vom Server"
@@ -257,11 +257,11 @@ public class LoginScreen extends AuthScreen {
         }
     }
 
-    private void onLoginSuccess(String token) {
+    private void onLoginSuccess(String token, String username) {
 
         Gdx.app.postRunnable(() -> {
 
-            Session.start(token);
+            Session.start(token, username);
 
             game.goTo(
                 new HomeScreen(game)
