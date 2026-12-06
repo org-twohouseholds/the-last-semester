@@ -21,7 +21,7 @@ class LobbyPollerTest {
     private final LobbyPoller poller = new LobbyPoller(snapshot -> {
         updates.add(snapshot);
         events.add("update");
-    }, () -> events.add("start"));
+    }, () -> events.add("start"), code -> events.add("error " + code));
 
     @AfterEach
     void tearDown() {
@@ -110,7 +110,7 @@ class LobbyPollerTest {
         assertFalse(poller.handleResponse(401, null));
         assertFalse(poller.handleResponse(409, ""));
         assertFalse(poller.handleResponse(426, ""));
-        assertFalse(events.contains("start"));
+        assertEquals(List.of("update", "error 401", "error 409", "error 426"), events);
     }
 
     @Test

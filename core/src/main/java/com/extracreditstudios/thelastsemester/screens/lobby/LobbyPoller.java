@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public final class LobbyPoller {
 
@@ -30,15 +31,18 @@ public final class LobbyPoller {
 
     private final Consumer<Snapshot> onUpdate;
     private final Runnable onGameStart;
+    private final IntConsumer onError;
 
     private boolean running;
     private int run;
     private long lastVersion = -1L;
     private Timer.Task nextPoll;
 
-    public LobbyPoller(Consumer<Snapshot> onUpdate, Runnable onGameStart) {
+    /** onError bekommt den HTTP-Code, wenn das Polling wegen eines Fehlers endet (401, 409, 426). */
+    public LobbyPoller(Consumer<Snapshot> onUpdate, Runnable onGameStart, IntConsumer onError) {
         this.onUpdate = onUpdate;
         this.onGameStart = onGameStart;
+        this.onError = onError;
     }
 
     public void start() {
@@ -121,6 +125,7 @@ public final class LobbyPoller {
         // 401: Token ungÃ¼ltig, 409: nicht (mehr) in einer Lobby, 426: Protokoll-Version veraltet
         if (code == 401 || code == 409 || code == 426) {
             log("Stopping lobby polling due to HTTP " + code, null);
+            onError.accept(code);
             return false;
         }
         if (code == 204 || body == null) return true;

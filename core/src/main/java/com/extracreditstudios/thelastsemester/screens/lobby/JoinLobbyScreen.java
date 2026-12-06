@@ -12,8 +12,8 @@ import java.util.List;
 public class JoinLobbyScreen extends BaseScreen {
 
     private final DesignKit kit = new DesignKit();
-    private final String lobbyId;
-    private final LobbyPoller poller = new LobbyPoller(this::onSnapshot, this::startTournament);
+    private final LobbyPoller poller = new LobbyPoller(this::onSnapshot, this::startTournament,
+        code -> showError(LobbyApi.errorMessage(code)));
 
     private LobbyClassroom classroom;
     private LobbyBar bar;
@@ -23,11 +23,13 @@ public class JoinLobbyScreen extends BaseScreen {
     private int maxPlayers = LobbyClassroom.SLOTS;
     private Long deadlineMillis = null;
     private int lastSecond = -1;
+    private boolean inLobby = false;
+    private boolean showingError = false;
+    private boolean left = false;
     private boolean tournamentStarted = false;
 
-    public JoinLobbyScreen(TheLastSemesterGame game, String lobbyId) {
+    public JoinLobbyScreen(TheLastSemesterGame game) {
         super(game);
-        this.lobbyId = lobbyId;
     }
 
     @Override
@@ -46,9 +48,31 @@ public class JoinLobbyScreen extends BaseScreen {
     @Override
     public void show() {
         super.show();
-        if (!tournamentStarted) {
-            poller.start();
+        if (left || showingError || tournamentStarted) {
+            return;
         }
+        if (inLobby) {
+            poller.start();
+            return;
+        }
+        LobbyApi.join(new LobbyApi.JoinListener() {
+            @Override
+            public void joined() {
+                inLobby = true;
+                if (left) {
+                    LobbyApi.quit(null); // wÃ¤hrend des Beitritts verlassen
+                } else {
+                    poller.start();
+                }
+            }
+
+            @Override
+            public void failed(String message) {
+                if (!left) {
+                    showError(message);
+                }
+            }
+        });
     }
 
     private void onSnapshot(LobbyPoller.Snapshot snapshot) {
@@ -109,7 +133,7 @@ public class JoinLobbyScreen extends BaseScreen {
     }
 
     private void showLeavePopup() {
-        if (popup != null) {
+        if (popup != null || left) {
             return;
         }
 
@@ -130,6 +154,21 @@ public class JoinLobbyScreen extends BaseScreen {
         stage.addActor(popup);
     }
 
+    /** Beitritt oder Polling ist gescheitert: nur noch "Back" zum Home-Screen. */
+    private void showError(String message) {
+        showingError = true;
+        poller.stop();
+        hidePopup();
+
+        Texture green = kit.texture(DesignKit.BUTTON_GREEN);
+        float w = stage.getWidth() * 0.68f;
+
+        popup = kit.popup(stage.getWidth(), stage.getHeight(), "Lobby unavailable", message, this::leaveLobby);
+        popup.addCenteredButton("Back", green, w, w * DesignKit.aspect(green), 0.12f, this::leaveLobby);
+
+        stage.addActor(popup);
+    }
+
     private void hidePopup() {
         if (popup != null) {
             popup.remove();
@@ -137,17 +176,29 @@ public class JoinLobbyScreen extends BaseScreen {
         }
     }
 
+    /** Nach einem Fehler gibt es auf dem Server nichts zu verlassen, sonst erst /api/lobby/quit. */
     private void leaveLobby() {
+        if (left) {
+            return;
+        }
+        left = true;
         hidePopup();
         poller.stop();
-        // TODO: LobbyApi.quit(...) aufrufen, sobald der Beitritt über LobbyApi.join läuft
         Gdx.app.log("Lobby", "Leave Lobby");
-        game.goTo(new HomeScreen(game));
+
+        Runnable goHome = () -> game.goTo(new HomeScreen(game));
+        if (inLobby && !showingError) {
+            LobbyApi.quit(goHome);
+        } else {
+            goHome.run();
+        }
     }
 
     @Override
     protected void onBack() {
-        if (popup != null) {
+        if (showingError) {
+            leaveLobby();
+        } else if (popup != null) {
             hidePopup();
         } else {
             showLeavePopup();
