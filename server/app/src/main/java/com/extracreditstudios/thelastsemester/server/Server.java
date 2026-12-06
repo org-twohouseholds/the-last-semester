@@ -13,6 +13,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectShopAbility;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -82,6 +83,7 @@ public class Server {
         setupQuitLobby(server, ds);
         setupLobbyPolling(server, ds);
         setupMatchPolling(server, ds);
+        setupShopPolling(server, ds);
         setupSelectCharacter(server, ds);
         selectAction(server, ds);
         setupShopBuy(server, ds);
@@ -310,6 +312,25 @@ public class Server {
                 }
             }
             ctx.status(204);
+        });
+    }
+
+    private static void setupShopPolling(Javalin server, DataSource ds) {
+        server.get("/api/shop", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            ShopDTO snapshot;
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (lobby.getPhase() != GamePhase.SHOP) {
+                    throw new ConflictResponse("Shop is not active");
+                }
+                snapshot = lobby.getShopState(player);
+            }
+            ctx.json(snapshot);
+            ctx.status(200);
         });
     }
 
