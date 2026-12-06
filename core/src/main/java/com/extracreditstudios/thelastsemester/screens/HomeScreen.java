@@ -1,6 +1,5 @@
 package com.extracreditstudios.thelastsemester.screens;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -72,10 +71,6 @@ public class HomeScreen extends BaseScreen {
 
     private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
         ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
-
-        selector.setSelectionListener(
-            character -> Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName)
-        );
 
         float freeHeight = Math.max(150f, availableHeight);
         float championHeight = freeHeight * 1.7f;

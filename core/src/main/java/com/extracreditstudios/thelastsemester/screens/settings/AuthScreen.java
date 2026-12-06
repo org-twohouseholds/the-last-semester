@@ -1,5 +1,6 @@
 package com.extracreditstudios.thelastsemester.screens.settings;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -27,6 +28,9 @@ public abstract class AuthScreen extends BaseScreen {
 
     protected static final Color INFO_COLOR = DesignKit.HINT_COLOR;
     protected static final Color ERROR_COLOR = new Color(1f, 0.45f, 0.4f, 1f);
+
+    static final String PRIVACY_POLICY_URL = "https://the-last-semester.twohouseholds.com/datenschutz/index.html";
+    static final String IMPRINT_URL = "https://the-last-semester.twohouseholds.com/impressum/index.html";
 
     protected final DesignKit kit = new DesignKit();
     protected final Label statusLabel = createStatusLabel();
@@ -67,6 +71,17 @@ public abstract class AuthScreen extends BaseScreen {
         onUiBuilt();
     }
 
+    // Links direkt unter dem Formular, vor der Statuszeile (siehe addStatusRow)
+    private Table createLegalLinks() {
+        Table links = new Table();
+        links.add(kit.underlinedLink("Datenschutz", INFO_COLOR, 0.9f,
+                () -> Gdx.net.openURI(PRIVACY_POLICY_URL)))
+            .padRight(SPACE_2);
+        links.add(kit.underlinedLink("Impressum", INFO_COLOR, 0.9f,
+                () -> Gdx.net.openURI(IMPRINT_URL)));
+        return links;
+    }
+
 
     protected final Table newForm() {
         Table form = new Table();
@@ -76,6 +91,8 @@ public abstract class AuthScreen extends BaseScreen {
 
 
     protected final void addStatusRow(Table form) {
+        // linksbündig: rechts unten liegen im Hintergrundbild Bücher
+        form.add(createLegalLinks()).fill(false, false).left().padBottom(SPACE_1).row();
         form.add(statusLabel).minHeight(60).top();
     }
 

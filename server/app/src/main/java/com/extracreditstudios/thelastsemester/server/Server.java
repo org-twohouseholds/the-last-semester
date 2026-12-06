@@ -430,8 +430,7 @@ public class Server {
             .filter(l -> l.getPlayerList().contains(player))
             .findFirst()
             .orElseThrow(() -> new IllegalStateException(
-                "Player " + player.getUsername() + " is marked inLobby but is in no " +
-                    "lobby"));
+                "A player is marked inLobby but is in no lobby"));
     }
 
     private static void setupLobbyPolling(Javalin server, DataSource ds) {
