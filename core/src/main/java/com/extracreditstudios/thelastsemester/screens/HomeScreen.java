@@ -55,7 +55,7 @@ public class HomeScreen extends BaseScreen {
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
         root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> game.goTo(new JoinLobbyScreen(game, "Lobby-123"))))
+                () -> game.goTo(new JoinLobbyScreen(game))))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
 
         // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter
