@@ -29,6 +29,8 @@ public class Lobby {
 
     private boolean finished = false;
 
+    private boolean isPrivate;
+
 
     public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem) {
         this.lobbyID = lobbyID;
@@ -78,6 +80,14 @@ public class Lobby {
         return tournament;
     }
 
+    public boolean isPrivate() {
+        return isPrivate;
+    }
+
+    public void setPrivate(boolean isPrivate) {
+        this.isPrivate = isPrivate;
+    }
+
     public synchronized boolean isFinished() {
         return finished;
     }
@@ -125,7 +135,7 @@ public class Lobby {
     /** Only call while the lock on `Server.lobbies` is held. */
     public LobbyDTO toLobbyDto(){
         return new LobbyDTO(lobbyID, stateVersion, phase,
-            deadlineMillis, maxPlayers, playerList
+            deadlineMillis, maxPlayers, isPrivate, playerList
             .stream()
             .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(), p.isBot()))
             .toList());
