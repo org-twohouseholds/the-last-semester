@@ -92,7 +92,7 @@ public class ChangePasswordScreen extends AuthScreen {
         return overlay;
     }
 
-    /** Hier nicht aktiv: Dieser Screen sperrt sich selbst über "submitting" (API-Teil). */
+
     @Override
     protected TextField[] inputFields() {
         return new TextField[]{oldPass, newPass, confirmPass};
@@ -103,9 +103,7 @@ public class ChangePasswordScreen extends AuthScreen {
         return submitBtn;
     }
 
-    // ===============================================================
-    // API (unverändert aus der alten Version)
-    // ===============================================================
+
 
     private void submitPasswordChange() {
         if (submitting) {
@@ -160,8 +158,8 @@ public class ChangePasswordScreen extends AuthScreen {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
-                String body = response.getResultAsString();
-                Gdx.app.log("ChangePassword", "Status: " + code + " | Body: " + body);
+                // Nur den Status loggen: ein Fehlertext kann die Eingaben enthalten
+                Gdx.app.log("ChangePassword", "Status: " + code);
 
                 Gdx.app.postRunnable(() -> {
                     submitting = false;
