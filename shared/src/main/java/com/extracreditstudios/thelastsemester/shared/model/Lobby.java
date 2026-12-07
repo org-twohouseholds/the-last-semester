@@ -98,8 +98,9 @@ public class Lobby {
         int botNumber = 1;
         while (playerList.size() < maxPlayers) {
             Player bot = Player.bot(botNumber++, this);
-            // Random pick between the characters that are implemented so far.
-            int characterId = Math.random() < 0.5 ? GameContent.HACKER : GameContent.BITTER_ONE;
+            // Bots get a random character.
+            List<Integer> characters = GameContent.IMPLEMENTED_CHARACTERS;
+            int characterId = characters.get((int) (Math.random() * characters.size()));
             bot.setCharacterInstance(GameContent.newCharacterInstance(characterId));
             playerList.add(bot);
         }
