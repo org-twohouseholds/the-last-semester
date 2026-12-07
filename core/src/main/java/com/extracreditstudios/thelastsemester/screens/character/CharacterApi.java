@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 
 public final class CharacterApi {
 
@@ -30,7 +31,14 @@ public final class CharacterApi {
         }
         Session.markCharacterSynced();
 
-        String jsonBody = "{\"character_id\":" + character.index + "}";
+        // Server zählt die Charaktere anders als GameCharacter -> IDs aus GameContent nehmen
+        int serverId = switch (character.displayName) {
+            case "The Hacker" -> GameContent.HACKER;
+            case "The Bitter One" -> GameContent.BITTER_ONE;
+            case "The Esoteric" -> GameContent.ESOTERIC;
+            default -> GameContent.ALCOHOLIC;
+        };
+        String jsonBody = "{\"character_id\":" + serverId + "}";
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.POST)
             .url(SELECT_URL)

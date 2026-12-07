@@ -360,19 +360,9 @@ public class ResultScreen extends BaseScreen {
         game.goTo(new BattleScreen(game, winners));
     }
 
-    // Play again: erst die alte Lobby verlassen, dann neu beitreten und in die Lobby gehen
+    // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)
     private void onPlayAgain() {
-        LobbyApi.quit(() -> LobbyApi.join(new LobbyApi.JoinListener() {
-            @Override
-            public void joined() {
-                game.goTo(new JoinLobbyScreen(game, "Lobby-123")); // gleiche Id wie im HomeScreen
-            }
-
-            @Override
-            public void failed(String message) {
-                game.goTo(new HomeScreen(game)); // Beitritt geklappt nicht -> zurück ins Hauptmenü
-            }
-        }));
+        LobbyApi.quit(() -> game.goTo(new JoinLobbyScreen(game)));
     }
 
     // erst auf dem Server die Lobby verlassen, dann ins Hauptmenü

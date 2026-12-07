@@ -5,6 +5,7 @@ package com.extracreditstudios.thelastsemester.screens;
 public final class Session {
 
     private static String token;
+
     private static String username;
     private static int selectedCharacterId = 0;
     private static boolean characterSynced = false;
@@ -15,10 +16,12 @@ public final class Session {
 
     public static void start(String newToken) {
         start(newToken, null);
+
     }
 
     public static void start(String newToken, String newUsername) {
         token = newToken;
+        username = (newUsername == null || newUsername.isBlank()) ? null : newUsername.trim();
         characterSynced = false;
     }
 
@@ -39,9 +42,12 @@ public final class Session {
         username = name;
     }
 
+
+    /*
     public static String getUsername() {
         return username;
     }
+     */
 
     public static int getSelectedCharacterId() {
         return selectedCharacterId;

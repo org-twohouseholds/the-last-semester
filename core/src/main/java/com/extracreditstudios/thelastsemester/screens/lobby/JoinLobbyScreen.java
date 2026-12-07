@@ -7,6 +7,7 @@ import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentIntroScreen;
 import java.util.List;
 
 public class JoinLobbyScreen extends BaseScreen {
@@ -128,9 +129,11 @@ public class JoinLobbyScreen extends BaseScreen {
         poller.stop();
         hidePopup();
 
-        String[] playerNames = players.stream().map(p -> p.name).toArray(String[]::new);
-        game.goTo(new TournamentScreen(game, playerNames));
+       String[] playerNames = players.stream().map(p -> p.name).toArray(String[]::new);
+        //game.goTo(new TournamentScreen(game, playerNames));
+        game.goTo(new TournamentIntroScreen(game));
     }
+
 
     private void showLeavePopup() {
         if (popup != null || left) {
