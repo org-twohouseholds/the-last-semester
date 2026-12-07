@@ -104,7 +104,35 @@ class LobbyShopTest {
     }
 
     @Test
-    void timeoutStillStartsTheFightWhenNoPlayerHasAFreeSlot() {
+    void fightStartsEarlyOnlyAfterBothPlayersHaveSelected() {
+        long now = System.currentTimeMillis();
+        startShop(now);
+        ShopDTO aliceShop = lobby.getShopState(alice);
+        ShopDTO bobShop = lobby.getShopState(bob);
+
+        assertTrue(lobby.selectShopAbility(alice, aliceShop.stateVersion(), 0, now + 1));
+        lobby.tick(now + 2);
+        assertEquals(GamePhase.SHOP, lobby.getPhase());
+        assertEquals(bobShop, lobby.getShopState(bob));
+        assertEquals(1, bob.getCharacterInstance().getAbilities().size());
+
+        assertTrue(lobby.selectShopAbility(bob, bobShop.stateVersion(), 1, now + 3));
+        long fightStart = now + 4;
+        assertTrue(fightStart < aliceShop.deadlineMillis());
+        lobby.tick(fightStart);
+
+        assertEquals(GamePhase.FIGHT, lobby.getPhase());
+        assertEquals(fightStart + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
+        Match match = lobby.getTournament().getBracket().get(0);
+        assertEquals(fightStart + Match.TURN_DURATION_MILLIS, match.getTurnDeadlineMillis().longValue());
+        assertEquals(2, alice.getCharacterInstance().getAbilities().size());
+        assertEquals(2, bob.getCharacterInstance().getAbilities().size());
+        assertEquals(aliceShop.offers().get(0), alice.getCharacterInstance().getAbilities().get(1).toDTO());
+        assertEquals(bobShop.offers().get(1), bob.getCharacterInstance().getAbilities().get(1).toDTO());
+    }
+
+    @Test
+    void noFreeSlotsDoNotDelayTheFightUntilTimeout() {
         List<Ability> pool = GameContent.perkPool();
         for (int i = 0; i < 3; i++) {
             alice.getCharacterInstance().addPerk(pool.get(i));
@@ -115,9 +143,10 @@ class LobbyShopTest {
         assertTrue(lobby.getShopState(alice).offers().isEmpty());
         assertTrue(lobby.getShopState(bob).offers().isEmpty());
 
-        lobby.tick(lobby.getDeadlineMillis());
+        lobby.tick(now + 1);
 
         assertEquals(GamePhase.FIGHT, lobby.getPhase());
+        assertEquals(now + 1 + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
         assertEquals(4, alice.getCharacterInstance().getAbilities().size());
         assertEquals(4, bob.getCharacterInstance().getAbilities().size());
     }
