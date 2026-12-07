@@ -15,9 +15,31 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
 
 
+// Die Lobby: 8 Tische in 4 Reihen, an jedem sitzt ein Spieler (Figur und Namensschild)
+// oder der Tisch ist leer. Alles liegt in der SceneView, hat also auf jedem Gerät dieselbe Lage.
 public class LobbyClassroom extends SceneView {
 
-    public static final int SLOTS = 8;
+    // MVP: nur 2 Tische. Für die volle Lobby mit 8 Tischen auf false setzen.
+    public static final boolean MVP_TWO_PLAYERS = true;
+    public static final int SLOTS = MVP_TWO_PLAYERS ? 2 : 8;
+
+    // MVP: eigener Hintergrund (Holzboden) und die 2 Tische nebeneinander auf dem Boden.
+    // Bei 8 Tischen gilt MVP_SCALE = 1 und der normale Hintergrund mit den 4 Reihen unten.
+    private static final String MVP_BACKGROUND = "finaldesign_data/background_lobby_mvp.png";
+
+    // private static final float MVP_SCALE = 1.2f; // vorher (Hintergrund mit hoher Wand)
+    private static final float MVP_SCALE = 1.4f;
+    // private static final float[] MVP_X = {4f, 186f}; // vorher
+    private static final float[] MVP_X = {0f, 170f};
+    private static final float[] MVP_ROW_SCALE = {0.92f, 1.0f}; // Perspektive: hinterer Tisch kleiner, vorderer größer
+    // private static final float[] MVP_TOP = {500f, 650f}; // vorher
+    // private static final float[] MVP_TOP = {465f, 615f}; // vorher
+    private static final float[] MVP_TOP = {380f, 570f};
+    // Alternative: normal große Tische (für den neuen Hintergrund mit niedriger Wand)
+    // private static final float MVP_SCALE = 1.0f;
+    // private static final float[] MVP_X = {16f, 224f};
+    // private static final float[] MVP_TOP = {500f, 620f};
+    private static final float S = MVP_TWO_PLAYERS ? MVP_SCALE : 1f;
 
     private static final float TABLE_W = 180f;
     private static final float TABLE_EXTRA_WIDTH = 20f;   // Tischbild so viel breiter, nur nach rechts
@@ -52,7 +74,7 @@ public class LobbyClassroom extends SceneView {
     private final LobbyPlayer[] players = new LobbyPlayer[SLOTS];
 
     public LobbyClassroom(DesignKit kit) {
-        super(430f, 932f, kit.texture(DesignKit.LOBBY_BACKGROUNDS2));
+        super(430f, 932f, kit.texture(MVP_TWO_PLAYERS ? MVP_BACKGROUND : DesignKit.LOBBY_BACKGROUNDS2));
         this.kit = kit;
 
         tableTexture = kit.texture(DesignKit.TABLE);
@@ -73,7 +95,7 @@ public class LobbyClassroom extends SceneView {
         }
     }
 
-    /** Setzt einen Spieler an einen Tisch (null = Tisch leeren). */
+    // setzt einen Spieler an einen Tisch (null = Tisch leeren)
     public void setPlayer(int slot, LobbyPlayer player) {
         players[slot] = player;
         seats[slot].show(player);
@@ -87,7 +109,7 @@ public class LobbyClassroom extends SceneView {
         return count;
     }
 
-    /** Ein Tisch, von hinten nach vorne: Füße, Figur, PlayerX1, Tisch, Overlay, Namensschild. */
+    // ein Tisch, von hinten nach vorne: Füße, Figur, PlayerX1, Tisch, Overlay, Namensschild
     private class Seat {
 
         private final int index;
@@ -142,49 +164,52 @@ public class LobbyClassroom extends SceneView {
             layout();
         }
 
-        /** Ist der Name zu breit für das Schild, wird die Schrift kleiner (aber nicht unter NAME_MIN_SCALE). */
+        // ist der Name zu breit für das Schild, wird die Schrift kleiner (aber nicht unter NAME_MIN_SCALE)
         private void fitNameToTag() {
-            float maxTextWidth = TABLE_DRAW_W - TAG_PADDING;
+            float maxTextWidth = TABLE_DRAW_W * S - TAG_PADDING * S;
 
-            name.setFontScale(NAME_SCALE);
+            name.setFontScale(NAME_SCALE * S);
             float textWidth = name.getPrefWidth();
 
             if (textWidth > maxTextWidth) {
-                float scale = NAME_SCALE * maxTextWidth / textWidth;
-                name.setFontScale(Math.max(scale, NAME_MIN_SCALE));
+                float scale = NAME_SCALE * S * maxTextWidth / textWidth;
+                name.setFontScale(Math.max(scale, NAME_MIN_SCALE * S));
             }
         }
 
         private void layout() {
             int row = index / 2;
-            float x = TABLE_X[index % 2];
-            float top = ROW_Y[row] + 6;
-            float tableH = TABLE_W * tableTexture.getHeight() / tableTexture.getWidth();
+            float x = MVP_TWO_PLAYERS ? MVP_X[index] : TABLE_X[index % 2];
+            float top = MVP_TWO_PLAYERS ? MVP_TOP[index] : ROW_Y[row] + 6;
+            float tableW = TABLE_W * S;
+            float tableDrawW = TABLE_DRAW_W * S;
+            float tableH = tableW * tableTexture.getHeight() / tableTexture.getWidth();
 
-            placeTopLeft(table, x, top, TABLE_DRAW_W, tableH);
+            placeTopLeft(table, x, top, tableDrawW, tableH);
 
             // leerer Tisch
-            float overlayW = TABLE_DRAW_W * 0.86f;
-            float overlayX = x + (TABLE_DRAW_W - overlayW) / 2f - 3;
+            float overlayW = tableDrawW * 0.86f;
+            float overlayX = x + (tableDrawW - overlayW) / 2f - 3 * S;
             placeTopLeft(overlay, overlayX, top, overlayW, tableH);
-            placeTopLeft(playerX1, overlayX, top - 105, overlayW, tableH);
+            placeTopLeft(playerX1, overlayX, top - 105 * S, overlayW, tableH);
 
             // Figur sitzt 25 hinter dem Tisch, die Füße direkt darunter
-            float w = CHAR_W * figureScale * ROW_SCALE[row];
+            // float rowScale = MVP_TWO_PLAYERS ? 1f : ROW_SCALE[row];
+            float rowScale = MVP_TWO_PLAYERS ? MVP_ROW_SCALE[index] : ROW_SCALE[row]; // MVP: hinten kleiner, vorne größer
+            float w = CHAR_W * S * figureScale * rowScale;
             float h = heightFor(bodyImage.getDrawable(), w);
-            float figureX = x + (TABLE_W - w) / 2f;
-            float figureTop = top + 25 - h;
+            float figureX = x + (tableW - w) / 2f;
+            float figureTop = top + 25 * S - h;
 
             placeTopLeft(feetImage, figureX, figureTop + h, w, heightFor(feetImage.getDrawable(), w));
             placeTopLeft(bodyImage, figureX, figureTop, w, h);
 
             // Namensschild: mittig auf dem Tisch, Breite passt sich dem Namen an (höchstens Tischbreite)
-            float tagW = Math.min(name.getPrefWidth() + TAG_PADDING, TABLE_DRAW_W);
-            tagW = Math.max(tagW, TAG_MIN_WIDTH);
-            placeTopLeft(name, x + (TABLE_DRAW_W - tagW) / 2f, top + TAG_OFFSET_Y, tagW, TAG_HEIGHT);
+            float tagW = Math.min(name.getPrefWidth() + TAG_PADDING * S, tableDrawW);
+            tagW = Math.max(tagW, TAG_MIN_WIDTH * S);
+            placeTopLeft(name, x + (tableDrawW - tagW) / 2f, top + TAG_OFFSET_Y * S, tagW, TAG_HEIGHT * S);
         }
     }
-
 
     private static float heightFor(Drawable drawable, float width) {
         return drawable == null ? 0f : width * drawable.getMinHeight() / drawable.getMinWidth();

@@ -13,6 +13,9 @@ public class LobbyBar extends Table {
 
     private static final float WIDTH = 372f;
 
+    // MVP: Leiste etwas höher, sie klebt sonst am unteren Rand (bei 8 Spielern bleibt es wie vorher)
+    private static final float MVP_LIFT = 30f;
+
     private final Label joinedLabel;
     private final Label timerLabel;
 
@@ -41,7 +44,9 @@ public class LobbyBar extends Table {
         // unten am Bildschirmrand
         setFillParent(true);
         bottom();
-        add(bar).width(WIDTH).height(barH).padBottom(Math.max(24f, 88f - barH));
+        // add(bar).width(WIDTH).height(barH).padBottom(Math.max(24f, 88f - barH));
+        float lift = LobbyClassroom.MVP_TWO_PLAYERS ? MVP_LIFT : 0f;
+        add(bar).width(WIDTH).height(barH).padBottom(Math.max(24f, 88f - barH) + lift);
     }
 
     public void setJoined(int joined, int total) {
@@ -50,5 +55,9 @@ public class LobbyBar extends Table {
 
     public void setSeconds(int seconds) {
         timerLabel.setText(seconds + "s");
+    }
+
+    public void clearSeconds() {
+        timerLabel.setText("");
     }
 }

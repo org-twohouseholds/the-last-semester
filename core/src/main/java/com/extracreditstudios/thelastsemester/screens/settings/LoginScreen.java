@@ -82,7 +82,9 @@ public class LoginScreen extends AuthScreen {
 
     @Override
     protected Table createOverlay() {
+       /*MVP
         Texture backTexture = kit.texture(DesignKit.BUTTON_PLATE);
+
         float backWidth = 180f;
 
         Table backButton = kit.imageButton("home (test)", backTexture, Color.BLACK, 1.0f, this::onBack);
@@ -94,7 +96,9 @@ public class LoginScreen extends AuthScreen {
             .height(backWidth * DesignKit.aspect(backTexture))
             .padBottom(24);
 
-        return overlay;
+
+        */
+        return newOverlay();
     }
 
     @Override
@@ -119,6 +123,7 @@ public class LoginScreen extends AuthScreen {
             showMessage("Bitte Name und Passwort eingeben", ERROR_COLOR);
             return;
         }
+        Session.setUsername(username); // MVP: Name für die Lobby merken
 
         showMessage("Bitte warten...", INFO_COLOR);
         setBusy(true);
@@ -181,7 +186,7 @@ public class LoginScreen extends AuthScreen {
                         String token = readToken(answer);
 
                         if (token != null) {
-                            onLoginSuccess(token);
+                            onLoginSuccess(token, username);
                         } else {
                             onLoginFailed(
                                 "Unerwartete Antwort vom Server"
@@ -257,11 +262,11 @@ public class LoginScreen extends AuthScreen {
         }
     }
 
-    private void onLoginSuccess(String token) {
+    private void onLoginSuccess(String token, String username) {
 
         Gdx.app.postRunnable(() -> {
 
-            Session.start(token);
+            Session.start(token, username);
 
             game.goTo(
                 new HomeScreen(game)
@@ -283,6 +288,7 @@ public class LoginScreen extends AuthScreen {
 
     @Override
     protected void onBack() {
-        game.goTo(new HomeScreen(game));
+        // MVP
+        // game.goTo(new HomeScreen(game));
     }
 }
