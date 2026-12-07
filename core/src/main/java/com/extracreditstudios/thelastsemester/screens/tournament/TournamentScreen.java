@@ -1,6 +1,8 @@
 
 package com.extracreditstudios.thelastsemester.screens.tournament;
 
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
+
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -14,8 +16,10 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
+//import com.extracreditstudios.thelastsemester.screens.result.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 
 public class TournamentScreen extends BaseScreen {
 
@@ -127,10 +131,11 @@ public class TournamentScreen extends BaseScreen {
         if (players.length >= 2) {
             TextButton btnNext = kit.button("->", "default");
 
+            //ShopScreen erst mal überspringen
             btnNext.addListener(new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
-                    nextRound();
+                    game.goTo(new BattleScreen(game, players));
                 }
             });
 
@@ -152,10 +157,7 @@ public class TournamentScreen extends BaseScreen {
             String winnerName = players[0];
             int earnedPoints = 30;
 
-            game.goTo(new FinalWinner(
-                game, isUserWinner, winnerName, earnedPoints
-            ));
-
+            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
         } else {
 
             String[] winners = new String[players.length / 2];

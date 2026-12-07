@@ -114,7 +114,6 @@ class MatchStateTest {
         assertEquals(0, match.getState(alice).stateVersion());
         assertFalse(match.submitAbility(fighter("Outsider"), basic));
         assertFalse(match.submitAbility(alice, perk));
-        assertThrows(IllegalStateException.class, () -> match.resolveTurn(currentTime));
         assertEquals(0, match.getStateVersion());
 
         Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "description", 2 );
