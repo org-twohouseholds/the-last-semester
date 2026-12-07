@@ -98,8 +98,9 @@ public class Lobby {
         int botNumber = 1;
         while (playerList.size() < maxPlayers) {
             Player bot = Player.bot(botNumber++, this);
-            //TODO: how to set a real Character to bot. Random???
-            bot.setCharacterInstance(GameContent.newCharacterInstance(0));
+            // Random pick between the characters that are implemented so far.
+            int characterId = Math.random() < 0.5 ? GameContent.HACKER : GameContent.BITTER_ONE;
+            bot.setCharacterInstance(GameContent.newCharacterInstance(characterId));
             playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
