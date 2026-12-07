@@ -7,14 +7,11 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
-import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
-import com.badlogic.gdx.utils.SerializationException;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
-import com.extracreditstudios.thelastsemester.screens.Session;
 
 import java.util.regex.Pattern;
 
@@ -123,6 +120,7 @@ public class RegisterScreen extends AuthScreen {
         sendRegisterRequest(username, password);
     }
 
+    // null, wenn alles passt, sonst die Fehlermeldung
     private static String validate(String username, String password, String confirmPassword) {
         if (!USERNAME_PATTERN.matcher(username).matches()) {
             return "Name: 3-20 Zeichen, nur Buchstaben, Zahlen und _";
@@ -139,6 +137,7 @@ public class RegisterScreen extends AuthScreen {
         return null;
     }
 
+    // API (vom Kollegen, unverändert)
 
     private void sendRegisterRequest(
         String username,
@@ -181,19 +180,15 @@ public class RegisterScreen extends AuthScreen {
                     int code =
                         response.getStatus().getStatusCode();
 
-                    // Antwort nur einmal lesen und nur den Code loggen (Antwort enthält den Token)
-                    String answer = response.getResultAsString();
-                    Gdx.app.log("Register", "Antwort-Code: " + code);
+                    // Nur den Code loggen: die Antwort enthält den Session-Token
+                    Gdx.app.log(
+                        "Register",
+                        "Antwort-Code: " + code
+                    );
 
                     if (code == 200 || code == 201) {
 
-                        // Server schickt einen Token mit -> direkt einloggen
-                        String token = readToken(answer);
-                        if (token != null) {
-                            onRegisterSuccess(token);
-                        } else {
-                            onRegisterResult(true, "Konto erstellt!");
-                        }
+                        onRegisterResult(true, "Konto erstellt!");
 
                     } else if (code == 409) {
 
@@ -244,25 +239,6 @@ public class RegisterScreen extends AuthScreen {
                 }
             }
         );
-    }
-
-    // Holt session_token aus der Server-Antwort (null, wenn keiner drin ist)
-    private String readToken(String answer) {
-        try {
-            JsonValue json = new JsonReader().parse(answer);
-            return json == null ? null : json.getString("session_token", null);
-        } catch (SerializationException e) {
-            return null;
-        }
-    }
-
-    // Registrierung geklappt: Token in die Session und direkt zum Homescreen
-    private void onRegisterSuccess(String token) {
-        Gdx.app.postRunnable(() -> {
-            setBusy(false);
-            Session.start(token);
-            game.goTo(new HomeScreen(game));
-        });
     }
 
     // einzige Abweichung vom Kollegen: bei Erfolg geht es weiter zum Login-Screen

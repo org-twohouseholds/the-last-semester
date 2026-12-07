@@ -13,6 +13,8 @@ public class AndroidLauncher extends AndroidApplication {
         super.onCreate(savedInstanceState);
         AndroidApplicationConfiguration configuration = new AndroidApplicationConfiguration();
         configuration.useImmersiveMode = true; // Recommended, but not required.
+        configuration.useAccelerometer = false; // vom Spiel nicht genutzt
+        configuration.useCompass = false;       // vom Spiel nicht genutzt
         initialize(new TheLastSemesterGame(), configuration);
     }
 }

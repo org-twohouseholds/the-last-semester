@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.screens;
 
-// TODO: Soll man eingeloggt bleiben, wenn die App geschlossen wird?
+
+/** TODO: Soll man eingeloggt bleiben, wenn die App geschlossen wird? */
 public final class Session {
 
     private static String token;
@@ -13,12 +14,20 @@ public final class Session {
     }
 
     public static void start(String newToken) {
+        start(newToken, null);
+    }
+
+    public static void start(String newToken, String newUsername) {
         token = newToken;
         characterSynced = false;
     }
 
     public static String getToken() {
         return token;
+    }
+
+    public static String getUsername() {
+        return username;
     }
 
     public static boolean isLoggedIn() {

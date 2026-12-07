@@ -56,4 +56,8 @@ public class LobbyBar extends Table {
     public void setSeconds(int seconds) {
         timerLabel.setText(seconds + "s");
     }
+
+    public void clearSeconds() {
+        timerLabel.setText("");
+    }
 }
