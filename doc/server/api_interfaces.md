@@ -45,10 +45,22 @@
 
 ### Tournament (Lobby & Fight)
 
+
 - join lobby
   - `POST /api/lobby/join`
   - input: header w/ protocol version & session token
+  - optional query parameter: `lobbyId`
+  - without `lobbyId`: automatically join an available lobby or create a new one
+  - with `lobbyId`: join the specified existing lobby
+  - example: `POST /api/lobby/join?lobbyId=0`
   - output: HTTP status code
+    - `204`: successfully joined the lobby
+    - `400`: invalid or empty lobby ID
+    - `401`: missing or invalid session token
+    - `404`: lobby not found
+    - `409`: already in a lobby, lobby is full or lobby has already started
+    - `426`: missing or unsupported protocol version
+
 - quit lobby
   - `POST /api/lobby/quit`
   - input: header w/ protocol version & session token

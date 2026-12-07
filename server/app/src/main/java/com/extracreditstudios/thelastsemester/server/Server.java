@@ -295,15 +295,41 @@ public class Server {
             String sessionTokenHash = SessionTokens.hash(sessionToken);
             Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
             Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+
+            String lobbyId = ctx.queryParam("lobbyId");
+
             synchronized (lobbies) {
                 if (player.getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
                 }
-                Lobby lobby = lobbies.stream()
-                    .filter(l -> l.getPhase() == GamePhase.LOBBY)
-                    .filter(l -> l.getPlayerList().size() < l.getMaxPlayers())
-                    .findFirst()
-                    .orElseGet(Server::createLobby);
+
+                Lobby lobby;
+
+                if (lobbyId != null) {
+                    if (lobbyId.isBlank()) {
+                        throw new BadRequestResponse("Invalid lobby ID");
+                    }
+
+                    lobby = lobbies.stream()
+                        .filter(l -> Objects.equals(l.getLobbyID(), lobbyId))
+                        .findFirst()
+                        .orElseThrow(() -> new NotFoundResponse("Lobby not found"));
+
+                    if (lobby.getPhase() != GamePhase.LOBBY) {
+                        throw new ConflictResponse("Lobby already started");
+                    }
+
+                    if (lobby.getPlayerList().size() >= lobby.getMaxPlayers()) {
+                        throw new ConflictResponse("Lobby is full");
+                    }
+                } else {
+                    lobby = lobbies.stream()
+                        .filter(l -> l.getPhase() == GamePhase.LOBBY)
+                        .filter(l -> l.getPlayerList().size() < l.getMaxPlayers())
+                        .findFirst()
+                        .orElseGet(Server::createLobby);
+                }
+
                 lobby.addPlayer(player);
                 player.setLobby(lobby);
                 player.setCharacterInstance(GameContent.newCharacterInstance(account.selected_character_id()));
@@ -312,6 +338,7 @@ public class Server {
             ctx.status(204);
         });
     }
+
 
     private static Lobby createLobby() {
         Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem());

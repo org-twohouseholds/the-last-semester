@@ -58,10 +58,10 @@ class LobbyEndpointsTest {
     }
 
     private static final List<Endpoint> ENDPOINTS = List.of(
-        new Endpoint("POST", JOIN),
-        new Endpoint("POST", QUIT),
-        new Endpoint("GET", LOBBY),
-        new Endpoint("GET", FIGHT));
+            new Endpoint("POST", JOIN),
+            new Endpoint("POST", QUIT),
+            new Endpoint("GET", LOBBY),
+            new Endpoint("GET", FIGHT));
 
     @BeforeAll
     static void startServer() throws SQLException {
@@ -73,17 +73,17 @@ class LobbyEndpointsTest {
 
     private static void createSchema() throws SQLException {
         try (Connection connection = ds.getConnection();
-             Statement stmt = connection.createStatement()) {
+                Statement stmt = connection.createStatement()) {
 
             stmt.execute("""
-                CREATE TABLE account (
-                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    username VARCHAR(20) NOT NULL UNIQUE,
-                    password_hash VARCHAR(255),
-                    session_token_hash VARCHAR(255),
-                    selected_character_id INT DEFAULT 0
-                )
-                """);
+                    CREATE TABLE account (
+                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                        username VARCHAR(20) NOT NULL UNIQUE,
+                        password_hash VARCHAR(255),
+                        session_token_hash VARCHAR(255),
+                        selected_character_id INT DEFAULT 0
+                    )
+                    """);
         }
 
         insertAccount(FIRST_USERNAME);
@@ -91,11 +91,11 @@ class LobbyEndpointsTest {
 
     private static void insertAccount(String username) throws SQLException {
         try (Connection connection = ds.getConnection();
-             PreparedStatement ps = connection.prepareStatement("""
-                 INSERT INTO account (username, password_hash)
-                 SELECT ?, ?
-                 WHERE NOT EXISTS (SELECT 1 FROM account WHERE username = ?)
-                 """)) {
+                PreparedStatement ps = connection.prepareStatement("""
+                        INSERT INTO account (username, password_hash)
+                        SELECT ?, ?
+                        WHERE NOT EXISTS (SELECT 1 FROM account WHERE username = ?)
+                        """)) {
 
             ps.setString(1, username);
             ps.setString(2, Passwords.hash(PASSWORD));
@@ -161,8 +161,7 @@ class LobbyEndpointsTest {
     void unknownTokenReturns401() throws Exception {
         String unknownToken = SessionTokens.newToken();
         for (Endpoint e : ENDPOINTS) {
-            HttpResponse<String> response =
-                send(e, Protocol.VERSION, "Bearer " + unknownToken);
+            HttpResponse<String> response = send(e, Protocol.VERSION, "Bearer " + unknownToken);
             assertEquals(401, response.statusCode(), e.toString());
         }
     }
@@ -216,10 +215,130 @@ class LobbyEndpointsTest {
 
         assertEquals(2, lobbies().size());
         List<Integer> sizes = lobbies().stream()
-            .map(l -> l.getPlayerList().size())
-            .sorted()
-            .toList();
+                .map(l -> l.getPlayerList().size())
+                .sorted()
+                .toList();
         assertEquals(List.of(1, maxPlayers), sizes);
+    }
+
+    @Test
+    void joinLobbyByIdSuccessfully() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        String lobbyId = onlyLobby().getLobbyID();
+        String secondToken = createAndLogin(SECOND_USERNAME);
+
+        assertEquals(204,
+                post(JOIN + "?lobbyId=" + lobbyId, secondToken).statusCode());
+
+        assertEquals(1, lobbies().size());
+        assertEquals(2, onlyLobby().getPlayerList().size());
+        assertTrue(containsPlayer(onlyLobby(), FIRST_USERNAME));
+        assertTrue(containsPlayer(onlyLobby(), SECOND_USERNAME));
+        assertEquals(lobbyId, pollLobby(secondToken).lobbyId());
+    }
+
+    @Test
+    void joinUnknownLobbyByIdReturns404() throws Exception {
+        HttpResponse<String> response = post(JOIN + "?lobbyId=unknown", token);
+
+        assertEquals(404, response.statusCode());
+        assertTrue(lobbies().isEmpty());
+    }
+
+    @Test
+    void joinWithEmptyLobbyIdReturns400() throws Exception {
+        HttpResponse<String> response = post(JOIN + "?lobbyId=", token);
+
+        assertEquals(400, response.statusCode());
+        assertTrue(lobbies().isEmpty());
+    }
+
+    @Test
+    void joinFullLobbyByIdReturns409() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        Lobby lobby = onlyLobby();
+        String lobbyId = lobby.getLobbyID();
+        int maxPlayers = lobby.getMaxPlayers();
+
+        for (int i = 0; i < maxPlayers - 1; i++) {
+            String playerToken = createAndLogin("IdPlayer" + i);
+
+            assertEquals(204,
+                    post(JOIN + "?lobbyId=" + lobbyId, playerToken)
+                            .statusCode());
+        }
+
+        String extraToken = createAndLogin("ExtraPlayer");
+
+        assertConflict(
+                post(JOIN + "?lobbyId=" + lobbyId, extraToken),
+                "Lobby is full");
+
+        assertEquals(1, lobbies().size());
+        assertEquals(maxPlayers, lobby.getPlayerList().size());
+    }
+
+    @Test
+    void joinStartedLobbyByIdReturns409() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        String lobbyId = onlyLobby().getLobbyID();
+        String secondToken = createAndLogin(SECOND_USERNAME);
+
+        tickUntilMatch(token);
+
+        assertConflict(
+                post(JOIN + "?lobbyId=" + lobbyId, secondToken),
+                "Lobby already started");
+    }
+
+    @Test
+    void joinLobbyByIdTwiceReturns409() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        String lobbyId = onlyLobby().getLobbyID();
+
+        assertConflict(
+                post(JOIN + "?lobbyId=" + lobbyId, token),
+                "Already in a lobby");
+
+        assertEquals(1, onlyLobby().getPlayerList().size());
+    }
+
+    @Test
+    void joinsCorrectLobbyWhenMultipleLobbiesExist() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        Lobby firstLobby = onlyLobby();
+        int maxPlayers = firstLobby.getMaxPlayers();
+
+        for (int i = 0; i < maxPlayers - 1; i++) {
+            assertEquals(204,
+                    post(JOIN, createAndLogin("MultiPlayer" + i))
+                            .statusCode());
+        }
+
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        assertEquals(204, post(JOIN, secondToken).statusCode());
+
+        String secondLobbyId = pollLobby(secondToken).lobbyId();
+
+        assertEquals(2, lobbies().size());
+        assertNotEquals(firstLobby.getLobbyID(), secondLobbyId);
+
+        assertEquals(204, post(QUIT, token).statusCode());
+
+        String thirdToken = createAndLogin("ThirdPlayer");
+
+        assertEquals(204,
+                post(JOIN + "?lobbyId=" + secondLobbyId, thirdToken)
+                        .statusCode());
+
+        assertEquals(secondLobbyId, pollLobby(thirdToken).lobbyId());
+        assertFalse(containsPlayer(firstLobby, "ThirdPlayer"));
+        assertEquals(2, lobbies().size());
     }
 
     // endregion
@@ -383,14 +502,13 @@ class LobbyEndpointsTest {
 
     private static String login(String username) throws Exception {
         String json = mapper.writeValueAsString(
-            Map.of("username", username, "password", PASSWORD));
+                Map.of("username", username, "password", PASSWORD));
         HttpRequest request = HttpRequest.newBuilder(uri("/api/auth/login"))
-            .header("protocol-version", Protocol.VERSION)
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(json))
-            .build();
-        HttpResponse<String> response =
-            client.send(request, HttpResponse.BodyHandlers.ofString());
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode(), response.body());
         return mapper.readTree(response.body()).required("session_token").asText();
     }
@@ -405,10 +523,10 @@ class LobbyEndpointsTest {
     }
 
     private static HttpResponse<String> send(Endpoint endpoint, String version,
-                                             String authorization)
-        throws IOException, InterruptedException {
+            String authorization)
+            throws IOException, InterruptedException {
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri(endpoint.path()))
-            .method(endpoint.method(), HttpRequest.BodyPublishers.noBody());
+                .method(endpoint.method(), HttpRequest.BodyPublishers.noBody());
         if (version != null) {
             builder.header("protocol-version", version);
         }
@@ -427,11 +545,11 @@ class LobbyEndpointsTest {
     }
 
     private static void assertUnauthorizedWithHeader(Endpoint e, String authorization)
-        throws Exception {
+            throws Exception {
         HttpResponse<String> response = send(e, Protocol.VERSION, authorization);
         assertEquals(401, response.statusCode(), e.toString());
         assertEquals("Bearer",
-            response.headers().firstValue("WWW-Authenticate").orElse(null), e.toString());
+                response.headers().firstValue("WWW-Authenticate").orElse(null), e.toString());
     }
 
     private static void assertConflict(HttpResponse<String> response, String message) {
@@ -441,7 +559,7 @@ class LobbyEndpointsTest {
 
     private static void assertJson(HttpResponse<String> response) throws IOException {
         assertTrue(response.headers().firstValue("Content-Type").orElse("")
-            .startsWith("application/json"));
+                .startsWith("application/json"));
         assertTrue(mapper.readTree(response.body()).isObject(), response.body());
     }
 
@@ -462,7 +580,7 @@ class LobbyEndpointsTest {
             }
         }
         return fail("No Match. Last answer: "
-            + response.statusCode() + " " + response.body());
+                + response.statusCode() + " " + response.body());
     }
 
     private static LobbyDTO pollLobby(String sessionToken) throws Exception {
@@ -474,8 +592,8 @@ class LobbyEndpointsTest {
 
     private static Set<String> usernames(LobbyDTO dto) {
         return dto.players().stream()
-            .map(LobbyPlayerDTO::username)
-            .collect(Collectors.toSet());
+                .map(LobbyPlayerDTO::username)
+                .collect(Collectors.toSet());
     }
 
     private static Object staticField(String name) throws ReflectiveOperationException {
@@ -497,7 +615,7 @@ class LobbyEndpointsTest {
 
     private static boolean containsPlayer(Lobby lobby, String username) {
         return lobby.getPlayerList().stream()
-            .anyMatch(p -> p.getUsername().equals(username));
+                .anyMatch(p -> p.getUsername().equals(username));
     }
 
     // endregion
