@@ -230,14 +230,12 @@ class SelectActionTest {
     void negativeSpeedIsBadRequest() throws Exception {
         AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, -1, "Description");
 
-        assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
-    }
+        HttpResponse<String> response = select(aliceToken, request(invalidAbility));
 
-    @Test
-    void negativeCpCostIsBadRequest() throws Exception {
-        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, 1, "Description");
-
-        assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
+        assertEquals(400, response.statusCode());
+        // Ensure validation rejects the speed, rather than the ability lookup.
+        assertTrue(response.body().contains("non-negative damage, energy cost and speed"));
+        assertEquals(0, match.getStateVersion());
     }
 
     @Test
