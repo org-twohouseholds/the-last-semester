@@ -61,11 +61,20 @@ public class DesignKit implements Disposable {
     public static final String TEXT_FIELD = FOLDER + "Rectangle 259.png";
     public static final String POPUP_NOTE = FOLDER + "zettel_big.png";
 
+ /*   public static final String[] CHAMPION_IMAGES = {
+        FOLDER + "the_esoteric.png",
+        FOLDER + "the_bitter_one.png",
+        FOLDER + "the_alcoholic.png",
+        FOLDER + "the_hacker.png"
+    };
+
+  */
+
     public static final String[] CHAMPION_IMAGES = {
-        FOLDER + "The Esoteric.png",
-        FOLDER + "The Bitter One.png",
-        FOLDER + "The Alcoholic.png",
-        FOLDER + "The Hacker.png"
+        FOLDER + "the_bitter_one.png",
+        FOLDER + "the_esoteric.png",
+        FOLDER + "the_hacker.png",
+        FOLDER + "the_alcoholic.png"
     };
 
     public static final String[] PROFILE_PICS = {
@@ -116,7 +125,7 @@ public class DesignKit implements Disposable {
         return font;
     }
 
-    // Bild laden: der AssetManager lädt jede Datei nur einmal, auch wenn mehrere Screens sie brauchen
+    // claude :Bild laden: der AssetManager lädt jede Datei nur einmal, auch wenn mehrere Screens sie brauchen
     public Texture texture(String path) {
         if (usedPaths.add(path)) { // pro Screen nur einmal anmelden, damit der Zähler stimmt
             assets.load(path, Texture.class, TEXTURE_PARAMS);

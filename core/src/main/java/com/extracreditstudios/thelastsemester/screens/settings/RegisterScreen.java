@@ -180,10 +180,10 @@ public class RegisterScreen extends AuthScreen {
                     int code =
                         response.getStatus().getStatusCode();
 
+                    // Nur den Code loggen: die Antwort enthält den Session-Token
                     Gdx.app.log(
                         "Register",
-                        "Antwort " + code + ": "
-                            + response.getResultAsString()
+                        "Antwort-Code: " + code
                     );
 
                     if (code == 200 || code == 201) {

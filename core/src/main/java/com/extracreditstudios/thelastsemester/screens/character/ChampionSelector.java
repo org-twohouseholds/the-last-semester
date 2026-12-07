@@ -61,8 +61,11 @@ public class ChampionSelector extends Table {
         this.characters = characters;
 
         textures = new Texture[characters.size()];
-        for (GameCharacter character : characters) {
-            textures[character.index] = kit.texture(character.imagePath());
+       // for (GameCharacter character : characters) { MVP
+         //   textures[character.index] = kit.texture(character.imagePath());
+        for (int i = 0; i < characters.size(); i++) {
+            textures[i] = kit.texture(characters.get(i).imagePath());
+
         }
 
         championImage.setScaling(Scaling.fit); // ohne Verzerrung
