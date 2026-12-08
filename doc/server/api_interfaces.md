@@ -45,14 +45,18 @@
 
 ### Tournament (Lobby & Fight)
 
+
 - join lobby
   - `POST /api/lobby/join`
   - input: header w/ protocol version & session token
-  - output: HTTP status code
+  - joins an available lobby in the LOBBY phase or creates a new lobby if none is available
+  - output: `204 No Content`
 - quit lobby
   - `POST /api/lobby/quit`
   - input: header w/ protocol version & session token
-  - output: HTTP status code
+  - removes the player from the current lobby
+  - if the player leaves an unfinished match, the opponent automatically wins
+  - output: `204 No Content`
 - select action
   - `POST /api/fight/select`
   - input: header w/ protocol version & session token + `{ tournament, fight, turn, actionIndex }`
@@ -65,11 +69,99 @@
 - lobby polling
   - `GET /api/lobby`
   - input: header w/ protocol version & session token
-  - output: `{ phase, ... }`
+  - output: `200 OK` with a `LobbyDTO` JSON response
+
+Example response:
+
+```json
+{
+  "lobbyId": "0",
+  "stateVersion": 1,
+  "phase": "LOBBY",
+  "deadlineMillis": 1796677212474,
+  "maxPlayers": 4,
+  "players": [
+    {
+      "username": "Player1",
+      "characterName": "Example Character",
+      "bot": false
+    }
+  ]
+}
+```
+
+- `lobbyId`: lobby identifier
+- `stateVersion`: current lobby state version
+- `phase`: `LOBBY`, `FIGHT`, `SHOP` or `FINISHED`
+- `deadlineMillis`: phase deadline in Unix epoch milliseconds, or `null`
+- `maxPlayers`: maximum number of players
+- `players`: list of players in the lobby
+
 - match polling
   - `GET /api/fight`
   - input: header w/ protocol version & session token
-  - output: `{ ... }`
+  - output: `200 OK` with a `MatchDTO` JSON response
+
+Example response:
+
+```json
+{
+  "matchId": "1",
+  "stateVersion": 3,
+  "status": "IN_PROGRESS",
+  "turnNumber": 1,
+  "serverTimeMillis": 1796677212474,
+  "turnDeadlineMillis": 1796677242474,
+  "matchDeadlineMillis": null,
+  "self": {
+    "combatantId": "1",
+    "name": "Player1",
+    "maxHP": 100,
+    "currentHP": 100,
+    "maxEnergy": 100,
+    "currentEnergy": 80
+  },
+  "opponent": {
+    "combatantId": "2",
+    "name": "Player2",
+    "maxHP": 100,
+    "currentHP": 90,
+    "maxEnergy": 100,
+    "currentEnergy": 70
+  },
+  "myAbilities": [
+    {
+      "name": "Example Attack",
+      "baseDamage": 10,
+      "energyCost": 5,
+      "speed": 10,
+      "description": "Deals damage to the opponent"
+    }
+  ],
+  "mySubmittedAbility": null,
+  "opponentHasSubmitted": false,
+  "lastTurnEvents": [],
+  "winnerId": null
+}
+```
+
+- `matchId`: match identifier
+- `stateVersion`: current match state version
+- `status`: `IN_PROGRESS` or `FINISHED`
+- `turnNumber`: current turn number
+- `serverTimeMillis`: current server time
+- `turnDeadlineMillis`: turn deadline, or `null`
+- `matchDeadlineMillis`: match deadline, or `null`
+- `self`: combat information of the requesting player
+- `opponent`: combat information of the opponent
+- `myAbilities`: available abilities
+- `mySubmittedAbility`: selected ability, or `null`
+- `opponentHasSubmitted`: opponent readiness flag
+- `lastTurnEvents`: currently empty because event generation is not implemented
+- `winnerId`: winning player identifier, or `null` while the match is running
+
+Timestamps and deadlines use Unix epoch milliseconds.
+The opponent's selected ability is not included in the response.
 
 ### Shop
 
@@ -133,8 +225,26 @@
   - `204` character selected
   - `400` invalid character ID or request body
   - `401` missing or invalid session token
+- join lobby
+  - `204` successfully joined a lobby
+  - `401` missing or invalid session token
+  - `409` player is already in a lobby
+- quit lobby
+  - `204` successfully left the lobby
+  - `401` missing or invalid session token
+  - `409` player is not in a lobby
+- lobby polling
+  - `200` lobby state returned successfully
+  - `401` missing or invalid session token
+  - `409` player is not in a lobby
+- match polling
+  - `200` match state returned successfully
+  - `401` missing or invalid session token
+  - `409` player is not in a lobby or not in a match
+
 - all API endpoints
   - `426` missing or incorrect protocol version
+
 
 ### Implementation notes
 
@@ -144,7 +254,10 @@
 - changing the password does not invalidate the current session
 - deleting an account also removes its session token
 - character selection is stored in the account table
-- tournament and shop endpoints are planned but not implemented in the current server version
+- lobby joining, lobby leaving, lobby polling and match polling are implemented
+- joining a lobby automatically selects an available lobby or creates a new one
+- combat event generation is not implemented yet
+- shop phase logic is implemented, but shop REST API endpoints are not implemented yet
 - `GET /api/account` is not implemented yet
 
 ### Open questions
