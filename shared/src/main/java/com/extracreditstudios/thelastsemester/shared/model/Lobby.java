@@ -167,7 +167,7 @@ public class Lobby {
                 }
                 if (allDone && tournament.getBracket().size() == 1) {
                     tournament.finishTournament();
-                    enterPhase(GamePhase.FINISHED, now + 60000L); // TODO: Timer dauer aus config laden
+                    enterPhase(GamePhase.FINISHED, now + 60000L);
                 }
                 if (allDone && tournament.getBracket().size() > 1) {
                     tournament.advanceRound(now);
@@ -177,7 +177,12 @@ public class Lobby {
                 break;
 
             case SHOP:
-                if (now >= deadlineMillis) {
+                // Skip the remaining wait once every active participant is ready.
+                boolean allSelected = tournament.getParticipants().stream()
+                        .filter(participant -> !participant.isEliminated())
+                        .allMatch(participant -> participant.getSelectedOfferIndex() != null
+                                || participant.getShopOffers().isEmpty());
+                if (allSelected || now >= deadlineMillis) {
                     // Randomly assign an offer if the player has not selected one.
                     for (TournamentParticipation participant : tournament.getParticipants()) {
                         List<Ability> offers = participant.getShopOffers();
