@@ -10,6 +10,12 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
+
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
@@ -64,6 +70,16 @@ public class BattleScreen extends ScreenAdapter {
     private StatusBarsView statusBarsView;
     private CountdownView countdownView;
     private AttackButtonsView attackButtonsView;
+
+    // TODO: take the character names from the character selection
+    //private static final String PLAYER_CHARACTER = "The Bitter One";
+    //private static final String ENEMY_CHARACTER = "The Hacker";
+
+    private final String PLAYER_CHARACTER =
+        GameCharacter.ALL.get(Session.getSelectedCharacterId()).displayName;
+    private final String ENEMY_CHARACTER =
+        GameCharacter.ALL.get((Session.getSelectedCharacterId() + 1) % GameCharacter.ALL.size()).displayName;
+
     private PerkAnimation perkAnimation;
     private PassiveAnimation passiveAnimation;
 
@@ -218,6 +234,15 @@ public class BattleScreen extends ScreenAdapter {
         if (snapshot != null && m.turnNumber() != snapshot.turnNumber()) {
             actionPending = false;
         }
+    }
+
+    private void finishBattle() {
+        // TournamentScreen zum testen entfernt
+      /*  game.addCP(10);
+        if (players.length > 2) {
+
+
+            String[] nextPlayers = new String[players.length / 2];
 
         if (m.mySubmittedAbility() != null) {
             actionPending = false;
@@ -236,6 +261,11 @@ public class BattleScreen extends ScreenAdapter {
             passiveAnimation.play(sceneView.getEnemy(), enemyCharacter.displayName);
         }
     }
+        } else {
+*/
+           /* boolean isUserWinner = true;
+            String winnerName = players[0];
+            int earnedPoints = 30;
 
     // seconds until a server deadline, based on the server clock
     private float secondsUntil(Long deadline) {
@@ -244,6 +274,23 @@ public class BattleScreen extends ScreenAdapter {
         }
         long serverNow = System.currentTimeMillis() + clockOffset;
         return Math.max(0f, (deadline - serverNow) / 1000f);
+    }
+
+            */
+        // Testaufruf, bis die echten Turnierdaten da sind
+        // Testwert, bis der Kampf ein echtes Ergebnis liefert
+        boolean userWon = true;
+
+        /*game.goTo(new ResultScreen(game,
+            userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+            players));
+
+         */
+        //game.goTo(new FinalWinner(game));
+        // UI
+        game.goTo(new ResultScreen(game,
+            userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+            players));
     }
 
     // updates all UI elements with the latest server data

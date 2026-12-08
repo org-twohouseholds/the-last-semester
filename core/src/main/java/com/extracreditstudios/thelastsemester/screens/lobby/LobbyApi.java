@@ -61,7 +61,7 @@ public final class LobbyApi {
     public static void join(JoinListener listener) {
         String token = Session.getToken();
         if (token == null) {
-            joinFailed(listener, "Bitte zuerst einloggen");
+            joinFailed(listener, "Please log in first.");
             return;
         }
 
@@ -81,39 +81,30 @@ public final class LobbyApi {
                 int code = response.getStatus().getStatusCode();
                 Gdx.app.log("LobbyApi", "Join Antwort-Code: " + code); // nur Code loggen
 
-                if (code == STATUS_OK) {
+                // 409: schon in einer Lobby (z.B. nach Neustart der App), dann diese weiter anzeigen
+                if (code == STATUS_OK || code == STATUS_CONFLICT) {
                     joinSucceeded(listener);
-                } else if (code == STATUS_CONFLICT) {
-                    joinFailed(listener, "Du bist schon in einer Lobby");
-                } else if (code == STATUS_UNAUTHORIZED) {
-                    joinFailed(listener, "Bitte neu einloggen");
-                } else if (code == STATUS_OUTDATED) {
-                    joinFailed(listener, "Bitte Spiel aktualisieren (Protokoll-Version)");
                 } else {
-                    joinFailed(listener, "Serverfehler (" + code + ")");
+                    joinFailed(listener, errorMessage(code));
                 }
             }
 
             @Override
             public void failed(Throwable t) {
                 Gdx.app.error("LobbyApi", "Join: keine Verbindung", t);
-                joinFailed(listener, "Keine Verbindung zum Server");
+                joinFailed(listener, "No connection to the server.");
             }
 
             @Override
             public void cancelled() {
-                joinFailed(listener, "Anfrage abgebrochen");
+                joinFailed(listener, "Request cancelled.");
             }
         });
     }
 
     /** Join geklappt... */
     private static void joinSucceeded(JoinListener listener) {
-        Gdx.app.postRunnable(() -> { // zurück in den Haupt-Thread
-            // TODO: Entkommentieren hier
-            // LobbyPoller.start();
-            listener.joined();
-        });
+        Gdx.app.postRunnable(listener::joined); // zurück in den Haupt-Thread
     }
 
     /** Join nicht geklappt  */
@@ -153,8 +144,6 @@ public final class LobbyApi {
     /** Polling stoppen */
     private static void quitFinished(Runnable whenDone) {
         Gdx.app.postRunnable(() -> {
-            // TODO: Entkommentieren hier
-            // LobbyPoller.stop();
             if (whenDone != null) {
                 whenDone.run();
             }
@@ -309,6 +298,16 @@ public final class LobbyApi {
         });
     }
 
+
+    /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
+    public static String errorMessage(int code) {
+        return switch (code) {
+            case STATUS_UNAUTHORIZED -> "Please log in again.";
+            case STATUS_CONFLICT -> "You are no longer in a lobby.";
+            case STATUS_OUTDATED -> "Please update the game.";
+            default -> "Server error (" + code + ").";
+        };
+    }
 
     // Hilfsmethode
     /** POST-Anfrage OHNE Inhalt, nur mit Token im Header */

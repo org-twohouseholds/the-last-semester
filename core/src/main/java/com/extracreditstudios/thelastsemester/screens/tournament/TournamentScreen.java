@@ -20,6 +20,7 @@ import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.result.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 //import com.extracreditstudios.thelastsemester.screens.ShopScreen;
@@ -173,6 +174,7 @@ public class TournamentScreen extends BaseScreen {
                 }
             }
 
+
     private Actor createPlayerCard() {
         Table card = new Table();
         card.setBackground(new TextureRegionDrawable(new TextureRegion(noteTexture)));
@@ -186,10 +188,7 @@ public class TournamentScreen extends BaseScreen {
             String winnerName = players[0];
             int earnedPoints = 30;
 
-            game.goTo(new FinalWinner(
-                game, isUserWinner, winnerName, earnedPoints
-            ));
-
+            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
         } else {
 
             String[] winners = new String[players.length / 2];
