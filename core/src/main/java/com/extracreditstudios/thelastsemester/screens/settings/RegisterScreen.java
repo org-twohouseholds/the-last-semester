@@ -262,6 +262,6 @@ public class RegisterScreen extends AuthScreen {
 
     @Override
     protected void onBack() {
-        game.goTo(new HomeScreen(game));
+        game.goTo(new LoginScreen(game));
     }
 }
