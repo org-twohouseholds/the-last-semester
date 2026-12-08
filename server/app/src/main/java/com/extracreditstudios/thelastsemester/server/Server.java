@@ -304,7 +304,7 @@ public class Server {
                 Player player = account2Player.get(account.id());
                 Lobby lobby = checkAndGetLobby(player);
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
-                    throw new NotFoundResponse("Shop not found");
+                    throw new ConflictResponse("Shop request conflicts with the current lobby");
                 }
                 if (!lobby.selectShopAbility(
                     player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
@@ -379,7 +379,7 @@ public class Server {
                     }
                 }
                 catch (Exception e){
-                    e.printStackTrace();
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR, "Failed to process lobby " + lobby.getLobbyID(), e);
                     removeLobby(lobby);
                 }
             }
