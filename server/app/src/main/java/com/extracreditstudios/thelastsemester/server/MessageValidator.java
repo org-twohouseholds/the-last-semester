@@ -115,7 +115,7 @@ public class MessageValidator {
                     && r.ability().baseDamage() >= 0 && r.ability().energyCost() >= 0
                     && r.ability().speed() >= 0
                     && r.ability().description() != null && !r.ability().description().isBlank(),
-                "Ability must have a name and description, with non-negative damage, energy cost, and speed")
+                "Ability must have a name and description, with non-negative damage, energy cost and speed")
             .get();
     }
 
