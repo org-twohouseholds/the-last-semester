@@ -2,7 +2,8 @@ package com.extracreditstudios.thelastsemester.screens.settings;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
-import com.badlogic.gdx.graphics.Color;
+//import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -77,18 +78,16 @@ public class ChangePasswordScreen extends AuthScreen {
 
     @Override
     protected Table createOverlay() {
-        Texture backTexture = kit.texture(DesignKit.BUTTON_PLATE);
-        float backWidth = 168f;
-
-        Table backButton = kit.imageButton("Back", backTexture, Color.BLACK, 1.2f, this::onBack);
+        Texture arrowTexture = kit.texture(DesignKit.BACK_ARROW);
+        Image backButton = kit.imageOnly(arrowTexture, this::onBack);
 
         Table overlay = newOverlay();
-        overlay.bottom();
+        overlay.top().left();
         overlay.add(backButton)
-            .width(backWidth)
-            .height(backWidth * DesignKit.aspect(backTexture))
-            .padBottom(80);
-
+            .width(68)
+            .height(68 * DesignKit.aspect(arrowTexture))
+            .padLeft(26)
+            .padTop(108);
         return overlay;
     }
 

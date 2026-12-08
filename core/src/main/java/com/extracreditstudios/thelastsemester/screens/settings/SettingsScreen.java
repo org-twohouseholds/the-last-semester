@@ -30,7 +30,7 @@ public class SettingsScreen extends BaseScreen {
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 
-    private static final String PRIVACY_POLICY_URL = "https://the-last-semester.twohouseholds.com/privacy/index.html";
+    //private static final String PRIVACY_POLICY_URL = "https://the-last-semester.twohouseholds.com/privacy/index.html";
 
     private static final float MENU_WIDTH = 312f;
     private static final Color DELETE_COLOR = new Color(240f / 255f, 91f / 255f, 98f / 255f, 1f);
@@ -83,13 +83,19 @@ public class SettingsScreen extends BaseScreen {
             .padTop(76);
 
         stage.addActor(overlay);
+
+        // Impressum auch nach dem Login in zwei Klicks erreichbar (§ 18 Abs. 1 MStV)
+        Table footer = new Table();
+        footer.setFillParent(true);
+        footer.bottom();
+        footer.add(AuthScreen.createLegalLinks(kit)).width(MENU_WIDTH).left().padBottom(24);
+        stage.addActor(footer);
     }
 
     private Table createMenu() {
         Table menu = new Table();
         menu.defaults().growX();
 
-        addMenuButton(menu, "Privacy Policy", plateTexture, () -> Gdx.net.openURI(PRIVACY_POLICY_URL));
         addMenuButton(menu, "Change Password", plateTexture, () -> game.goTo(new ChangePasswordScreen(game)));
         addMenuButton(menu, "Log Out", kit.texture(DesignKit.BUTTON_YELLOW), this::showLogoutPopup);
 
@@ -97,12 +103,6 @@ public class SettingsScreen extends BaseScreen {
         menu.add(kit.underlinedLink("Delete Account", DELETE_COLOR, 1.1f, this::showDeleteConfirmPopup))
             .fill(false, false)
             .row();
-
-        // Impressum auch nach dem Login in zwei Klicks erreichbar (§ 18 Abs. 1 MStV)
-        menu.add(kit.underlinedLink("Impressum", DesignKit.HINT_COLOR, 0.95f,
-                () -> Gdx.net.openURI(AuthScreen.IMPRINT_URL)))
-            .fill(false, false)
-            .padTop(24);
 
         return menu;
     }
