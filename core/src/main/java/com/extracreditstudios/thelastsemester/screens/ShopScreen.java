@@ -1,4 +1,4 @@
-package com.extracreditstudios.thelastsemester.screens;
+/*package com.extracreditstudios.thelastsemester.screens;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
@@ -276,5 +276,5 @@ public class ShopScreen extends BaseScreen {
             cpBarTexture.dispose();
         }
     }
-}
+} */
 

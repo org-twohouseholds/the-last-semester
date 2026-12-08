@@ -88,9 +88,13 @@ public class HomeScreen extends BaseScreen {
     private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
         ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
 
-        selector.setSelectionListener(
-            character -> Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName)
-        );
+        selector.setSelectionListener(character -> {
+            Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName);
+            Session.setSelectedCharacter(character.displayName);
+        });
+
+        // Startwert: der zuerst angezeigte Champion, falls der Spieler nie wischt
+        Session.setSelectedCharacter(selector.getSelected().displayName);
 
         float freeHeight = Math.max(150f, availableHeight);
         float championHeight = freeHeight * 1.7f;

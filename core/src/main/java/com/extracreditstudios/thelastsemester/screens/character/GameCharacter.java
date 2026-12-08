@@ -76,4 +76,11 @@ public class GameCharacter {
     public String imagePath() {
         return DesignKit.CHAMPION_IMAGES[index];
     }
+
+    public static GameCharacter byName(String name) {
+        for (GameCharacter c : CHARACTERS) {
+            if (c.displayName.equals(name)) return c;
+        }
+        return ALL.get(0);
+    }
 }

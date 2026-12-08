@@ -59,7 +59,7 @@ public final class FightApi {
                 String body = r.getResultAsString();
 
                 Gdx.app.log("FightApi", "HTTP-Status: " + code);
-                Gdx.app.log("FightApi", "Serverantwort: " + r.getResultAsString());
+                Gdx.app.log("FightApi", "Serverantwort: " + body);
 
 
                 inFlight.set(false);

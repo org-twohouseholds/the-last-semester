@@ -22,6 +22,8 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 
 
 import java.util.List;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 
 public class BattleScreen extends ScreenAdapter {
 
@@ -39,14 +41,11 @@ public class BattleScreen extends ScreenAdapter {
     private static final float ATTACK_FONT_SCALE = 0.7f;
     private static final float ROUND_DURATION = BalanceConfig.FIGHT_MILLIS / 1000f;
 
-    private static final float POLL_INTERVAL = 0.25f;
+    private static final float POLL_INTERVAL = 0.5f;
     private static final boolean USE_FAKE = false;   // false = echter Server
     private static final int EARNED_POINTS = 30;    // TODO: klaeren
-
-    // TODO: take the character names from the character selection
-    private static final String PLAYER_CHARACTER = "The Bitter One";
-    private static final String ENEMY_CHARACTER = "The Hacker";
-
+    private GameCharacter playerCharacter;
+    private GameCharacter enemyCharacter;
     private final int playerCharacterId;
     private final int enemyCharacterId;
 
@@ -78,6 +77,8 @@ public class BattleScreen extends ScreenAdapter {
     private float finishDelay = 1.5f;
     private boolean battleFinished = false;
 
+    private String lobbyId;
+
 
     public BattleScreen(TheLastSemesterGame game, String[] players, int playerCharacterId, int enemyCharacterId) {
         this.game = game;
@@ -97,11 +98,8 @@ public class BattleScreen extends ScreenAdapter {
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory(); loadResources();
 
-        GameCharacter playerCharacter =
-            GameCharacter.ALL.get(playerCharacterId - 1);
-
-        GameCharacter enemyCharacter =
-            GameCharacter.ALL.get(enemyCharacterId - 1);
+        playerCharacter = GameCharacter.ALL.get(playerCharacterId - 1);
+        enemyCharacter = GameCharacter.ALL.get(enemyCharacterId - 1);
 
         sceneView = new SceneView(stage, playerCharacter, enemyCharacter);
         sceneView.layout(viewport.getWorldWidth(), viewport.getWorldHeight());
@@ -112,6 +110,19 @@ public class BattleScreen extends ScreenAdapter {
         perkAnimation = new PerkAnimation(stage, attackFont);
         passiveAnimation = new PassiveAnimation(stage, attackFont);
         Gdx.input.setInputProcessor(stage);
+
+        LobbyApi.getLobbyId(new LobbyApi.LobbyIdListener() {
+            @Override
+            public void received(String lobbyId) {
+                BattleScreen.this.lobbyId = lobbyId;
+                Gdx.app.log("BattleScreen", "Echte Lobby-ID: " + BattleScreen.this.lobbyId);
+            }
+
+            @Override
+            public void failed(String message) {
+                Gdx.app.error("BattleScreen", message);
+            }
+        });
 
         if (USE_FAKE) {
             applySnapshot(fakeMatch());
@@ -163,6 +174,11 @@ public class BattleScreen extends ScreenAdapter {
     }
     // asks the server for the current match state a few times per second
     private void pollServer(float delta) {
+        if (battleFinished
+            || (snapshot != null && snapshot.status() == MatchStatus.FINISHED)) {
+            return;
+        }
+
         pollTimer += delta;
         if (pollTimer < POLL_INTERVAL) {
             return;
@@ -216,8 +232,8 @@ public class BattleScreen extends ScreenAdapter {
                 stage, attackButtonTexture, attackFont,
                 m.myAbilities(), this::onAttackClicked
             );
-            passiveAnimation.play(sceneView.getPlayer(), PLAYER_CHARACTER);
-            passiveAnimation.play(sceneView.getEnemy(), ENEMY_CHARACTER);
+            passiveAnimation.play(sceneView.getPlayer(), playerCharacter.displayName);
+            passiveAnimation.play(sceneView.getEnemy(), enemyCharacter.displayName);
         }
     }
 
@@ -266,15 +282,20 @@ public class BattleScreen extends ScreenAdapter {
             return;
         }
 
+        if (lobbyId == null) {
+            Gdx.app.error("BattleScreen", "Lobby-ID ist noch nicht geladen.");
+            return;
+        }
+
         // Debug-Ausgabe
-        Gdx.app.log("BattleScreen", "Lobby-ID: Lobby-123");
+        Gdx.app.log("BattleScreen", "Lobby-ID: " + lobbyId);
         Gdx.app.log("BattleScreen", "Match-ID: " + m.matchId());
         Gdx.app.log("BattleScreen", "Turn: " + m.turnNumber());
 
         actionPending = true;
 
         FightApi.selectAction(
-            "Lobby-123",
+            lobbyId,
             m.matchId(),
             m.turnNumber(),
             ability,

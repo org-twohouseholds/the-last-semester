@@ -4,11 +4,18 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class LobbyApi {
     private static final String BASE_URL = "https://the-last-semester.twohouseholds.com/api";
     private static final String JOIN_URL = BASE_URL + "/lobby/join";
     private static final String QUIT_URL = BASE_URL + "/lobby/quit";
+
+    private static final String GET_LOBBY_URL = BASE_URL + "/lobby";
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 
@@ -21,6 +28,29 @@ public final class LobbyApi {
     public interface JoinListener {
         void joined();                 // geklappt -> Polling läuft, Spielerliste kommt von dort
         void failed(String message);   // nicht geklappt -> Meldung anzeigen
+    }
+    public interface LobbyListener {
+        void received(String id);
+        void failed(String message);
+    }
+
+    public interface LobbyIdListener {
+        void received(String id);
+        void failed(String message);
+    }
+
+    public static void getLobby(LobbyListener listener) {
+        getLobbyId(new LobbyIdListener() {
+            @Override
+            public void received(String id) {
+                listener.received(id);
+            }
+
+            @Override
+            public void failed(String message) {
+                listener.failed(message);
+            }
+        });
     }
 
     private LobbyApi() {
@@ -35,7 +65,17 @@ public final class LobbyApi {
             return;
         }
 
-        Gdx.net.sendHttpRequest(buildRequest(JOIN_URL, token), new Net.HttpResponseListener() {
+        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
+            .method(Net.HttpMethods.POST)
+            .url(JOIN_URL)
+            .header("protocol-version", PROTOCOL_VERSION)
+            .header("Authorization", "Bearer " + token)
+            .header("Content-Type", "application/json")
+            .content("{\"characterName\":\"" + Session.getSelectedCharacter() + "\"}")
+            .timeout(10000)
+            .build();
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
@@ -117,6 +157,154 @@ public final class LobbyApi {
             // LobbyPoller.stop();
             if (whenDone != null) {
                 whenDone.run();
+            }
+        });
+    }
+
+    /**
+     * Aktuelle Lobby abfragen und ihre ID zurückgeben.
+     */
+    public static void getLobbyId(LobbyIdListener listener) {
+        String token = Session.getToken();
+
+        if (token == null) {
+            Gdx.app.postRunnable(() ->
+                listener.failed("Bitte zuerst einloggen")
+            );
+            return;
+        }
+
+        Net.HttpRequest request = new HttpRequestBuilder()
+            .newRequest()
+            .method(Net.HttpMethods.GET)
+            .url(GET_LOBBY_URL)
+            .header("protocol-version", PROTOCOL_VERSION)
+            .header("Authorization", "Bearer " + token)
+            .timeout(10000)
+            .build();
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                String body = response.getResultAsString();
+
+                Gdx.app.log("LobbyApi", "Lobby-Abfrage: " + code);
+                Gdx.app.log("LobbyApi", "Antwort: " + body);
+
+                if (code != 200) {
+                    Gdx.app.postRunnable(() ->
+                        listener.failed("Lobby konnte nicht geladen werden: " + code)
+                    );
+                    return;
+                }
+
+                try {
+                    JsonValue json = new JsonReader().parse(body);
+
+                    JsonValue id = json.get("id");
+                    if (id == null) {
+                        id = json.get("lobbyId");
+                    }
+
+                    if (id == null) {
+                        Gdx.app.postRunnable(() ->
+                            listener.failed("Keine Lobby-ID in der Serverantwort gefunden")
+                        );
+                        return;
+                    }
+
+                    String lobbyId = id.asString();
+
+                    Gdx.app.postRunnable(() -> {
+                        Gdx.app.log("LobbyApi", "Echte Lobby-ID: " + lobbyId);
+                        listener.received(lobbyId);
+                    });
+
+                } catch (Exception e) {
+                    Gdx.app.error("LobbyApi", "Lobby-Antwort konnte nicht gelesen werden", e);
+                    Gdx.app.postRunnable(() ->
+                        listener.failed("Ungültige Lobby-Antwort")
+                    );
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.error("LobbyApi", "Lobby-Abfrage fehlgeschlagen", t);
+                Gdx.app.postRunnable(() ->
+                    listener.failed("Keine Verbindung zum Server")
+                );
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.postRunnable(() ->
+                    listener.failed("Lobby-Abfrage abgebrochen")
+                );
+            }
+        });
+    }
+
+    public interface LobbyInfoListener {
+        void received(String lobbyId, List<String[]> players); // je Spieler {username, characterName}
+        void failed(String message);
+    }
+
+    public static void getLobbyInfo(LobbyInfoListener listener) {
+        String token = Session.getToken();
+        if (token == null) {
+            Gdx.app.postRunnable(() -> listener.failed("Bitte zuerst einloggen"));
+            return;
+        }
+
+        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
+            .method(Net.HttpMethods.GET)
+            .url(GET_LOBBY_URL)
+            .header("protocol-version", PROTOCOL_VERSION)
+            .header("Authorization", "Bearer " + token)
+            .timeout(10000)
+            .build();
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                String body = response.getResultAsString();
+
+                if (code != 200) {
+                    Gdx.app.postRunnable(() -> listener.failed("Lobby-Fehler: " + code));
+                    return;
+                }
+                try {
+                    JsonValue json = new JsonReader().parse(body);
+                    String lobbyId = json.getString("lobbyId", null);
+
+                    List<String[]> players = new ArrayList<>();
+                    JsonValue arr = json.get("players");
+                    if (arr != null) {
+                        for (JsonValue p = arr.child; p != null; p = p.next) {
+                            players.add(new String[]{
+                                p.getString("username", ""),
+                                p.getString("characterName", "")
+                            });
+                        }
+                    }
+                    Gdx.app.postRunnable(() -> listener.received(lobbyId, players));
+                } catch (Exception e) {
+                    Gdx.app.error("LobbyApi", "Lobby-Antwort ungültig", e);
+                    Gdx.app.postRunnable(() -> listener.failed("Ungültige Lobby-Antwort"));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.postRunnable(() -> listener.failed("Keine Verbindung zum Server"));
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.postRunnable(() -> listener.failed("Abgebrochen"));
             }
         });
     }

@@ -1,6 +1,7 @@
 
 package com.extracreditstudios.thelastsemester.screens.tournament;
 
+import com.badlogic.gdx.Gdx;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 
 import com.badlogic.gdx.graphics.Texture;
@@ -16,9 +17,12 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
-import com.extracreditstudios.thelastsemester.screens.ShopScreen;
+//import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 
 public class TournamentScreen extends BaseScreen {
 
@@ -134,14 +138,40 @@ public class TournamentScreen extends BaseScreen {
             btnNext.addListener(new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
-                    game.goTo(new BattleScreen(game, players));
+                    LobbyApi.getLobbyInfo(new LobbyApi.LobbyInfoListener() {
+                        @Override
+                        public void received(String lobbyId, java.util.List<String[]> list) {
+                            String me = Session.getUsername();   // siehe Frage unten
+                            GameCharacter own = null;
+                            GameCharacter enemy = null;
+
+                            for (String[] p : list) {
+                                GameCharacter c = GameCharacter.byName(p[1]);
+                                if (p[0].equals(me)) {
+                                    own = c;
+                                } else {
+                                    enemy = c;
+                                }
+                            }
+                            if (own == null) {
+                                own = GameCharacter.byName(Session.getSelectedCharacter());
+                            }
+                            if (enemy == null) {
+                                enemy = GameCharacter.ALL.get((own.index + 1) % GameCharacter.ALL.size());
+                            }
+                            game.goTo(new BattleScreen(game, players, own.index + 1, enemy.index + 1));
+                        }
+
+                        @Override
+                        public void failed(String message) {
+                            Gdx.app.error("TournamentScreen", message);
+                        }
+                    });
                 }
             });
-
-            root.add(btnNext).width(30).height(22).padBottom(12).row();
-        }
-    }
-
+                    root.add(btnNext).width(30).height(22).padBottom(12).row();
+                }
+            }
 
     private Actor createPlayerCard() {
         Table card = new Table();

@@ -7,6 +7,16 @@ public final class Session {
     private static String token;
     private static String lobbyId;
 
+     private static String selectedCharacter;
+
+     public static void setSelectedCharacter(String name) {
+         selectedCharacter = name;
+     }
+
+     public static String getSelectedCharacter() {
+         return selectedCharacter;
+     }
+
     private Session() {
 
     }
@@ -23,6 +33,16 @@ public final class Session {
         return token != null;
     }
 
+     private static String username;
+
+     public static void setUsername(String name) {
+         username = name;
+     }
+
+     public static String getUsername() {
+         return username;
+     }
+
      /** Lobby-ID der aktuellen Lobby, wird vom Lobby-Polling gesetzt */
      public static String getLobbyId() {
          return lobbyId;
@@ -34,6 +54,9 @@ public final class Session {
 
     /** Beim Logout wird Token auf null gesetzt */
     public static void end() {
-        token = null; lobbyId = null;
+        token = null;
+        lobbyId = null;
+        username = null;
+        selectedCharacter = null;
     }
 }
