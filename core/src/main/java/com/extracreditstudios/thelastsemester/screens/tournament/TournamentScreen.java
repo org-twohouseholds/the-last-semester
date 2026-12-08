@@ -20,7 +20,7 @@ import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
-import com.extracreditstudios.thelastsemester.screens.result.ResultScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 //import com.extracreditstudios.thelastsemester.screens.ShopScreen;

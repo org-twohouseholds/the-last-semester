@@ -53,11 +53,6 @@ public final class Session {
         username = name;
     }
 
-    public static String getUsername() {
-        return username;
-    }
-
-
     public static int getSelectedCharacterId() {
         return selectedCharacterId;
     }

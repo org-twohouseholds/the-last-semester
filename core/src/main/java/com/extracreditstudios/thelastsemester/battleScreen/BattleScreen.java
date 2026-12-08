@@ -14,21 +14,15 @@ import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
-import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
-
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.model.MatchStatus;
-import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
-
 
 import java.util.List;
-import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 
 public class BattleScreen extends ScreenAdapter {
@@ -112,7 +106,8 @@ public class BattleScreen extends ScreenAdapter {
 
         viewport = new ExtendViewport(WORLD_W, WORLD_H);
         stage = new Stage(viewport);
-        drawables = new UiDrawableFactory(); loadResources();
+        drawables = new UiDrawableFactory();
+        loadResources();
 
         playerCharacter = GameCharacter.ALL.get(playerCharacterId - 1);
         enemyCharacter = GameCharacter.ALL.get(enemyCharacterId - 1);
@@ -188,6 +183,7 @@ public class BattleScreen extends ScreenAdapter {
         stage.act(delta);
         stage.draw();
     }
+
     // asks the server for the current match state a few times per second
     private void pollServer(float delta) {
         if (battleFinished
@@ -211,10 +207,14 @@ public class BattleScreen extends ScreenAdapter {
                 hadSnapshot = true;
                 applySnapshot(m);
             }
-            @Override public void onNoMatch() {
+
+            @Override
+            public void onNoMatch() {
                 // TODO: if (hadSnapshot) zurueck zur Lobby / zum Hauptmenue
             }
-            @Override public void onError(String msg) {
+
+            @Override
+            public void onError(String msg) {
                 Gdx.app.error("BattleScreen", msg);
             }
 
@@ -234,11 +234,41 @@ public class BattleScreen extends ScreenAdapter {
         if (snapshot != null && m.turnNumber() != snapshot.turnNumber()) {
             actionPending = false;
         }
+        if (m.mySubmittedAbility() != null) {
+            actionPending = false;
+        }
+        snapshot = m;
+        clockOffset = m.serverTimeMillis() - System.currentTimeMillis();
+
+        // the buttons need the abilities, so they are created with the first snapshot
+        if (attackButtonsView == null) {
+            attackButtonsView = new AttackButtonsView(
+                stage, attackButtonTexture, attackFont,
+                m.myAbilities(), this::onAttackClicked
+            );
+            passiveAnimation.play(sceneView.getPlayer(), playerCharacter.displayName);
+            passiveAnimation.play(sceneView.getEnemy(), enemyCharacter.displayName);
+        }
     }
 
-    private void finishBattle() {
+    // seconds until a server deadline, based on the server clock
+    private float secondsUntil(Long deadline) {
+        if (deadline == null) {
+            return 0f;
+        }
+        long serverNow = System.currentTimeMillis() + clockOffset;
+        return Math.max(0f, (deadline - serverNow) / 1000f);
+    }
+
+    private void finishBattle(boolean userWon) {
+        game.goTo(new ResultScreen(game,
+            userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+            players));
+    }
+
+  /*  private void finishBattle() {
         // TournamentScreen zum testen entfernt
-      /*  game.addCP(10);
+        game.addCP(10);
         if (players.length > 2) {
 
 
@@ -266,32 +296,22 @@ public class BattleScreen extends ScreenAdapter {
            /* boolean isUserWinner = true;
             String winnerName = players[0];
             int earnedPoints = 30;
-
-    // seconds until a server deadline, based on the server clock
-    private float secondsUntil(Long deadline) {
-        if (deadline == null) {
-            return 0f;
-        }
-        long serverNow = System.currentTimeMillis() + clockOffset;
-        return Math.max(0f, (deadline - serverNow) / 1000f);
-    }
-
             */
-        // Testaufruf, bis die echten Turnierdaten da sind
-        // Testwert, bis der Kampf ein echtes Ergebnis liefert
-        boolean userWon = true;
+
+       // boolean userWon = true;
 
         /*game.goTo(new ResultScreen(game,
             userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
             players));
 
-         */
+
         //game.goTo(new FinalWinner(game));
         // UI
         game.goTo(new ResultScreen(game,
             userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
             players));
     }
+    */
 
     // updates all UI elements with the latest server data
     private void updateUi() {
@@ -383,9 +403,9 @@ public class BattleScreen extends ScreenAdapter {
 
         MatchDTO m = snapshot;
         boolean won = m.winnerId() != null && m.winnerId().equals(m.self().combatantId());
-        String winnerName = won ? m.self().name() : m.opponent().name();
-
-        game.goTo(new FinalWinner(game, won, winnerName, EARNED_POINTS));
+        GameCharacter winner = won ? playerCharacter : enemyCharacter;
+        game.addCP(EARNED_POINTS);   // nur wenn es addCP gibt, sonst weglassen
+        game.goTo(new FinalWinner(game, winner));
     }
 
     // test data, used while USE_FAKE is true

@@ -64,7 +64,7 @@ public class HomeScreen extends BaseScreen {
                 () -> LobbyApi.join(new LobbyApi.JoinListener() {
                     @Override
                     public void joined() {
-                        game.goTo(new JoinLobbyScreen(game);
+                        game.goTo(new JoinLobbyScreen(game));
                     }
 
                     @Override
