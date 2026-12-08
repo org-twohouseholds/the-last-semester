@@ -3,7 +3,6 @@ package com.extracreditstudios.thelastsemester.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -12,6 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Align;
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.battleScreen.Attack;
@@ -26,26 +26,25 @@ public class ShopScreen extends BaseScreen {
 
     private Texture backgroundTexture;
     private Texture buttonTexture;
-    private Texture cpBarTexture;
 
     private final String[] players;
     private Attack selectedPerk = null;
     private TextButton selectedButton = null;
 
     private Label timerLabel;
+    private Label title;
+    private Table cpTable;
+    private Table buttonTable;
 
     private float timeLeft = 15f;
     private boolean selectionMade = false;
 
-    // UI positions
-    private static final float TIMER_X = 15f;
-    private static final float TIMER_Y = 750f;
-
-    private static final float BUTTON_X = 110f;
-    private static final float BUTTON_Y = 240f;
-
-    private static final float CP_X = 115f;
-    private static final float CP_Y = 610f;
+    // UI positions as a share of the screen height (0 = bottom, 1 = top).
+    // They match the shop background: chalkboard, small CP sign, pinboard.
+    private static final float TITLE_Y = 0.935f;
+    private static final float TIMER_Y = 0.87f;
+    private static final float CP_Y = 0.70f;
+    private static final float BUTTONS_Y = 0.47f;
 
     // Available perks
     private static final Attack[] ALL_PERKS = {
@@ -87,9 +86,8 @@ public class ShopScreen extends BaseScreen {
     @Override
     protected void buildUi() {
 
-        backgroundTexture = new Texture(
-            Gdx.files.internal("finaldesign_data/setting_background.png")
-        );
+        // background is drawn in code, see ShopBackground
+        backgroundTexture = ShopBackground.create();
 
         Image background = new Image(backgroundTexture);
         background.setFillParent(true);
@@ -104,38 +102,27 @@ public class ShopScreen extends BaseScreen {
         Label.LabelStyle titleStyle =
             new Label.LabelStyle(skin.get(Label.LabelStyle.class));
 
-        titleStyle.fontColor = Color.BLACK;
+        // white "chalk" text on the chalkboard
+        titleStyle.fontColor = Color.WHITE;
 
-        Label title = new Label("Choose Your Attack", titleStyle);
-        title.setFontScale(2.5f);
+        title = new Label("Choose Your Attack", titleStyle);
+        title.setFontScale(1.9f); // fits on the chalkboard
         title.pack();
-
-        title.setPosition((WORLD_WIDTH - title.getWidth()) / 2, 810);
         stage.addActor(title);
 
         // countdown timer
         Label.LabelStyle timerStyle =
             new Label.LabelStyle(skin.get(Label.LabelStyle.class));
 
-        timerStyle.fontColor = Color.RED;
+        // light red, so it is readable on the dark chalkboard
+        timerStyle.fontColor = new Color(1f, 0.45f, 0.45f, 1f);
 
         timerLabel = new Label("15", timerStyle);
-        timerLabel.setFontScale(3.0f);
+        timerLabel.setFontScale(2.6f);
         timerLabel.pack();
-
-        timerLabel.setPosition((WORLD_WIDTH - timerLabel.getWidth()) / 2 + TIMER_X, TIMER_Y);
+        // keeps the number centred when it goes from "10" to "9"
+        timerLabel.setAlignment(Align.center);
         stage.addActor(timerLabel);
-
-        // create CP background, hide "settings"
-        Pixmap pixmap = new Pixmap(
-            1, 1, Pixmap.Format.RGBA8888);
-
-        pixmap.setColor(
-            new Color(0.25f, 0.39f, 0.32f, 1f));
-        pixmap.fill();
-
-        cpBarTexture = new Texture(pixmap);
-        pixmap.dispose();
 
         // CP display
         Label.LabelStyle cpStyle =
@@ -146,16 +133,10 @@ public class ShopScreen extends BaseScreen {
         Label cpLabel = new Label("CP: " + game.getCP(), cpStyle);
         cpLabel.setFontScale(1.8f);
 
-        Table cpTable = new Table();
-
-        cpTable.setBackground(
-            new TextureRegionDrawable(new TextureRegion(cpBarTexture)));
-
+        // the CP sign is part of the background image now, no extra box needed
+        cpTable = new Table();
         cpTable.add(cpLabel).expand().center();
-
         cpTable.setSize(160, 50);
-        cpTable.setPosition(CP_X, CP_Y);
-
         stage.addActor(cpTable);
 
         // Button style
@@ -174,7 +155,7 @@ public class ShopScreen extends BaseScreen {
         buttonStyle.overFontColor = Color.BLACK;
 
         // Create perk buttons
-        Table buttonTable = new Table();
+        buttonTable = new Table();
 
         for (Attack perk : offers) {
 
@@ -221,10 +202,31 @@ public class ShopScreen extends BaseScreen {
         }
 
         buttonTable.pack();
-
-        buttonTable.setPosition(
-            BUTTON_X, BUTTON_Y);
         stage.addActor(buttonTable);
+
+        layoutUi();
+    }
+
+    // the screen height is only known after resize, so positions are set here
+    @Override
+    public void resize(int width, int height) {
+        super.resize(width, height);
+        layoutUi();
+    }
+
+    // places title, timer, CP and the offers on the matching parts of the background
+    private void layoutUi() {
+        if (title == null) {
+            return;
+        }
+
+        float w = stage.getViewport().getWorldWidth();
+        float h = stage.getViewport().getWorldHeight();
+
+        title.setPosition((w - title.getWidth()) / 2, h * TITLE_Y - title.getHeight() / 2);
+        timerLabel.setPosition((w - timerLabel.getWidth()) / 2, h * TIMER_Y - timerLabel.getHeight() / 2);
+        cpTable.setPosition((w - cpTable.getWidth()) / 2, h * CP_Y - cpTable.getHeight() / 2);
+        buttonTable.setPosition((w - buttonTable.getWidth()) / 2, h * BUTTONS_Y - buttonTable.getHeight() / 2);
     }
 
     // countdown and screen transition
@@ -271,10 +273,5 @@ public class ShopScreen extends BaseScreen {
         if (buttonTexture != null) {
             buttonTexture.dispose();
         }
-
-        if (cpBarTexture != null) {
-            cpBarTexture.dispose();
-        }
     }
 }
-
