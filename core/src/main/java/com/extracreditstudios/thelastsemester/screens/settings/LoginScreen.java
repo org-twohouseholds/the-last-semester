@@ -26,8 +26,10 @@ public class LoginScreen extends AuthScreen {
     private static final String FIELD_PASSWORD = "password";
     private static final String FIELD_TOKEN = "session_token";
 
+
     private static final int STATUS_OK = 200;
     private static final int STATUS_WRONG_LOGIN = 401;
+    private static final int STATUS_NOT_FOUND = 404;
 
     private static final int USERNAME_MAX = 20;
     private static final int PASSWORD_MAX = 128;
@@ -193,7 +195,8 @@ public class LoginScreen extends AuthScreen {
                             );
                         }
 
-                    } else if (code == STATUS_WRONG_LOGIN) {
+                    } else if (code == STATUS_WRONG_LOGIN
+                        || code == STATUS_NOT_FOUND) {
 
                         onLoginFailed(
                             "Name oder Passwort falsch"
@@ -202,12 +205,6 @@ public class LoginScreen extends AuthScreen {
                     } else if (code == 400) {
 
                         onLoginFailed("Ungültige Eingabe");
-
-                    } else if (code == 404) {
-
-                        onLoginFailed(
-                            "Login-Adresse nicht gefunden (URL prüfen)"
-                        );
 
                     } else if (code == 426) {
 
