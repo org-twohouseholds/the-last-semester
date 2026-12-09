@@ -1,0 +1,56 @@
+name: Server Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: self-hosted
+
+    permissions:
+      contents: read
+
+    env:
+      IMAGE: the-last-semester-server:ci-${{ github.run_id }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Gradle configures the android module too, so the SDK is needed even here.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build server distribution
+        run: ./gradlew :server:app:installDist
+
+      - name: Validate docker-compose.yml
+        working-directory: server
+        run: docker compose config --quiet
+
+      - name: Build server image
+        run: docker build --pull -t "$IMAGE" server/app
+
+      # Self-hosted runner: don't let CI images pile up on its disk.
+      - name: Remove image
+        if: always()
+        run: docker image rm -f "$IMAGE" || true
