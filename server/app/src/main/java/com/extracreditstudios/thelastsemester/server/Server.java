@@ -239,6 +239,9 @@ public class Server {
             String session_token = checkAndGetSessionToken(ctx);
             SelectCharacter.Request request = MessageValidator.validateSelectCharacterRequest(ctx);
             String session_token_hash = SessionTokens.hash(session_token);
+            if(!GameContent.isImplemented(request.character_id())) {
+                throw new BadRequestResponse("Selected character is not implemented yet");
+            }
             if (!AccountStore.selectCharacter(ds, session_token_hash, request.character_id())) {
                 ctx.header("WWW-Authenticate", "Bearer");
                 throw new UnauthorizedResponse("A valid session token is required");

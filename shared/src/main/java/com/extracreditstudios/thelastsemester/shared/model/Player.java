@@ -24,6 +24,7 @@ public class Player {
         this.lobby = lobby;
     }
 
+    /** A bot is a normal Player without an account, so getAccountId() is null. */
     public static Player bot(int botNumber, Lobby lobby) {
         return new Player("Bot " + botNumber, true, lobby);
     }

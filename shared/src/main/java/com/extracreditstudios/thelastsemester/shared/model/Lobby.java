@@ -101,8 +101,10 @@ public class Lobby {
         int botNumber = 1;
         while (playerList.size() < maxPlayers) {
             Player bot = Player.bot(botNumber++, this);
-            // TODO: how to set a real Character to bot. Random???
-            bot.setCharacterInstance(GameContent.newCharacterInstance(0));
+            // Bots get a random character.
+            List<Integer> characters = GameContent.IMPLEMENTED_CHARACTERS;
+            int characterId = characters.get((int) (Math.random() * characters.size()));
+            bot.setCharacterInstance(GameContent.newCharacterInstance(characterId));
             playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
@@ -184,19 +186,7 @@ public class Lobby {
                                 || participant.getShopOffers().isEmpty());
                 if (allSelected || now >= deadlineMillis) {
                     // Randomly assign an offer if the player has not selected one.
-                    for (TournamentParticipation participant : tournament.getParticipants()) {
-                        List<Ability> offers = participant.getShopOffers();
-
-                        if (participant.getSelectedOfferIndex() == null
-                                && !offers.isEmpty()) {
-                            int offerIndex = ThreadLocalRandom.current()
-                                    .nextInt(offers.size());
-
-                            participant.selectShopAbility(
-                                    participant.getShopStateVersion(),
-                                    offerIndex);
-                        }
-                    }
+                    tournament.getParticipants().forEach(this::selectRandomOffer);
 
                     enterFight(now);
                 }
@@ -214,9 +204,23 @@ public class Lobby {
         // Generate offers once for this shop phase.
         for (TournamentParticipation participant : tournament.getParticipants()) {
             participant.generateShopOffers(GameContent.perkPool());
+            // A bot chooses right away, so the player does not have to wait for the shop timer.
+            if (participant.getPlayer().isBot()) {
+                selectRandomOffer(participant);
+            }
         }
 
         enterPhase(GamePhase.SHOP, now + BalanceConfig.SHOP_MILLIS);
+    }
+
+    // Used for bots and for players who did not choose in time.
+    // selectShopAbility() rejects participants who already chose.
+    private void selectRandomOffer(TournamentParticipation participant) {
+        List<Ability> offers = participant.getShopOffers();
+        if (!offers.isEmpty()) {
+            participant.selectShopAbility(participant.getShopStateVersion(),
+                    ThreadLocalRandom.current().nextInt(offers.size()));
+        }
     }
 
     // start the fight with fresh timers, so shop time doesnt count
