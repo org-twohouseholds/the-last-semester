@@ -107,7 +107,8 @@ public class TournamentScreen extends BaseScreen {
         Board board = new Board(bgTexture);
 
         for (int i = 0; i < players.length && i < slots.length; i++) {
-            board.place(createPlayerCard(), slots[i][0], slots[i][1]);
+           // board.place(createPlayerCard(), slots[i][0], slots[i][1]);
+            board.place(createPlayerCard(players[i]), slots[i][0], slots[i][1]);
         }
 
         stage.addActor(board);
@@ -144,9 +145,13 @@ public class TournamentScreen extends BaseScreen {
     }
 
 
-    private Actor createPlayerCard() {
+    private Actor createPlayerCard(String name) {
         Table card = new Table();
         card.setBackground(new TextureRegionDrawable(new TextureRegion(noteTexture)));
+       //card.add(kit.whiteLabel(name, 12)).center();
+        //card.add(kit.whiteLabel(name, com.badlogic.gdx.graphics.Color.BLACK, 0.5f)).center();
+        card.row();
+        card.add(kit.whiteLabel(name, com.badlogic.gdx.graphics.Color.BLACK, 0.5f)).bottom().expandY();
         return card;
     }
 
