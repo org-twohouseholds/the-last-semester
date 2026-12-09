@@ -100,25 +100,25 @@ class DbTest {
     void selectCharacterOnlyUpdatesAccountOfSessionToken() throws Exception {
         String aliceToken = createAccount("alice");
         String bobToken = createAccount("bob");
-        assertEquals(204, selectCharacter(bobToken, 1).statusCode());
+        assertEquals(204, selectCharacter(bobToken, 0).statusCode());
 
-        assertEquals(204, selectCharacter(aliceToken, 3).statusCode());
+        assertEquals(204, selectCharacter(aliceToken, 2).statusCode());
 
-        assertEquals(3, selectedCharacterId("alice"));
-        assertEquals(1, selectedCharacterId("bob"));
+        assertEquals(2, selectedCharacterId("alice"));
+        assertEquals(0, selectedCharacterId("bob"));
     }
 
     @Test
     void selectCharacterAgainReplacesPreviousSelection() throws Exception {
         String token = createAccount("alice");
-        assertEquals(204, selectCharacter(token, 1).statusCode());
+        assertEquals(204, selectCharacter(token, 0).statusCode());
 
-        assertEquals(204, selectCharacter(token, 3).statusCode());
-        assertEquals(3, selectedCharacterId("alice"));
+        assertEquals(204, selectCharacter(token, 2).statusCode());
+        assertEquals(2, selectedCharacterId("alice"));
 
         // Selecting the same character again still succeeds.
-        assertEquals(204, selectCharacter(token, 3).statusCode());
-        assertEquals(3, selectedCharacterId("alice"));
+        assertEquals(204, selectCharacter(token, 2).statusCode());
+        assertEquals(2, selectedCharacterId("alice"));
     }
 
     @Test
@@ -460,10 +460,10 @@ class DbTest {
     @Test
     void selectCharacterWithInvalidCharacterIdKeepsPreviousSelection() throws Exception {
         String token = createAccount("alice");
-        assertEquals(204, selectCharacter(token, 1).statusCode());
+        assertEquals(204, selectCharacter(token, 0).statusCode());
 
         assertEquals(400, selectCharacter(token, 99).statusCode());
-        assertEquals(1, selectedCharacterId("alice"));
+        assertEquals(0, selectedCharacterId("alice"));
     }
 
     /**

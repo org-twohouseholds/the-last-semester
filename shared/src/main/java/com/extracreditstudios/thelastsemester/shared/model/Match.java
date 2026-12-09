@@ -36,11 +36,22 @@ public class Match {
         this.turnDeadlineMillis = System.currentTimeMillis() + TURN_DURATION_MILLIS;
     }
 
+    /** Called by the server game loop through Lobby.tick(). Bots need no extra server call. */
     public synchronized void tick(long currentTime) {
         if(this.status == MatchStatus.IN_PROGRESS){
+            submitBotAction(participantA);
+            submitBotAction(participantB);
             if(bothSubmitted() || this.turnDeadlineMillis < currentTime){
                 resolveTurn(currentTime);
             }
+        }
+    }
+
+    // A bot chooses right away, so the player does not have to wait for the turn timer.
+    // On later ticks of the same turn submitAbility() rejects the new choice.
+    private void submitBotAction(TournamentParticipation participant) {
+        if (participant.getPlayer().isBot()) {
+            submitAbility(participant, getValidRandomAbility(participant.getCharacter()));
         }
     }
 
@@ -144,6 +155,7 @@ public class Match {
     }
 
 
+    // Used for bots and for players who did not choose in time.
     private Ability getValidRandomAbility(CharacterInstance characterInstance) {
         List<Ability> usable = characterInstance.getAbilities().stream()
             .filter(characterInstance::canUse)
