@@ -247,6 +247,7 @@ public class BattleScreen extends ScreenAdapter {
         countdownView.update(battle.timeLeft);
         attackButtonsView.update(battle, roundOver);
 
+        /*
         // passives are shown once at the start of the battle
         // TODO: play them when the passive actually triggers (once the effect system is connected)
         if (!passivesPlayed) {
@@ -254,7 +255,7 @@ public class BattleScreen extends ScreenAdapter {
             passiveAnimation.play(sceneView.getPlayer(), PLAYER_CHARACTER);
             passiveAnimation.play(sceneView.getEnemy(), ENEMY_CHARACTER);
         }
-
+        */
         // a new attack was executed -> play its animation once
         if (battle.attackCount != playedAttacks) {
             playedAttacks = battle.attackCount;
@@ -262,6 +263,12 @@ public class BattleScreen extends ScreenAdapter {
                 sceneView.getPlayer(), sceneView.getEnemy(),
                 battle.lastAttack, battle.lastDamage
             );
+        }
+
+        if(battle.doEndOfRoundEffects==true&&!sceneView.getPlayer().hasActions()&&!sceneView.getEnemy().hasActions()) {
+            passiveAnimation.play(sceneView.getPlayer(), PLAYER_CHARACTER);
+            passiveAnimation.play(sceneView.getEnemy(), ENEMY_CHARACTER);
+            battle.doEndOfRoundEffects=false;
         }
     }
 
