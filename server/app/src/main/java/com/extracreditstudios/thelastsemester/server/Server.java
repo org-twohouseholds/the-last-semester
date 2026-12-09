@@ -10,8 +10,10 @@ import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectShopAbility;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -81,8 +83,10 @@ public class Server {
         setupQuitLobby(server, ds);
         setupLobbyPolling(server, ds);
         setupMatchPolling(server, ds);
+        setupShopPolling(server, ds);
         setupSelectCharacter(server, ds);
         selectAction(server, ds);
+        setupShopBuy(server, ds);
 
         server.get("/protocol-version", ctx -> {
             ctx.header("Cache-Control", "no-store");
@@ -313,6 +317,48 @@ public class Server {
         });
     }
 
+    private static void setupShopBuy(Javalin server, DataSource ds) {
+        server.post("/api/shop/buy", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+
+            SelectShopAbility.Request request = MessageValidator.validateSelectShopAbility(ctx);
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
+                    throw new ConflictResponse(
+                        "The lobby ID in the request does not match the player's current lobby");
+                }
+                if (!lobby.selectShopAbility(
+                    player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
+                    throw new ConflictResponse("The shop selection can no longer be applied");
+                }
+            }
+            ctx.status(204);
+        });
+    }
+
+    private static void setupShopPolling(Javalin server, DataSource ds) {
+        server.get("/api/shop", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            ShopDTO snapshot;
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (lobby.getPhase() != GamePhase.SHOP) {
+                    throw new ConflictResponse("Shop is not active");
+                }
+                snapshot = lobby.getShopState(player);
+            }
+            ctx.json(snapshot);
+            ctx.status(200);
+        });
+    }
+
     private static void setupJoinLobby(Javalin server, DataSource ds) {
         server.post("/api/lobby/join", ctx -> {
             String sessionToken = checkAndGetSessionToken(ctx);
@@ -391,7 +437,7 @@ public class Server {
                     }
                 }
                 catch (Exception e){
-                    e.printStackTrace();
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR, "Failed to process lobby " + lobby.getLobbyID(), e);
                     removeLobby(lobby);
                 }
             }
