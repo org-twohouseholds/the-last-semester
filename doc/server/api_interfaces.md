@@ -137,9 +137,13 @@ Example response:
 
 ### Shop
 
+- get shop offers
+  - `GET /api/shop`
+  - input: header w/ protocol version & session token
+  - output: `ShopDTO`
 - choose perk
   - `POST /api/shop/buy`
-  - input: header w/ protocol version & session token + `{ tournament, fight, perkIndex }`
+  - input: header w/ protocol version & session token + `{ lobbyId, stateVersion, offerIndex }`
   - output: HTTP status code
 - (re-roll perks)
 
