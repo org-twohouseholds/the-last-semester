@@ -33,12 +33,19 @@ public class Lobby {
 
     private boolean finished = false;
 
-    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem) {
+    private final boolean isPrivate;
+
+    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem, boolean isPrivate) {
         this.lobbyID = lobbyID;
         playerList = new ArrayList<>();
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
         this.effectSystem = effectSystem;
+        this.isPrivate = isPrivate;
+    }
+
+    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem){
+        this(lobbyID, startAfterMilis, effectSystem, false);
     }
 
     public String getLobbyID() {
@@ -81,6 +88,10 @@ public class Lobby {
         return tournament;
     }
 
+    public boolean isPrivate() {
+        return isPrivate;
+    }
+
     public synchronized boolean isFinished() {
         return finished;
     }
@@ -90,14 +101,14 @@ public class Lobby {
     }
 
     public synchronized void addPlayer(Player player) {
-        if (maxPlayers > playerList.size()) {
+        if(maxPlayers > playerList.size()) {
             playerList.add(player);
-        } else {
+        }else {
             throw new IllegalArgumentException("The Lobby is already full.");
         }
     }
 
-    public void startTournament() {
+    public void startTournament(){
         int botNumber = 1;
         while (playerList.size() < maxPlayers) {
             Player bot = Player.bot(botNumber++, this);
@@ -114,26 +125,25 @@ public class Lobby {
     }
 
     /*
-     * Server Team kann dann den Gameloop starten mit:
-     * 
-     * scheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
-     * loop.scheduleAtFixedRate(() -> {
-     * try {
-     * long now = System.currentTimeMillis();
-     * for (Lobby l : lobbies) l.tick(now);
-     * } catch (Exception e) {
-     * e.printStackTrace();
-     * }
-     * }, 0, 100, TimeUnit.MILLISECONDS);
-     */
+    Server Team kann dann den Gameloop starten mit:
+
+    scheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
+    loop.scheduleAtFixedRate(() -> {
+       try {
+          long now = System.currentTimeMillis();
+            for (Lobby l : lobbies) l.tick(now);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }, 0, 100, TimeUnit.MILLISECONDS);
+    */
     /** Only call while the lock on `Server.lobbies` is held. */
     public LobbyDTO toLobbyDto() {
         return new LobbyDTO(lobbyID, stateVersion, phase,
-                deadlineMillis, maxPlayers, playerList
-                        .stream()
-                        .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(),
-                                p.isBot()))
-                        .toList());
+            deadlineMillis, maxPlayers, isPrivate, playerList
+            .stream()
+            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(), p.isBot()))
+            .toList());
     }
 
     public synchronized void tick(long now) {
@@ -142,10 +152,10 @@ public class Lobby {
             case LOBBY:
                 boolean isFull = playerList.size() >= maxPlayers;
                 if (isFull || now >= deadlineMillis) {
-                    if (playerList.size() == 0) {
-                        finished = true;
-                        break;
-                    }
+                    if(playerList.size() == 0){
+                    finished = true;
+                    break;
+                }
                     startTournament();
                     // lets players choose a perk before the first fight
                     enterShop(now);
@@ -176,7 +186,7 @@ public class Lobby {
                     // prepare new offers for next shop phase
                     enterShop(now);
                 }
-                break;
+               break;
 
             case SHOP:
                 // Skip the remaining wait once every active participant is ready.
