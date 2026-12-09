@@ -70,7 +70,7 @@ public final class ShopBackground {
 
     // chalkboard for "Choose Your Attack" and the timer
     private static void drawChalkboard(Pixmap p, Random random) {
-        int x0 = 120, x1 = 740, y0 = y(0.985f), y1 = y(0.83f);
+        int x0 = 120, x1 = 740, y0 = y(0.96f), y1 = y(0.805f);
         framedRect(p, x0 - 22, y0 - 22, x1 + 22, y1 + 22, WOOD, 4);
         framedRect(p, x0, y0, x1, y1, BOARD, 3);
 
@@ -89,13 +89,13 @@ public final class ShopBackground {
 
     // small sign that holds the "CP: ..." label
     private static void drawCpSign(Pixmap p) {
-        int sx0 = 255, sx1 = 605, sy = y(0.70f);
+        int sx0 = 255, sx1 = 605, sy = y(0.72f);
 
         color(p, LINE);
-        thickLine(p, 300, sy - 58, 330, sy - 110, 4);
-        thickLine(p, 560, sy - 58, 530, sy - 110, 4);
-        framedCircle(p, 330, sy - 110, 8, GREY, 2);
-        framedCircle(p, 530, sy - 110, 8, GREY, 2);
+        thickLine(p, 300, sy - 58, 330, sy - 95, 4);
+        thickLine(p, 560, sy - 58, 530, sy - 95, 4);
+        framedCircle(p, 330, sy - 95, 8, GREY, 2);
+        framedCircle(p, 530, sy - 95, 8, GREY, 2);
 
         framedRect(p, sx0 - 16, sy - 74, sx1 + 16, sy + 74, WOOD, 4);
         framedRect(p, sx0, sy - 58, sx1, sy + 58, BOARD, 3);

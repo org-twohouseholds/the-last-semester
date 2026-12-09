@@ -41,9 +41,9 @@ public class ShopScreen extends BaseScreen {
 
     // UI positions as a share of the screen height (0 = bottom, 1 = top).
     // They match the shop background: chalkboard, small CP sign, pinboard.
-    private static final float TITLE_Y = 0.935f;
-    private static final float TIMER_Y = 0.87f;
-    private static final float CP_Y = 0.70f;
+    private static final float TITLE_Y = 0.91f;
+    private static final float TIMER_Y = 0.845f;
+    private static final float CP_Y = 0.72f;
     private static final float BUTTONS_Y = 0.47f;
 
     // Available perks

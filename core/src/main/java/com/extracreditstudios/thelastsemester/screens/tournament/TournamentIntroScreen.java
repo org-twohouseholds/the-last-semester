@@ -7,7 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
+import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
@@ -113,7 +113,7 @@ public class TournamentIntroScreen extends BaseScreen {
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                    game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                    game.goTo(new ShopScreen(game, TEST_PLAYERS));
                 }
             }
         }
