@@ -38,11 +38,11 @@ public class ChangePasswordScreen extends AuthScreen {
     @Override
     protected Table createForm() {
         Texture buttonTexture = kit.texture(DesignKit.BUTTON_YELLOW);
-        TextField.TextFieldStyle fieldStyle = kit.passwordFieldStyle();
+        //TextField.TextFieldStyle fieldStyle = kit.passwordFieldStyle();
 
-        oldPass = createPasswordField("Old password", fieldStyle);
-        newPass = createPasswordField("New password", fieldStyle);
-        confirmPass = createPasswordField("Repeat new password", fieldStyle);
+        oldPass = createPasswordField("Old password");
+        newPass = createPasswordField("New password");
+        confirmPass = createPasswordField("Repeat new password");
 
         submitBtn = kit.imageButton(
             "Submit", buttonTexture, DesignKit.TEXT_DARK, 1.3f, this::submitPasswordChange
@@ -51,9 +51,9 @@ public class ChangePasswordScreen extends AuthScreen {
         float fieldHeight = FORM_WIDTH * 0.18f;
 
         Table form = newForm();
-        form.add(oldPass).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(newPass).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(confirmPass).height(fieldHeight).padBottom(SPACE_2).row();
+        form.add(kit.passwordWithEye(oldPass)).height(fieldHeight).padBottom(SPACE_1).row();
+        form.add(kit.passwordWithEye(newPass, 15)).height(fieldHeight).padBottom(SPACE_1).row();
+        form.add(kit.passwordWithEye(confirmPass)).height(fieldHeight).padBottom(SPACE_2).row();
         form.add(submitBtn).height(heightFor(buttonTexture)).padBottom(SPACE_2).row();
         addStatusRow(form);
 
@@ -61,21 +61,24 @@ public class ChangePasswordScreen extends AuthScreen {
     }
 
     /** Sterne gibt es nur, solange das Feld Fokus hat oder Text enthält. */
-    private TextField createPasswordField(String placeholder, TextField.TextFieldStyle style) {
-        TextField field = new TextField("", style);
+    private TextField createPasswordField(String placeholder) {
+        TextField field = new TextField("", kit.passwordFieldStyle());
         field.setMessageText(placeholder);
         field.setPasswordCharacter('*');
 
         field.addListener(new FocusListener() {
             @Override
             public void keyboardFocusChanged(FocusEvent event, Actor actor, boolean focused) {
+                // Wurde das Passwort mit "Show" sichtbar gemacht, bleibt es sichtbar
+                if (Boolean.TRUE.equals(field.getUserObject())) {
+                    return;
+                }
                 field.setPasswordMode(focused || !field.getText().isEmpty());
             }
         });
 
         return field;
     }
-
     @Override
     protected Table createOverlay() {
         Texture arrowTexture = kit.texture(DesignKit.BACK_ARROW);

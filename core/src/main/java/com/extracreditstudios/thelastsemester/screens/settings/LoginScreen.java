@@ -70,9 +70,12 @@ public class LoginScreen extends AuthScreen {
 
         float fieldHeight = heightFor(fieldTexture);
 
+
         Table form = newForm();
         form.add(usernameField).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(passwordField).height(fieldHeight).padBottom(SPACE_2).row();
+       // form.add(passwordField).height(fieldHeight).padBottom(SPACE_2).row();
+       // form.add(kit.passwordWithEye(passwordField)).height(fieldHeight).padBottom(SPACE_2).row();
+        form.add(kit.passwordWithEye(passwordField)).height(fieldHeight).padBottom(SPACE_2 * 1.5f).row();
         form.add(loginButton).height(heightFor(loginTexture)).padBottom(SPACE_1).row();
 
 

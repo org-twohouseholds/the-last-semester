@@ -7,11 +7,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextField;
-import com.badlogic.gdx.scenes.scene2d.ui.Value;
+import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
@@ -68,7 +64,7 @@ public class SettingsScreen extends BaseScreen {
         root.top();
         root.add(createMenu())
             .width(MENU_WIDTH)
-            .padTop(Value.percentHeight(0.40f, root));
+            .padTop(Value.percentHeight(0.47f, root));
 
         // Back-Pfeil oben links
         Image backButton = kit.imageOnly(arrowTexture, this::onBack);
@@ -153,24 +149,29 @@ public class SettingsScreen extends BaseScreen {
 
         passwordField = kit.textField(fieldTexture, "Enter password", true, 128);
         float fieldWidth = screenW * 0.68f;
-        passwordField.setBounds((screenW - fieldWidth) / 2f, p.yOnNote(0.38f), fieldWidth, 48);
-        p.addActor(passwordField);
+        float fieldX = (screenW - fieldWidth) / 2f;
+        float fieldY = p.yOnNote(0.32f);
 
-        deleteStatusLabel = kit.whiteLabel("", Color.BLACK, 0.85f);
-        deleteStatusLabel.setBounds(p.noteX + p.noteWidth * 0.10f, p.yOnNote(0.39f), p.noteWidth * 0.80f, 30);
-        // Das Label liegt über dem Passwortfeld und darf dessen Taps nicht abfangen
+        Stack fieldWithEye = kit.passwordWithEye(passwordField);
+        fieldWithEye.setBounds(fieldX, fieldY, fieldWidth, 62);
+        p.addActor(fieldWithEye);
+
+
+        // Fehlermeldung in rot, im Feld unter dem Passwort
+        deleteStatusLabel = kit.whiteLabel("", Color.RED, 0.85f);
+        deleteStatusLabel.setBounds(fieldX + 10, fieldY + 4, fieldWidth - 20, 20);
         deleteStatusLabel.setTouchable(Touchable.disabled);
         p.addActor(deleteStatusLabel);
 
-        // Cancel und Delete nebeneinander
+        // Cancel und Delete nebeneinander (etwas tiefer)
         float groupWidth = screenW * 0.68f;
         float gap = screenW * 0.025f;
         float buttonWidth = (groupWidth - gap) / 2f;
         float buttonHeight = groupWidth * DesignKit.aspect(redTexture);
         float startX = (screenW - groupWidth) / 2f;
 
-        p.addButton("Cancel", plateTexture, startX, 0.16f, buttonWidth, buttonHeight, this::hidePopup);
-        p.addButton("Delete", redTexture, startX + buttonWidth + gap, 0.16f,
+        p.addButton("Cancel", plateTexture, startX, 0.10f, buttonWidth, buttonHeight, this::hidePopup);
+        p.addButton("Delete", redTexture, startX + buttonWidth + gap, 0.10f,
             buttonWidth, buttonHeight, this::submitDeleteAccount);
 
         showPopup(p);
