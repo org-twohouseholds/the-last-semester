@@ -304,7 +304,8 @@ public class Server {
                 Player player = account2Player.get(account.id());
                 Lobby lobby = checkAndGetLobby(player);
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
-                    throw new ConflictResponse("Shop request conflicts with the current lobby");
+                    throw new ConflictResponse(
+                        "The lobby ID in the request does not match the player's current lobby");
                 }
                 if (!lobby.selectShopAbility(
                     player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
