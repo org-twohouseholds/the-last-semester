@@ -114,7 +114,7 @@ public final class FightApi {
         abilityJson.addChild("energyCost", new JsonValue(ability.energyCost()));
         abilityJson.addChild("speed", new JsonValue(ability.speed()));
         abilityJson.addChild("description", new JsonValue(ability.description()));
-        abilityJson.addChild("cpCost", new JsonValue(ability.cpCost()));
+
 
         body.addChild("ability", abilityJson);
 
@@ -208,8 +208,8 @@ public final class FightApi {
             a.getInt("baseDamage", 0),
             a.getInt("energyCost", 0),
             a.getInt("speed", 0),
-            a.getString("description", ""),
-            a.getInt("cpCost", 0));
+            a.getString("description", ""));
+
     }
 
     // nullable Long: fehlt oder ist null -> null

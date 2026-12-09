@@ -409,10 +409,10 @@ public class BattleScreen extends ScreenAdapter {
             new CombatantDTO("p2", "Gegner", BalanceConfig.MAX_HP, 50,
                 BalanceConfig.MAX_ENERGY, BalanceConfig.MAX_ENERGY),
             List.of(
-                new AbilityDTO("Basic Attack", 15, 0, 5, "", 0),
-                new AbilityDTO("Copy & Paste", 30, 4, 7, "", 25),
-                new AbilityDTO("Deadline Panic", 50, 8, 8, "", 50),
-                new AbilityDTO("All-Nighter", 45, 7, 4, "", 40)),
+                new AbilityDTO("Basic Attack", 15, 0, 5, ""),
+                new AbilityDTO("Copy & Paste", 30, 4, 7, ""),
+                new AbilityDTO("Deadline Panic", 50, 8, 8, ""),
+                new AbilityDTO("All-Nighter", 45, 7, 4, "")),
         null, false, List.of(), null);
     }
 
