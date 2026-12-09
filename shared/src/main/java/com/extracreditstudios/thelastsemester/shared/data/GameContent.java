@@ -24,6 +24,9 @@ public final class GameContent {
     public static final int BITTER_ONE = 2;
     public static final int ALCOHOLIC = 3;
 
+    /** The characters that are implemented so far. Add new ones here. */
+    public static final List<Integer> IMPLEMENTED_CHARACTERS = List.of(HACKER, BITTER_ONE);
+
     // Every effect has its name and its description as a constant.
     static final String EFFECT_ENERGY_REGEN = "Energy Regeneration";
     private static final String EFFECT_ENERGY_REGEN_DESCRIPTION =
@@ -90,7 +93,7 @@ public final class GameContent {
 
     /** True if the character with this id exists in the game logic yet. */
     public static boolean isImplemented(int characterId) {
-        return characterId == HACKER || characterId == BITTER_ONE;
+        return IMPLEMENTED_CHARACTERS.contains(characterId);
     }
 
     /** The fixed template of a character. All characters share HP, energy and basic attack. */
