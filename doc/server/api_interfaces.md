@@ -60,16 +60,80 @@
 - (create lobby)
 - (kick lobby member)
 
+
 ### Polling
 
 - lobby polling
   - `GET /api/lobby`
   - input: header w/ protocol version & session token
-  - output: `{ phase, ... }`
+  - output: JSON response
+
+Example response:
+
+```json
+{
+  "lobbyId": "0",
+  "stateVersion": 1,
+  "phase": "LOBBY",
+  "deadlineMillis": 1796761506165,
+  "maxPlayers": 2,
+  "players": [
+    {
+      "username": "Player1",
+      "characterName": "The Hacker",
+      "bot": false
+    }
+  ]
+}
+```
+
 - match polling
   - `GET /api/fight`
   - input: header w/ protocol version & session token
-  - output: `{ ... }`
+  - output: JSON response
+
+Example response:
+
+```json
+{
+  "matchId": "1",
+  "stateVersion": 3,
+  "status": "IN_PROGRESS",
+  "turnNumber": 1,
+  "serverTimeMillis": 1796761506165,
+  "turnDeadlineMillis": 1796761536165,
+  "matchDeadlineMillis": null,
+  "self": {
+    "combatantId": "1",
+    "name": "Player1",
+    "maxHP": 100,
+    "currentHP": 100,
+    "maxEnergy": 100,
+    "currentEnergy": 80
+  },
+  "opponent": {
+    "combatantId": "2",
+    "name": "Player2",
+    "maxHP": 100,
+    "currentHP": 90,
+    "maxEnergy": 100,
+    "currentEnergy": 70
+  },
+  "myAbilities": [
+    {
+      "name": "Example Attack",
+      "baseDamage": 10,
+      "energyCost": 5,
+      "speed": 10,
+      "description": "Deals damage to the opponent"
+    }
+  ],
+  "mySubmittedAbility": null,
+  "opponentHasSubmitted": false,
+  "lastTurnEvents": [],
+  "winnerId": null
+}
+```
 
 ### Shop
 
@@ -133,6 +197,22 @@
   - `204` character selected
   - `400` invalid character ID or request body
   - `401` missing or invalid session token
+- join lobby
+  - `204` successfully joined a lobby
+  - `401` missing or invalid session token
+  - `409` player is already in a lobby
+- quit lobby
+  - `204` successfully left the lobby
+  - `401` missing or invalid session token
+  - `409` player is not in a lobby
+- lobby polling
+  - `200` lobby state returned successfully
+  - `401` missing or invalid session token
+  - `409` player is not in a lobby
+- match polling
+  - `200` match state returned successfully
+  - `401` missing or invalid session token
+  - `409` player is not in a lobby or not in a match
 - all API endpoints
   - `426` missing or incorrect protocol version
 
