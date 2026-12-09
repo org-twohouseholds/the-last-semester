@@ -44,11 +44,8 @@ public class BattleScreen extends ScreenAdapter {
     private static final float POLL_INTERVAL = 0.5f;
     private static final boolean USE_FAKE = false;   // false = echter Server
     private static final int EARNED_POINTS = 30;    // TODO: klaeren
-    private GameCharacter playerCharacter;
-    private GameCharacter enemyCharacter;
-    private final int playerCharacterId;
-    private final int enemyCharacterId;
-
+    private final GameCharacter playerCharacter;
+    private final GameCharacter enemyCharacter;
     private final TheLastSemesterGame game;
     private final String[] players;
 
@@ -90,15 +87,12 @@ public class BattleScreen extends ScreenAdapter {
     private String lobbyId;
 
 
-    public BattleScreen(TheLastSemesterGame game, String[] players, int playerCharacterId, int enemyCharacterId) {
+    public BattleScreen(TheLastSemesterGame game, String[] players, GameCharacter playerCharacter,
+                        GameCharacter enemyCharacter) {
         this.game = game;
         this.players = players;
-        this.playerCharacterId = playerCharacterId;
-        this.enemyCharacterId = enemyCharacterId;
-    }
-
-    public BattleScreen(TheLastSemesterGame game, String[] players) {
-        this(game, players, 2, 4);
+        this.playerCharacter = playerCharacter;
+        this.enemyCharacter = enemyCharacter;
     }
 
     @Override
@@ -108,9 +102,6 @@ public class BattleScreen extends ScreenAdapter {
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory();
         loadResources();
-
-        playerCharacter = GameCharacter.ALL.get(playerCharacterId - 1);
-        enemyCharacter = GameCharacter.ALL.get(enemyCharacterId - 1);
 
         sceneView = new SceneView(stage, playerCharacter, enemyCharacter);
         sceneView.layout(viewport.getWorldWidth(), viewport.getWorldHeight());

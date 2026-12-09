@@ -160,7 +160,7 @@ public class TournamentScreen extends BaseScreen {
                             if (enemy == null) {
                                 enemy = GameCharacter.ALL.get((own.index + 1) % GameCharacter.ALL.size());
                             }
-                            game.goTo(new BattleScreen(game, players, own.index + 1, enemy.index + 1));
+                            game.goTo(new BattleScreen(game, players, own, enemy));
                         }
 
                         @Override
