@@ -61,7 +61,7 @@ public class PerkAnimation implements Disposable {
                 copyPaste(attacker, target, damage);
                 break;
             case "Group Project":
-                groupProject(attacker, target, damage);
+                mensaSpecial(attacker, target, damage,21);
                 break;
             case "Mensa Special":
                 mensaSpecial(attacker, target, damage, BalanceConfig.MENSA_SPECIAL_HEAL);
@@ -166,14 +166,18 @@ public class PerkAnimation implements Disposable {
     private void mensaSpecial(Image attacker, Image target, int damage, int damageHealed) {
         float dir = direction(attacker, target);
         attacker.addAction(sequence(
-            rotateBy(dir*-20,0.15f),
-            rotateBy(dir*20,0.25f)
+            rotateBy(dir*5,0.15f),
+            delay(0.16f),
+            rotateBy(dir*-5,0.15f)
         ));
         Image dot = new Image(dotTexture);
         dot.setVisible(false);
-        dot.moveBy(100,dir*-20);
-        healed(attacker,damageHealed,0.4f);
-        projectile(target,dot,Color.RED,0f,0.15f);
+        dot.setPosition(attacker.getX()-580, attacker.getY());
+        dot.addAction(sequence(delay(0.4f),removeActor()));
+        healed(attacker,damageHealed,0.46f);
+        for (int i = 0; i < 3; i++) {
+            projectile(target, dot, Color.RED, i * 0.08f, 0.15f);
+        }
         hit(target, damage, 0f);
     }
 
