@@ -303,8 +303,9 @@ public class Server {
                 if(player.getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
                 }
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
                 Lobby lobby = createLobby(true);
-                joinLobby(player, lobby, account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
                 snapshot = lobby.toLobbyDto();
             }
             ctx.json(snapshot);
@@ -328,7 +329,8 @@ public class Server {
                     .filter(l -> !l.isPrivate())
                     .findFirst()
                     .orElseGet(() -> createLobby(false));
-                joinLobby(player, lobby, account.selected_character_id());
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
             }
             ctx.status(204);
         });
@@ -353,7 +355,8 @@ public class Server {
                 if(lobby.getPlayerList().size() >= lobby.getMaxPlayers()) {
                     throw new ConflictResponse("Lobby is already full");
                 }
-                joinLobby(player, lobby, account.selected_character_id());
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
             }
             ctx.status(204);
         });
@@ -361,14 +364,13 @@ public class Server {
 
 
     private static Lobby createLobby(boolean isPrivate) {
-        Lobby lobby = new Lobby(String.valueOf(UUID.randomUUID()), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem());
-        lobby.setPrivate(isPrivate);
+        Lobby lobby = new Lobby(String.valueOf(UUID.randomUUID()), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem(), isPrivate);
         lobbies.add(lobby);
         return lobby;
     }
 
-    private static void joinLobby(Player player, Lobby lobby, int selectedCharacterId) {
-        player.setCharacterInstance(GameContent.newCharacterInstance(selectedCharacterId));
+    private static void joinLobby(Player player, Lobby lobby, CharacterInstance characterInstance) {
+        player.setCharacterInstance(characterInstance);
         lobby.addPlayer(player);
         player.setLobby(lobby);
         lobby.incrementStateVersion();

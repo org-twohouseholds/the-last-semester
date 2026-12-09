@@ -33,14 +33,19 @@ public class Lobby {
 
     private boolean finished = false;
 
-    private boolean isPrivate;
+    private final boolean isPrivate;
 
-    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem) {
+    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem, boolean isPrivate) {
         this.lobbyID = lobbyID;
         playerList = new ArrayList<>();
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
         this.effectSystem = effectSystem;
+        this.isPrivate = isPrivate;
+    }
+
+    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem){
+        this(lobbyID, startAfterMilis, effectSystem, false);
     }
 
     public String getLobbyID() {
@@ -85,10 +90,6 @@ public class Lobby {
 
     public boolean isPrivate() {
         return isPrivate;
-    }
-
-    public void setPrivate(boolean isPrivate) {
-        this.isPrivate = isPrivate;
     }
 
     public synchronized boolean isFinished() {

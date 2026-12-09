@@ -362,7 +362,7 @@ class LobbyEndpointsTest {
         assertEquals(created.lobbyId(), seenBySecond.lobbyId());
         assertTrue(seenBySecond.isPrivate());
         assertEquals(Set.of(FIRST_USERNAME, SECOND_USERNAME), usernames(seenBySecond));
-        assertTrue(seenByFirst.stateVersion() >= created.stateVersion());
+        assertTrue(seenByFirst.stateVersion() > created.stateVersion());
     }
 
     @Test
