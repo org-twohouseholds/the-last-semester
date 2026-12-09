@@ -61,7 +61,7 @@ public class PerkAnimation implements Disposable {
                 copyPaste(attacker, target, damage);
                 break;
             case "Group Project":
-                mensaSpecial(attacker, target, damage,21);
+                groupProject(attacker, target, damage);
                 break;
             case "Mensa Special":
                 mensaSpecial(attacker, target, damage, BalanceConfig.MENSA_SPECIAL_HEAL);

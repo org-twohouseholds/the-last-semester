@@ -26,6 +26,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 
 public class PassiveAnimation implements Disposable {
 
@@ -33,7 +34,7 @@ public class PassiveAnimation implements Disposable {
     private static final Color ESOTERIC_PURPLE = new Color(0.75f, 0.45f, 1f, 1f);
     private static final Color BITTER_GREY = new Color(0.55f, 0.6f, 0.75f, 1f);
     private static final Color ALCOHOL_AMBER = new Color(1f, 0.75f, 0.2f, 1f);
-
+    private static final Color LEAFY_GREEN = new Color(0.4f,0.8f,0.185f,1);
     private final Stage stage;
     private final BitmapFont font;
     private final Texture circleTexture;
@@ -83,6 +84,15 @@ public class PassiveAnimation implements Disposable {
             String bit = MathUtils.randomBoolean() ? "0" : "1";
             floatingText(bit, x, y, HACKER_GREEN, i * 0.08f);
         }
+        character.addAction(sequence(
+            delay(1.25f),
+            color(Color.CYAN, 0.05f),
+            rotateBy(10, 0.04f),
+            rotateBy(-20, 0.08f),
+            rotateBy(10, 0.04f),
+            color(Color.WHITE, 0.25f)
+        ));
+        popText("+" + BalanceConfig.HACKER_PASSIVE_ENERGY, character, Color.CYAN, 1.25f);
     }
 
     // purple aura grows twice behind the character
@@ -127,6 +137,7 @@ public class PassiveAnimation implements Disposable {
             moveBy(0f, 12f, 0.3f, Interpolation.pow2In),
             color(Color.WHITE, 0.3f)
         ));
+        healed(character, BalanceConfig.BITTER_ONE_PASSIVE_HEAL,1.35f);
     }
 
     // sways left and right, amber bubbles rise
@@ -165,7 +176,21 @@ public class PassiveAnimation implements Disposable {
     }
 
     // ---------- building blocks ----------
-
+    //user flashes green, health gained is shown
+    private void healed(Image attacker, int damageHealed, float startDelay) {
+        attacker.addAction(sequence(
+            delay(startDelay),
+            color(LEAFY_GREEN, 0.05f),
+            moveBy(0f, 8f, 0.04f),
+            moveBy(0f, 3f, 0.08f),
+            moveBy(0f, -3f, 0.04f),
+            moveBy(0f, -8f, 0.04f),
+            color(Color.WHITE, 0.25f)
+        ));
+        if (damageHealed > 0) {
+            popText("+" + damageHealed, attacker, Color.GREEN, startDelay);
+        }
+    }
     // character briefly takes on a color and goes back to normal
     private void flash(Image character, Color color) {
         character.addAction(sequence(
