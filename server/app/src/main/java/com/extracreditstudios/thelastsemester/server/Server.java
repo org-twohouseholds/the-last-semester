@@ -388,7 +388,7 @@ public class Server {
 
 
     private static Lobby createLobby(boolean isPrivate) {
-        Lobby lobby = new Lobby(String.valueOf(UUID.randomUUID()), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem(), isPrivate);
+        Lobby lobby = new Lobby(String.valueOf(UUID.randomUUID()), START_LOBBY_AFTER_MILLIS, isPrivate);
         lobbies.add(lobby);
         return lobby;
     }
