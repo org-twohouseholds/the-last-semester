@@ -123,8 +123,12 @@ public class Match {
         stateVersion++;
     }
 
-    public void finishByTimeout() {
-        //TODO: wenn der Timer abgelaufen ist wird diese methode aufgerufen. Hier muss also ein Gewinner bzw. Verlierer festgelegt werden
+    // The fight time is up: the fighter with more HP wins, with equal HP it is random.
+    public synchronized void finishByTimeout() {
+        int hpA = participantA.getCharacterInstance().getCurrentHP();
+        int hpB = participantB.getCharacterInstance().getCurrentHP();
+        boolean winsA = hpA > hpB || (hpA == hpB && Math.random() < 0.5);
+        determineAutoWinner(winsA ? participantA : participantB);
     }
 
 
@@ -154,8 +158,9 @@ public class Match {
         if (status == MatchStatus.FINISHED) {
             return determineWinner();
         }
-        //TODO verlierer muss noch eleminiert werden.
         winner = remainingParticipant;
+        TournamentParticipation loser = winner == participantA ? participantB : participantA;
+        loser.eliminate();
         pendingActions.clear();
         status = MatchStatus.FINISHED;
         stateVersion++;
