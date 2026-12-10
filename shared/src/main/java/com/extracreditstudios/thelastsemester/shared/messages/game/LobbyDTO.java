@@ -12,6 +12,7 @@ public record LobbyDTO(
     GamePhase phase,
     Long deadlineMillis,
     int maxPlayers,
+    boolean isPrivate,
     List<LobbyPlayerDTO> players
 ) {
     public LobbyDTO {
