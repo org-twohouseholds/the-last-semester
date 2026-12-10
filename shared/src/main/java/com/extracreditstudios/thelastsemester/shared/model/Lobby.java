@@ -47,6 +47,10 @@ public class Lobby {
         this(lobbyID, startAfterMilis, false);
     }
 
+    public boolean isPrivate(){
+        return isPrivate;
+    }
+
     public String getLobbyID() {
         return lobbyID;
     }

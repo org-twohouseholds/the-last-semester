@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LobbyShopTest {
-    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L);
+    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L, false);
     private final Player alice = player("Alice");
     private final Player bob = player("Bob");
 

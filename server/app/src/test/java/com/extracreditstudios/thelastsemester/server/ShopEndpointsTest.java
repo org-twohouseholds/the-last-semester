@@ -96,7 +96,7 @@ class ShopEndpointsTest {
         accountId = account.id();
 
         lobbyId = "shop-test-lobby";
-        lobby = new Lobby(lobbyId, 60_000L);
+        lobby = new Lobby(lobbyId, 60_000L, false);
         player = new Player(accountId, username);
         player.setLobby(lobby);
         player.setCharacterInstance(GameContent.newCharacterInstance(GameContent.HACKER));

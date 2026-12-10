@@ -21,7 +21,7 @@ class MatchStateTest {
     private final TournamentParticipation bob = fighter("Bob");
     private final List<TournamentParticipation> participations = setUpLobby();
     private final EffectSystem effectSystem = new EffectSystem();
-    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L);
+    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, false);
     private final Tournament tournament = new Tournament(participations, lobby);
     private final Match match = new Match(alice, bob, tournament);
     private long currentTime = System.currentTimeMillis();

@@ -32,7 +32,7 @@ class MatchDtoSerializationTest {
         participations.add(alice);
         participations.add(bob);
         EffectSystem effectSystem = new EffectSystem();
-        Lobby lobby = new Lobby("LOBBY_ID", 20000L);
+        Lobby lobby = new Lobby("LOBBY_ID", 20000L, false);
         Tournament tournament = new Tournament(participations, lobby);
         Match match = new Match(alice, bob,  tournament);
 

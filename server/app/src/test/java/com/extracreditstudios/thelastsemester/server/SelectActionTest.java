@@ -108,7 +108,7 @@ class SelectActionTest {
         bobId = bobAccount.id();
 
         lobbyId = UUID.randomUUID().toString();
-        lobby = new Lobby(lobbyId, 60_000L);
+        lobby = new Lobby(lobbyId, 60_000L, false);
 
         aliceAbility = GameContent.basicAttack();
         bobAbility = GameContent.basicAttack();
