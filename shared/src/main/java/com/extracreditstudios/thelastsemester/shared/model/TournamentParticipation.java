@@ -24,34 +24,6 @@ public class TournamentParticipation {
         this.player = player;
     }
 
-    public Player getPlayer() {
-        return player;
-    }
-
-    public void eliminate() {
-        eliminated = true;
-    }
-
-    public boolean isEliminated() {
-        return eliminated;
-    }
-
-    public CharacterInstance getCharacter() {
-        return character;
-    }
-
-    public List<Ability> getShopOffers() {
-        return List.copyOf(shopOffers);
-    }
-
-    public Integer getSelectedOfferIndex() {
-        return selectedOfferIndex;
-    }
-
-    public long getShopStateVersion() {
-        return shopStateVersion;
-    }
-
     // Creates 2 offers that this participant hasnt seen yet
     public void generateShopOffers(List<Ability> abilityPool) {
         // Skip offer if eliminaja ted or when no free slot available.
@@ -113,4 +85,33 @@ public class TournamentParticipation {
                         .toList(),
                 selectedOfferIndex);
     }
+
+    public Player getPlayer() {
+        return player;
+    }
+
+    public void eliminate() {
+        eliminated = true;
+    }
+
+    public boolean isEliminated() {
+        return eliminated;
+    }
+
+    public CharacterInstance getCharacterInstance() {
+        return character;
+    }
+
+    public List<Ability> getShopOffers() {
+        return List.copyOf(shopOffers);
+    }
+
+    public Integer getSelectedOfferIndex() {
+        return selectedOfferIndex;
+    }
+
+    public long getShopStateVersion() {
+        return shopStateVersion;
+    }
+
 }

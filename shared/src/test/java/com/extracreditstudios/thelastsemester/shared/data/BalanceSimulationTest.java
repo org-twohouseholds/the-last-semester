@@ -58,8 +58,8 @@ class BalanceSimulationTest {
             new TournamentParticipation(bitterInstance, new Player(null, "Bitter"));
 
         Match match = hackerIsA
-            ? new Match(hacker, bitter, effectSystem, null)
-            : new Match(bitter, hacker, effectSystem, null);
+            ? new Match(hacker, bitter, null)
+            : new Match(bitter, hacker, null);
 
         int turns = 0;
         while (match.getStatus() == MatchStatus.IN_PROGRESS && turns < TURN_LIMIT) {

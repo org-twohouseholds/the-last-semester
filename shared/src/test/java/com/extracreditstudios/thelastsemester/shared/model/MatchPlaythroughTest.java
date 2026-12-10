@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 import org.junit.jupiter.api.Test;
@@ -19,7 +18,6 @@ import java.util.List;
  */
 class MatchPlaythroughTest {
 
-    private final EffectSystem effectSystem = new EffectSystem();
     private final Effect simpleHealEffect = new Effect("Basic Heal", "Dieser Effekt heilt dich einmalig um 8 Leben",EffectType.HEAL, EffectTiming.AFTER_ATTACK, 1, 8.0);
     private final Ability simpleHealAbility = new Ability("Bier Trinken", 0, 0, 9, List.of(simpleHealEffect.getName()), "description", 2 );
 
@@ -33,10 +31,10 @@ class MatchPlaythroughTest {
 
     private final TournamentParticipation hacker = fighter("Hacker", 80, 30, tippen, exploit, simpleHealAbility, kim);
     private final TournamentParticipation student = fighter("Ewiger Student", 100, 20, aussitzen, altklausur, simpleHealAbility, terence);
-    private final Match match = new Match(hacker, student, effectSystem, null);
+    private final Match match = new Match(hacker, student, null);
 
     public void setUpGame(){
-        effectSystem.getRegistry().register(simpleHealEffect);
+        Lobby.effectSystem.getRegistry().register(simpleHealEffect);
     }
 
     private static TournamentParticipation fighter(String name, int hp, int energy, Ability basicAttack, Ability perk, Ability perk2, Player player) {
@@ -53,10 +51,10 @@ class MatchPlaythroughTest {
     }
 
     private void assertHpAndEnergy(int hackerHp, int hackerEnergy, int studentHp, int studentEnergy) {
-        assertEquals(hackerHp, hacker.getCharacter().getCurrentHP());
-        assertEquals(hackerEnergy, hacker.getCharacter().getCurrentEnergy());
-        assertEquals(studentHp, student.getCharacter().getCurrentHP());
-        assertEquals(studentEnergy, student.getCharacter().getCurrentEnergy());
+        assertEquals(hackerHp, hacker.getCharacterInstance().getCurrentHP());
+        assertEquals(hackerEnergy, hacker.getCharacterInstance().getCurrentEnergy());
+        assertEquals(studentHp, student.getCharacterInstance().getCurrentHP());
+        assertEquals(studentEnergy, student.getCharacterInstance().getCurrentEnergy());
     }
 
     @Test
