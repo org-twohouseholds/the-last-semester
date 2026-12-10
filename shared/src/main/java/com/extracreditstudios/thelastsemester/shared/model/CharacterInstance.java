@@ -51,6 +51,14 @@ public class CharacterInstance {
         }
     }
 
+    public void resetStats(){
+        currentHP = maxHP;
+        currentEnergy = maxEnergy;
+        dmgAmplification = 1.0;
+        dmgReduction = 1.0;
+        activeEffects.removeIf(e -> e.getRemainingTurns() >= 0);
+    }
+
     public boolean canUse(Ability ability) {
         return hasAbility(ability) && currentEnergy >= ability.energyCost();
     }
@@ -60,34 +68,6 @@ public class CharacterInstance {
             throw new IllegalStateException("All perk slots are taken");
         }
         perks.add(perk);
-    }
-
-    public boolean hasFreePerkSlot() {
-        return perks.size() < MAX_PERKS;
-    }
-
-    public boolean isDefeated() {
-        return currentHP == 0;
-    }
-
-    public int getCurrentHP() {
-        return currentHP;
-    }
-
-    public int getCurrentEnergy() {
-        return currentEnergy;
-    }
-
-    public int getMaxHP() {
-        return maxHP;
-    }
-
-    public int getMaxEnergy() {
-        return maxEnergy;
-    }
-
-    public Character getCharacter() {
-        return character;
     }
 
     /** Basic attack first, followed by perks in acquisition order. */
@@ -126,17 +106,6 @@ public class CharacterInstance {
         return true;
     }
 
-    public List<ActiveEffect> getActiveEffects() {
-        return activeEffects;
-    }
-
-    public void putActiveEffect(ActiveEffect activeEffect) {
-        this.activeEffects.add(activeEffect);
-    }
-
-    public void removeActiveEffect(ActiveEffect activeEffect) {
-        this.activeEffects.remove(activeEffect);
-    }
 
     public void tickActiveEffects(){
        activeEffects.removeIf(e -> {
@@ -162,4 +131,45 @@ public class CharacterInstance {
     public void setDmgReduction(double dmgReduction) {
         this.dmgReduction = dmgReduction;
     }
+
+    public boolean hasFreePerkSlot() {
+        return perks.size() < MAX_PERKS;
+    }
+
+    public boolean isDefeated() {
+        return currentHP == 0;
+    }
+
+    public int getCurrentHP() {
+        return currentHP;
+    }
+
+    public int getCurrentEnergy() {
+        return currentEnergy;
+    }
+
+    public int getMaxHP() {
+        return maxHP;
+    }
+
+    public int getMaxEnergy() {
+        return maxEnergy;
+    }
+
+    public Character getCharacter() {
+        return character;
+    }
+
+    public List<ActiveEffect> getActiveEffects() {
+        return activeEffects;
+    }
+
+    public void putActiveEffect(ActiveEffect activeEffect) {
+        this.activeEffects.add(activeEffect);
+    }
+
+    public void removeActiveEffect(ActiveEffect activeEffect) {
+        this.activeEffects.remove(activeEffect);
+    }
+
 }
