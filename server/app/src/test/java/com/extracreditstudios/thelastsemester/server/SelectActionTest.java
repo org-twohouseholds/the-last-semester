@@ -218,7 +218,7 @@ class SelectActionTest {
     @Test
     void unavailableAbilityIsBadRequest() throws Exception {
         AbilityDTO unavailableAbility = new AbilityDTO(
-            "Unavailable", 10, 0, 4, "Not available to this player", 0);
+            "Unavailable", 10, 0, 4, "Not available to this player");
 
         HttpResponse<String> response = select(aliceToken, request(unavailableAbility));
 
@@ -228,16 +228,14 @@ class SelectActionTest {
 
     @Test
     void negativeSpeedIsBadRequest() throws Exception {
-        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, -1, "Description", 0);
+        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, -1, "Description");
 
-        assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
-    }
+        HttpResponse<String> response = select(aliceToken, request(invalidAbility));
 
-    @Test
-    void negativeCpCostIsBadRequest() throws Exception {
-        AbilityDTO invalidAbility = new AbilityDTO("Invalid", 0, 0, 1, "Description", -1);
-
-        assertEquals(400, select(aliceToken, request(invalidAbility)).statusCode());
+        assertEquals(400, response.statusCode());
+        // Ensure validation rejects the speed, rather than the ability lookup.
+        assertTrue(response.body().contains("non-negative damage, energy cost and speed"));
+        assertEquals(0, match.getStateVersion());
     }
 
     @Test
