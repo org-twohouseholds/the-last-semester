@@ -125,7 +125,10 @@ public class TournamentIntroScreen extends BaseScreen {
                         TEST_PLAYERS));
                 } else {
                   //  game.goTo(new BattleScreen(game, TEST_PLAYERS));
-                    game.goTo(new TournamentScreen(game, players));
+                    System.out.println("Spieler im Intro:");
+                    System.out.println(java.util.Arrays.toString(players));
+                   // game.goTo(new TournamentScreen(game, players));
+                    game.goTo(new BattleScreen(game, players));
                 }
             }
         }
