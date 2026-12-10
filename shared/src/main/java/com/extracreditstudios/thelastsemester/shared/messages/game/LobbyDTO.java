@@ -1,8 +1,6 @@
 package com.extracreditstudios.thelastsemester.shared.messages.game;
 
 import com.extracreditstudios.thelastsemester.shared.model.GamePhase;
-
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -14,6 +12,7 @@ public record LobbyDTO(
     GamePhase phase,
     Long deadlineMillis,
     int maxPlayers,
+    boolean isPrivate,
     List<LobbyPlayerDTO> players,
     BracketDTO bracket
 ) {

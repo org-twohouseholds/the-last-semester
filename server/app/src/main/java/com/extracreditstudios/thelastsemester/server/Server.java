@@ -352,20 +352,52 @@ public class Server {
                     .filter(l -> l.getPhase() == GamePhase.LOBBY)
                     .filter(l -> l.getPlayerList().size() < l.getMaxPlayers())
                     .findFirst()
-                    .orElseGet(Server::createLobby);
-                lobby.addPlayer(player);
-                player.setLobby(lobby);
-                player.setCharacterInstance(GameContent.newCharacterInstance(account.selected_character_id()));
-                lobby.incrementStateVersion();
+                    .orElseGet(() -> createLobby(false));
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
             }
             ctx.status(204);
         });
     }
 
-    private static Lobby createLobby() {
-        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS);
+    private static void setupJoinLobbyViaId(Javalin server, DataSource ds) {
+        server.post("/api/lobby/{lobbyId}/join", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            String lobbyId = ctx.pathParam("lobbyId");
+            synchronized (lobbies) {
+                if (player.getLobby() != null) {
+                    throw new ConflictResponse("Already in a lobby");
+                }
+                Lobby lobby = lobbies.stream().filter(l -> l.getLobbyID().equals(lobbyId))
+                    .findFirst().orElseThrow(() -> new NotFoundResponse("Lobby not found"));
+                if(lobby.getPhase() != GamePhase.LOBBY) {
+                    throw new ConflictResponse("Game already started");
+                }
+                if(lobby.getPlayerList().size() >= lobby.getMaxPlayers()) {
+                    throw new ConflictResponse("Lobby is already full");
+                }
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
+            }
+            ctx.status(204);
+        });
+    }
+
+
+    private static Lobby createLobby(boolean isPrivate) {
+        Lobby lobby = new Lobby(String.valueOf(UUID.randomUUID()), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem(), isPrivate);
         lobbies.add(lobby);
         return lobby;
+    }
+
+    private static void joinLobby(Player player, Lobby lobby, CharacterInstance characterInstance) {
+        player.setCharacterInstance(characterInstance);
+        lobby.addPlayer(player);
+        player.setLobby(lobby);
+        lobby.incrementStateVersion();
     }
 
     private static void startGameLoop(){

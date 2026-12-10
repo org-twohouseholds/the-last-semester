@@ -53,12 +53,19 @@ class LobbyEndpointsTest {
     private static final String QUIT = "/api/lobby/quit";
     private static final String LOBBY = "/api/lobby";
     private static final String FIGHT = "/api/fight";
+    private static final String CREATE = "/api/lobby/create";
+
+    private static String joinByIdPath(String lobbyId) {
+        return "/api/lobby/" + lobbyId + "/join";
+    }
 
     private record Endpoint(String method, String path) {
     }
 
     private static final List<Endpoint> ENDPOINTS = List.of(
         new Endpoint("POST", JOIN),
+        new Endpoint("POST", CREATE),
+        new Endpoint("POST", joinByIdPath("be740a3a-fc87-478e-8f31-67dc430dcacb")),
         new Endpoint("POST", QUIT),
         new Endpoint("GET", LOBBY),
         new Endpoint("GET", FIGHT));
@@ -224,6 +231,267 @@ class LobbyEndpointsTest {
 
     // endregion
 
+    // region CreatePrivateLobby
+
+    @Test
+    void createReturnsPrivateLobbySnapshot() throws Exception {
+        LobbyDTO dto = createPrivateAndParse(token);
+
+        assertNotNull(dto.lobbyId());
+        assertFalse(dto.lobbyId().isBlank());
+        assertTrue(dto.isPrivate());
+        assertEquals(GamePhase.LOBBY, dto.phase());
+        assertEquals(Set.of(FIRST_USERNAME), usernames(dto));
+    }
+
+    @Test
+    void createAddsPrivateLobbyWithCreator() throws Exception {
+        LobbyDTO dto = createPrivateAndParse(token);
+
+        assertEquals(1, lobbies().size());
+        Lobby lobby = onlyLobby();
+        assertTrue(lobby.isPrivate());
+        assertEquals(dto.lobbyId(), lobby.getLobbyID());
+        assertEquals(1, lobby.getPlayerList().size());
+        assertTrue(containsPlayer(lobby, FIRST_USERNAME));
+    }
+
+    @Test
+    void createdLobbyIsVisibleViaPolling() throws Exception {
+        LobbyDTO created = createPrivateAndParse(token);
+
+        LobbyDTO polled = pollLobby(token);
+
+        assertEquals(created.lobbyId(), polled.lobbyId());
+        assertTrue(polled.isPrivate());
+    }
+
+    @Test
+    void createTwiceReturns409() throws Exception {
+        createPrivateAndParse(token);
+
+        assertConflict(createPrivate(token), "Already in a lobby");
+
+        assertEquals(1, lobbies().size());
+    }
+
+    @Test
+    void createWhileInPublicLobbyReturns409() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        assertConflict(createPrivate(token), "Already in a lobby");
+
+        assertEquals(1, lobbies().size());
+        assertFalse(onlyLobby().isPrivate());
+    }
+
+    @Test
+    void eachCreateProducesDifferentLobbyId() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+
+        LobbyDTO first = createPrivateAndParse(token);
+        LobbyDTO second = createPrivateAndParse(secondToken);
+
+        assertNotEquals(first.lobbyId(), second.lobbyId());
+        assertEquals(2, lobbies().size());
+    }
+
+    @Test
+    void quittingCreatedLobbyRemovesIt() throws Exception {
+        createPrivateAndParse(token);
+
+        assertEquals(204, post(QUIT, token).statusCode());
+
+        assertTrue(lobbies().isEmpty());
+    }
+
+    @Test
+    void canCreateAgainAfterQuit() throws Exception {
+        LobbyDTO first = createPrivateAndParse(token);
+        assertEquals(204, post(QUIT, token).statusCode());
+
+        LobbyDTO second = createPrivateAndParse(token);
+
+        assertNotEquals(first.lobbyId(), second.lobbyId());
+        assertEquals(1, lobbies().size());
+    }
+
+// endregion
+
+    // region JoinLobbyViaId
+
+    @Test
+    void joinPrivateLobbyViaId() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        LobbyDTO created = createPrivateAndParse(token);
+
+        assertEquals(204, joinById(created.lobbyId(), secondToken).statusCode());
+
+        assertEquals(1, lobbies().size());
+        Lobby lobby = onlyLobby();
+        assertEquals(2, lobby.getPlayerList().size());
+        assertTrue(containsPlayer(lobby, FIRST_USERNAME));
+        assertTrue(containsPlayer(lobby, SECOND_USERNAME));
+    }
+
+    @Test
+    void joinPublicLobbyViaId() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        assertEquals(204, post(JOIN, token).statusCode());
+        String lobbyId = onlyLobby().getLobbyID();
+
+        assertEquals(204, joinById(lobbyId, secondToken).statusCode());
+
+        assertEquals(1, lobbies().size());
+        Lobby lobby = onlyLobby();
+        assertFalse(lobby.isPrivate());
+        assertEquals(2, lobby.getPlayerList().size());
+        assertTrue(containsPlayer(lobby, SECOND_USERNAME));
+    }
+
+    @Test
+    void bothPlayersSeeSamePrivateLobbyAfterJoinViaId() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        LobbyDTO created = createPrivateAndParse(token);
+        assertEquals(204, joinById(created.lobbyId(), secondToken).statusCode());
+
+        LobbyDTO seenByFirst = pollLobby(token);
+        LobbyDTO seenBySecond = pollLobby(secondToken);
+
+        assertEquals(created.lobbyId(), seenByFirst.lobbyId());
+        assertEquals(created.lobbyId(), seenBySecond.lobbyId());
+        assertTrue(seenBySecond.isPrivate());
+        assertEquals(Set.of(FIRST_USERNAME, SECOND_USERNAME), usernames(seenBySecond));
+        assertTrue(seenByFirst.stateVersion() > created.stateVersion());
+    }
+
+    @Test
+    void joinViaIdWithUnknownIdReturns404() throws Exception {
+        HttpResponse<String> response =
+            joinById("00000000-0000-0000-0000-000000000000", token);
+
+        assertEquals(404, response.statusCode(), response.body());
+        assertTrue(lobbies().isEmpty());
+    }
+
+    @Test
+    void joinViaIdWithMalformedIdReturns404() throws Exception {
+        HttpResponse<String> response = joinById("not-a-lobby-id", token);
+
+        assertEquals(404, response.statusCode(), response.body());
+    }
+
+    @Test
+    void failedJoinViaIdDoesNotPutPlayerInLobby() throws Exception {
+        assertEquals(404,
+            joinById("00000000-0000-0000-0000-000000000000", token).statusCode());
+
+        assertConflict(get(LOBBY, token), "Not in a lobby");
+        assertEquals(204, post(JOIN, token).statusCode());
+    }
+
+    @Test
+    void joinViaIdWhileAlreadyInSameLobbyReturns409() throws Exception {
+        LobbyDTO created = createPrivateAndParse(token);
+
+        assertConflict(joinById(created.lobbyId(), token), "Already in a lobby");
+
+        assertEquals(1, onlyLobby().getPlayerList().size());
+    }
+
+    @Test
+    void joinViaIdWhileInOtherLobbyReturns409() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        LobbyDTO other = createPrivateAndParse(secondToken);
+        assertEquals(204, post(JOIN, token).statusCode());
+
+        assertConflict(joinById(other.lobbyId(), token), "Already in a lobby");
+
+        Lobby otherLobby = lobbies().stream()
+            .filter(l -> l.getLobbyID().equals(other.lobbyId()))
+            .findFirst().orElseThrow();
+        assertEquals(1, otherLobby.getPlayerList().size());
+        assertFalse(containsPlayer(otherLobby, FIRST_USERNAME));
+    }
+
+    @Test
+    void joinViaIdFullLobbyReturns409() throws Exception {
+        LobbyDTO created = createPrivateAndParse(token);
+        int maxPlayers = onlyLobby().getMaxPlayers();
+
+        for (int i = 0; i < maxPlayers - 1; i++) {
+            assertEquals(204,
+                joinById(created.lobbyId(), createAndLogin("Player" + i)).statusCode());
+        }
+        assertEquals(maxPlayers, onlyLobby().getPlayerList().size());
+
+        String extraToken = createAndLogin("ExtraPlayer");
+        assertConflict(joinById(created.lobbyId(), extraToken), "Lobby is already full");
+
+        assertEquals(maxPlayers, onlyLobby().getPlayerList().size());
+        assertConflict(get(LOBBY, extraToken), "Not in a lobby");
+    }
+
+    @Test
+    void joinViaIdAfterGameStartedReturns409() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        LobbyDTO created = createPrivateAndParse(token);
+        tickUntilMatch(token);
+
+        assertConflict(joinById(created.lobbyId(), secondToken), "Game already started");
+
+        assertFalse(containsPlayer(onlyLobby(), SECOND_USERNAME));
+    }
+
+    @Test
+    void canJoinViaIdAfterQuittingOtherLobby() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        LobbyDTO created = createPrivateAndParse(token);
+        assertEquals(204, post(JOIN, secondToken).statusCode());
+        assertEquals(204, post(QUIT, secondToken).statusCode());
+
+        assertEquals(204, joinById(created.lobbyId(), secondToken).statusCode());
+
+        assertEquals(2, onlyLobby().getPlayerList().size());
+    }
+
+    @Test
+    void quickMatchNeverJoinsPrivateLobby() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        LobbyDTO created = createPrivateAndParse(token);
+
+        assertEquals(204, post(JOIN, secondToken).statusCode());
+
+        assertEquals(2, lobbies().size());
+        LobbyDTO secondsLobby = pollLobby(secondToken);
+        assertNotEquals(created.lobbyId(), secondsLobby.lobbyId());
+        assertFalse(secondsLobby.isPrivate());
+
+        Lobby privateLobby = lobbies().stream()
+            .filter(Lobby::isPrivate)
+            .findFirst().orElseThrow();
+        assertEquals(1, privateLobby.getPlayerList().size());
+        assertFalse(containsPlayer(privateLobby, SECOND_USERNAME));
+    }
+
+    @Test
+    void quickMatchStillJoinsPublicLobbyWhenPrivateLobbyExists() throws Exception {
+        String secondToken = createAndLogin(SECOND_USERNAME);
+        String thirdToken = createAndLogin("ThirdPlayer");
+        createPrivateAndParse(token);
+        assertEquals(204, post(JOIN, secondToken).statusCode());
+
+        assertEquals(204, post(JOIN, thirdToken).statusCode());
+
+        assertEquals(2, lobbies().size());
+        Lobby publicLobby = lobbies().stream()
+            .filter(l -> !l.isPrivate())
+            .findFirst().orElseThrow();
+        assertEquals(2, publicLobby.getPlayerList().size());
+    }
+
+// endregion
+
     // region QuitLobby
 
     @Test
@@ -380,6 +648,22 @@ class LobbyEndpointsTest {
     // endregion
 
     // region Helper
+
+    private static HttpResponse<String> createPrivate(String sessionToken) throws Exception {
+        return post(CREATE, sessionToken);
+    }
+
+    private static LobbyDTO createPrivateAndParse(String sessionToken) throws Exception {
+        HttpResponse<String> response = createPrivate(sessionToken);
+        assertEquals(201, response.statusCode(), response.body());
+        assertJson(response);
+        return mapper.readValue(response.body(), LobbyDTO.class);
+    }
+
+    private static HttpResponse<String> joinById(String lobbyId, String sessionToken)
+        throws Exception {
+        return post(joinByIdPath(lobbyId), sessionToken);
+    }
 
     private static String login(String username) throws Exception {
         String json = mapper.writeValueAsString(
