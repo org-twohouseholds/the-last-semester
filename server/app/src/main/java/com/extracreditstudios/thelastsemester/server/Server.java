@@ -34,7 +34,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.sql.SQLException;
 import java.util.function.Consumer;
 
@@ -46,7 +45,6 @@ public class Server {
         Executors.newSingleThreadScheduledExecutor();
     private static final long TICK_MILLIS = 100;
     private static final long START_LOBBY_AFTER_MILLIS = 60_000;
-    private static final AtomicInteger nextLobbyId = new AtomicInteger(0);
     private static final Set<Lobby> lobbies = ConcurrentHashMap.newKeySet();
     private static final Map<Long, Player> account2Player = new ConcurrentHashMap<>();
 
@@ -80,6 +78,8 @@ public class Server {
         setupLogout(server, ds);
         setupChangePassword(server, ds);
         setupJoinLobby(server, ds);
+        setupJoinLobbyViaId(server, ds);
+        setupCreatePrivateLobby(server, ds);
         setupQuitLobby(server, ds);
         setupLobbyPolling(server, ds);
         setupMatchPolling(server, ds);
@@ -296,6 +296,27 @@ public class Server {
         });
     }
 
+    private static void setupCreatePrivateLobby(Javalin server, DataSource ds) {
+        server.post("/api/lobby/create", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            LobbyDTO snapshot;
+            synchronized (lobbies) {
+                if(player.getLobby() != null) {
+                    throw new ConflictResponse("Already in a lobby");
+                }
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                Lobby lobby = createLobby(true);
+                joinLobby(player, lobby, characterInstance);
+                snapshot = lobby.toLobbyDto();
+            }
+            ctx.json(snapshot);
+            ctx.status(201);
+        });
+    }
+
     private static void setupShopBuy(Javalin server, DataSource ds) {
         server.post("/api/shop/buy", ctx -> {
             String sessionToken = checkAndGetSessionToken(ctx);
@@ -351,6 +372,7 @@ public class Server {
                 Lobby lobby = lobbies.stream()
                     .filter(l -> l.getPhase() == GamePhase.LOBBY)
                     .filter(l -> l.getPlayerList().size() < l.getMaxPlayers())
+                    .filter(l -> !l.isPrivate())
                     .findFirst()
                     .orElseGet(() -> createLobby(false));
                 CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
