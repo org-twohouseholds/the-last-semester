@@ -148,15 +148,14 @@ public class TournamentScreen extends BaseScreen {
 
                             for (String[] p : list) {
                                 GameCharacter c = GameCharacter.byName(p[1]);
-                                if (p[0].equals(me)) {
+                                if (p[0].equalsIgnoreCase(me)) {
                                     own = c;
                                 } else {
                                     enemy = c;
                                 }
                             }
                             if (own == null) {
-                                own = GameCharacter.byName(Session.getSelectedCharacter());
-                            }
+                                own = GameCharacter.ALL.get(Session.getSelectedCharacterId());}
                             if (enemy == null) {
                                 enemy = GameCharacter.ALL.get((own.index + 1) % GameCharacter.ALL.size());
                             }

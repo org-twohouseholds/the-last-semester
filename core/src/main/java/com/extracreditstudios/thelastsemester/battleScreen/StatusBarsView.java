@@ -40,6 +40,8 @@ public class StatusBarsView {
     private final Label playerLabel;
     private final Label enemyLabel;
 
+    private final Table table;
+
     private static final float LABEL_FONT_SCALE = 1.2f;
 
     // creates and positions status bars for both fighters
@@ -86,7 +88,7 @@ public class StatusBarsView {
             .width(BAR_WIDTH).height(BAR_HEIGHT).right().padTop(GAP_ENERGY);
 
         // positions both status bar groups at the top of the screen
-        Table table = new Table();
+        table = new Table();
         table.setFillParent(true);
         table.top().padTop(PAD_TOP);
         table.add(playerTable).expandX().left().padLeft(PAD_SIDE);
@@ -120,6 +122,16 @@ public class StatusBarsView {
         bar.setValue(BAR_MAX);
         bar.setAnimateDuration(0.15f);
         return bar;
+    }
+
+    // Setzt die Balken auf eine gemeinsame Höhe knapp über dem Kopf der größeren Figur
+    public void layout(float worldHeight, float figuresTop) {
+        float gap = worldHeight * 0.06f;
+        table.pack();
+        float blockHeight = table.getPrefHeight() - table.getPadTop();
+        float padTop = worldHeight - figuresTop - gap - blockHeight;
+        table.padTop(Math.max(padTop, worldHeight * 0.08f));
+        table.invalidate();
     }
 
     // updates health and energy bars using the current battle data

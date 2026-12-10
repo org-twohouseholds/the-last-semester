@@ -12,19 +12,11 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Loads character textures and creates Scene2D images for the battle screen.
- */
+//Lädt die Bilder der Figuren und liefert sie dem Kampfbildschirm als Image zum Anzeigen
 public final class CharacterRenderer implements Disposable {
 
     private final Map<Integer, Texture> textures = new HashMap<>();
 
-    /**
-     * Creates an image for the selected character.
-     *
-     * @param character the character to display
-     * @param flipX     whether the image should be flipped horizontally
-     */
     public Image createImage(GameCharacter character, boolean flipX) {
         if (character == null) {
             throw new IllegalArgumentException("Character must not be null.");
@@ -46,22 +38,28 @@ public final class CharacterRenderer implements Disposable {
         return image;
     }
 
-    /**
-     * Returns the original width-to-height ratio of a character texture.
-     */
+    // Gibt das Verhältnis Breite zu Höhe des Figurenbildes zurück
     public float getAspectRatio(GameCharacter character) {
         Texture texture = getTexture(character);
         return (float) texture.getWidth() / texture.getHeight();
     }
 
-    /**
-     * Loads a character texture once and reuses it afterwards.
-     */
+    // Gibt zurück, wie groß eine Figur im Vergleich zur größten Figur ist (höchste = 1.0)
+    public float getRelativeHeight(GameCharacter character) {
+        float max = 0f;
+        for (GameCharacter c : GameCharacter.ALL) {
+            max = Math.max(max, getTexture(c).getHeight());
+        }
+        return getTexture(character).getHeight() / max;
+    }
+
+    // Lädt das Bild einer Figur einmal und verwendet es danach wieder
     private Texture getTexture(GameCharacter character) {
         Texture texture = textures.get(character.index);
 
         if (texture == null) {
-            texture = new Texture(Gdx.files.internal(character.imagePath()), true);
+            texture = new Texture(Gdx.files.internal(CharacterVisualConfig.imagePathFor(character)), true);
+
             texture.setFilter(
                 Texture.TextureFilter.MipMapLinearLinear,
                 Texture.TextureFilter.Linear

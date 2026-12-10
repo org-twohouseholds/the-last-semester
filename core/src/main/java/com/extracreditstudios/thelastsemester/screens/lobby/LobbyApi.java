@@ -65,15 +65,7 @@ public final class LobbyApi {
             return;
         }
 
-        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
-            .method(Net.HttpMethods.POST)
-            .url(JOIN_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
-            .header("Authorization", "Bearer " + token)
-            .header("Content-Type", "application/json")
-            .content("{\"characterName\":\"" + Session.getSelectedCharacter() + "\"}")
-            .timeout(10000)
-            .build();
+        Net.HttpRequest request = buildRequest(JOIN_URL, token);
 
         Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
             @Override

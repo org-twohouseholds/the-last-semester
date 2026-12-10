@@ -65,6 +65,31 @@ public class GameCharacter {
             0.35f, 1.0f, 0f, -0.01f,
             40f, 80f, 292f, 1.20f, 0.94f));
 
+        /*
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Forever Student",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Ghost",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Sleeping Pill",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Sweet Grandma",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+*/
 
 
     }
