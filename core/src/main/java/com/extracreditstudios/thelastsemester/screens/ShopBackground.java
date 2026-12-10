@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import java.util.Random;
 
 // Draws the shop background in code (no image file needed):
-// pale green wall, chalkboard for title + timer, small sign for the CP,
+// pale green wall, chalkboard for title + timer,
 // cork pinboard for the offers and a kiosk counter with coffee machine and cups.
 // Positions use the same height shares as ShopScreen (0 = bottom, 1 = top).
 public final class ShopBackground {
@@ -30,7 +30,6 @@ public final class ShopBackground {
     private static final int[] PIN = {214, 52, 52};
     private static final int[] PIN_SHINE = {255, 150, 150};
     private static final int[] WHITE = {250, 248, 240};
-    private static final int[] GREY = {120, 120, 120};
 
     private ShopBackground() {
     }
@@ -42,7 +41,6 @@ public final class ShopBackground {
 
         drawWall(p);
         drawChalkboard(p, random);
-        drawCpSign(p);
         drawPinboard(p, random);
         drawCounter(p);
 
@@ -85,20 +83,6 @@ public final class ShopBackground {
         framedRect(p, x0 + 60, y1 + 22, x1 - 60, y1 + 36, WOOD_D, 3); // chalk tray
         color(p, WHITE);
         p.fillRectangle(x0 + 120, y1 + 12, 50, 12);                    // piece of chalk
-    }
-
-    // small sign that holds the "CP: ..." label
-    private static void drawCpSign(Pixmap p) {
-        int sx0 = 255, sx1 = 605, sy = y(0.72f);
-
-        color(p, LINE);
-        thickLine(p, 300, sy - 58, 330, sy - 95, 4);
-        thickLine(p, 560, sy - 58, 530, sy - 95, 4);
-        framedCircle(p, 330, sy - 95, 8, GREY, 2);
-        framedCircle(p, 530, sy - 95, 8, GREY, 2);
-
-        framedRect(p, sx0 - 16, sy - 74, sx1 + 16, sy + 74, WOOD, 4);
-        framedRect(p, sx0, sy - 58, sx1, sy + 58, BOARD, 3);
     }
 
     // cork pinboard where the two offers hang

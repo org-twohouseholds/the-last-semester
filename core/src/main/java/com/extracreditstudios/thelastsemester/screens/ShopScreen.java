@@ -38,7 +38,6 @@ public class ShopScreen extends BaseScreen {
 
     private Label timerLabel;
     private Label title;
-    private Table cpTable;
     private Table buttonTable;
 
     private float timeLeft = 15f;
@@ -62,10 +61,9 @@ public class ShopScreen extends BaseScreen {
     private Long deadlineMillis;
 
     // UI positions as a share of the screen height (0 = bottom, 1 = top).
-    // They match the shop background: chalkboard, small CP sign, pinboard.
+    // They match the shop background: chalkboard and pinboard.
     private static final float TITLE_Y = 0.91f;
     private static final float TIMER_Y = 0.845f;
-    private static final float CP_Y = 0.72f;
     private static final float BUTTONS_Y = 0.47f;
 
     private final List<AbilityDTO> offers = new ArrayList<>();
@@ -129,21 +127,6 @@ public class ShopScreen extends BaseScreen {
         // keeps the number centred when it goes from "10" to "9"
         timerLabel.setAlignment(Align.center);
         stage.addActor(timerLabel);
-
-        // CP display
-        Label.LabelStyle cpStyle =
-            new Label.LabelStyle(skin.get(Label.LabelStyle.class));
-
-        cpStyle.fontColor = Color.WHITE;
-
-        Label cpLabel = new Label("CP: " + game.getCP(), cpStyle);
-        cpLabel.setFontScale(1.8f);
-
-        // the CP sign is part of the background image now, no extra box needed
-        cpTable = new Table();
-        cpTable.add(cpLabel).expand().center();
-        cpTable.setSize(160, 50);
-        stage.addActor(cpTable);
 
         // Button style
         buttonStyle =
@@ -334,7 +317,7 @@ public class ShopScreen extends BaseScreen {
         layoutUi();
     }
 
-    // places title, timer, CP and the offers on the matching parts of the background
+    // places title, timer and the offers on the matching parts of the background
     private void layoutUi() {
         if (title == null) {
             return;
@@ -345,7 +328,6 @@ public class ShopScreen extends BaseScreen {
 
         title.setPosition((w - title.getWidth()) / 2, h * TITLE_Y - title.getHeight() / 2);
         timerLabel.setPosition((w - timerLabel.getWidth()) / 2, h * TIMER_Y - timerLabel.getHeight() / 2);
-        cpTable.setPosition((w - cpTable.getWidth()) / 2, h * CP_Y - cpTable.getHeight() / 2);
         buttonTable.setPosition((w - buttonTable.getWidth()) / 2, h * BUTTONS_Y - buttonTable.getHeight() / 2);
     }
 
