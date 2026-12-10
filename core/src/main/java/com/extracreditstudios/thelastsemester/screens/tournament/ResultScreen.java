@@ -357,7 +357,9 @@ public class ResultScreen extends BaseScreen {
             winners[i] = players[i * 2];
         }
 
-        game.goTo(new BattleScreen(game, winners));
+      //  game.goTo(new BattleScreen(game, winners));
+        game.goTo(new TournamentScreen(game, winners));
+
     }
 
     // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)

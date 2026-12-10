@@ -1,6 +1,6 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
+import com.extracreditstudios.thelastsemester.shared.messages.game.BracketDTO;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,19 +11,19 @@ public class Tournament {
     private final List<TournamentParticipation> participants;
     private int currentRound;
     private TournamentStatus status = TournamentStatus.CREATED;
-    private ArrayList<Match> bracket;
+    private final ArrayList<ArrayList<Match>> bracket;
 
 
     private final Lobby lobby;
 
-    public Tournament(List<TournamentParticipation> participants, EffectSystem effectSystem, Lobby lobby) {
+    public Tournament(List<TournamentParticipation> participants, Lobby lobby) {
         this.lobby = lobby;
         this.participants = List.copyOf(participants);
-        this.bracket = new ArrayList<Match>();
-        fillBracket(this.participants, this.bracket, effectSystem);
+        this.bracket = new ArrayList<>();
+        fillBracket(this.participants, this.bracket);
     }
 
-    public void start() {
+    public synchronized void start() {
         if (status != TournamentStatus.CREATED) {
             throw new IllegalStateException("The tournament was already started");
         }
@@ -31,25 +31,41 @@ public class Tournament {
         currentRound = 1;
     }
 
-    public void advanceRound(long currentTime) {
+    public synchronized void advanceRound(long currentTime) {
         requireRunning();
+
+        int tournamentSize = bracket.get(currentRound-1).size();
+
+        //Check if tournament size is acceptable (=power of 2)
+        if (tournamentSize == 0 || !((tournamentSize & (tournamentSize -1)) == 0)){
+            throw new IllegalStateException("Number of Matches must be a power of 2");
+        }
+
+        ArrayList<Match> newBracket = new ArrayList<>();
+
+        for(int i=0; i<(tournamentSize/2); i++){
+            TournamentParticipation p1 = bracket.get(currentRound-1).get(2*i).determineWinner();
+            p1.getCharacterInstance().resetStats();
+            TournamentParticipation p2 = bracket.get(currentRound-1).get((2*i)+1).determineWinner();
+            p2.getCharacterInstance().resetStats();
+            Match match = new Match(p1, p2, this);
+            newBracket.add(match);
+        }
+
+        bracket.add(currentRound, newBracket);
         currentRound++;
-
-        //TODO: update Bracket (Reihenfolge ist wichtig, da wir ja einen Tunierbaum darstellen wollen) + CP gutschreiben
-
     }
 
-    public void finishTournament() {
-        requireRunning();
-        status = TournamentStatus.FINISHED;
-    }
-
-    public void fillBracket(List<TournamentParticipation> participants, List<Match> bracket, EffectSystem effectSystem){
+    public void fillBracket(List<TournamentParticipation> participants, ArrayList<ArrayList<Match>> bracket){
         List<TournamentParticipation> copyParticipants = new ArrayList<>(participants);
         int tournamentSize = copyParticipants.size();
+        ArrayList<Match> firstRoundBracket = new ArrayList<>();
 
-        //TODO error handling
-        //Fill the Bracket with the participants in a random order
+        //Check if tournament size is acceptable (=power of 2)
+        if (tournamentSize == 0 || !((tournamentSize & (tournamentSize -1)) == 0)){
+            throw new IllegalStateException("Number of Participants must be a power of 2");
+        }
+
         for(int i = 0; i < (tournamentSize/2); i++){
             int randomIndex = (int) Math.floor(Math.random() * copyParticipants.size());
             TournamentParticipation participantA = copyParticipants.get(randomIndex);
@@ -57,12 +73,26 @@ public class Tournament {
             randomIndex = (int) Math.floor(Math.random() * copyParticipants.size());
             TournamentParticipation participantB = copyParticipants.get(randomIndex);
             copyParticipants.remove(randomIndex);
-            this.bracket.add(new Match(participantA, participantB, effectSystem, this));
+            firstRoundBracket.add(new Match(participantA, participantB, this));
         }
+        bracket.add(firstRoundBracket);
     }
 
-    public ArrayList<Match> getBracket() {
-        return bracket;
+    public synchronized BracketDTO getBracketDTO() {
+        return new BracketDTO(currentRound, bracket.stream()
+            .map(round -> round.stream()
+                .map(Match::toBracketMatchDTO)
+                .toList())
+            .toList());
+    }
+
+    public synchronized void finishTournament() {
+        requireRunning();
+        status = TournamentStatus.FINISHED;
+    }
+
+    public ArrayList<Match> getCurrentBracket() {
+        return bracket.get(currentRound-1);
     }
 
     public List<TournamentParticipation> getParticipants() {

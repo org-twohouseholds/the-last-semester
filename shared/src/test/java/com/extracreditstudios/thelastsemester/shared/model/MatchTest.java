@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 import java.util.List;
@@ -23,7 +22,6 @@ class MatchTest {
 
     private final Ability attack = new Ability("Attack", 10, 0, 5, List.of(), "description", 2 );
     private final Ability slowAttack = new Ability("Slow Attack", 10, 0, 3, List.of(), "description", 2 );
-    private final EffectSystem effectSystem = new EffectSystem();
     private final static Player enrico = new Player(null,"Enrico");
     private TournamentParticipation alice;
     private TournamentParticipation bob;
@@ -39,7 +37,7 @@ class MatchTest {
     void setUp() {
         alice = newFighter(attack);
         bob = newFighter(slowAttack);
-        match = new Match(alice, bob, effectSystem, null);
+        match = new Match(alice, bob, null);
     }
 
     private void playTurn(Ability aliceAbility, Ability bobAbility) {
@@ -49,8 +47,8 @@ class MatchTest {
     }
 
     private void assertHp(int aliceHp, int bobHp) {
-        assertEquals(aliceHp, alice.getCharacter().getCurrentHP());
-        assertEquals(bobHp, bob.getCharacter().getCurrentHP());
+        assertEquals(aliceHp, alice.getCharacterInstance().getCurrentHP());
+        assertEquals(bobHp, bob.getCharacterInstance().getCurrentHP());
     }
 
     // --- Aktionen abgeben ---
@@ -75,13 +73,13 @@ class MatchTest {
     @Test
     void theFasterFighterWinsAndTheDefeatedOneDoesNotAct() {
         Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "description", 2 );
-        bob.getCharacter().addPerk(finisher);
+        bob.getCharacterInstance().addPerk(finisher);
 
         playTurn(attack, finisher);
 
         // Bob hat noch alle HP, weil Alice nicht mehr zum Zug kam
         assertHp(0, 100);
-        assertEquals(45, bob.getCharacter().getCurrentEnergy());
+        assertEquals(45, bob.getCharacterInstance().getCurrentEnergy());
         assertEquals(MatchStatus.FINISHED, match.getStatus());
         assertSame(bob, match.determineWinner());
 
@@ -100,7 +98,7 @@ class MatchTest {
     // Mit Verstärkung 1,5 macht Alice 15 statt 10 Schaden.
     @Test
     void amplificationRaisesTheDamage() {
-        alice.getCharacter().setDmgAmplification(1.5);
+        alice.getCharacterInstance().setDmgAmplification(1.5);
         playTurn(attack, slowAttack);
         assertHp(90, 85);
     }
@@ -108,7 +106,7 @@ class MatchTest {
     // Wenn Bob Reduktion 0,5 hat, bekommt er nur 5 statt 10 Schaden.
     @Test
     void reductionLowersTheDamage() {
-        bob.getCharacter().setDmgReduction(0.5);
+        bob.getCharacterInstance().setDmgReduction(0.5);
         playTurn(attack, slowAttack);
         assertHp(90, 95);
     }
@@ -116,8 +114,8 @@ class MatchTest {
     // 10 * 1,5 * 0,5 = 7,5. Es wird abgerundet, also 7 Schaden.
     @Test
     void damageWithADecimalResultIsRoundedDown() {
-        alice.getCharacter().setDmgAmplification(1.5);
-        bob.getCharacter().setDmgReduction(0.5);
+        alice.getCharacterInstance().setDmgAmplification(1.5);
+        bob.getCharacterInstance().setDmgReduction(0.5);
         playTurn(attack, slowAttack);
         assertHp(90, 93);
     }
@@ -127,10 +125,10 @@ class MatchTest {
     // Regen heilt 5 nach jedem Angriff und hält 2 Züge. Danach heilt es nicht mehr.
     @Test
     void anEffectActsExactlyAsLongAsItsDuration() {
-        effectSystem.getRegistry().register(new Effect("Regen", "Heilt 5 nach jedem Angriff",
+        Lobby.effectSystem.getRegistry().register(new Effect("Regen", "Heilt 5 nach jedem Angriff",
             EffectType.HEAL, EffectTiming.AFTER_ATTACK, 2, 5.0));
         Ability rest = new Ability("Rest", 0, 0, 5, List.of("Regen"), "description", 2 );
-        alice.getCharacter().addPerk(rest);
+        alice.getCharacterInstance().addPerk(rest);
 
         playTurn(attack, slowAttack);
         assertHp(90, 90);

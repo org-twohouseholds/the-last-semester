@@ -223,19 +223,16 @@ public class BattleScreen extends ScreenAdapter {
         }
 
             */
-        // Testaufruf, bis die echten Turnierdaten da sind
-        // Testwert, bis der Kampf ein echtes Ergebnis liefert
-        boolean userWon = true;
 
-        /*game.goTo(new ResultScreen(game,
-            userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
-            players));
+        boolean userWon = battle.player.hp > battle.enemy.hp;
+        int myHp = Math.round(battle.player.hp);
+        int enemyHp = Math.round(battle.enemy.hp);
 
-         */
-        //game.goTo(new FinalWinner(game));
-        // UI
         game.goTo(new ResultScreen(game,
             userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+            GameCharacter.ALL.get(Session.getSelectedCharacterId()),
+            new int[]{myHp},
+            userWon ? -1 : enemyHp,
             players));
     }
 

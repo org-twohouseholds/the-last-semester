@@ -7,8 +7,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.screens.ShopScreen;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
+import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
@@ -22,12 +23,12 @@ public class TournamentIntroScreen extends BaseScreen {
 
     // Platzhalter, bis die echten Spieler aus der Lobby kommen
     // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
-    private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
-    /*
+    //private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
+
     private static final String[] TEST_PLAYERS = {
         "Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"
     };
-    */
+
 
     // Dateinamen: Groß-/Kleinschreibung muss genau zu den Dateien in assets/finaldesign_data passen
     private static final String BACKGROUND_FILE = "finaldesign_data/intro_bg.png";
@@ -68,9 +69,20 @@ public class TournamentIntroScreen extends BaseScreen {
 
     private boolean finished = false;
 
-    public TournamentIntroScreen(TheLastSemesterGame game) {
+    private final String[] players;
+
+    public TournamentIntroScreen(TheLastSemesterGame game, String[] players) {
         super(game);
+        this.players = players;
     }
+
+    public TournamentIntroScreen(TheLastSemesterGame game) {
+        this(game, TEST_PLAYERS);
+    }
+
+    // public TournamentIntroScreen(TheLastSemesterGame game) {
+    // super(game);
+    // }
 
     @Override
     protected void buildUi() {
@@ -113,7 +125,12 @@ public class TournamentIntroScreen extends BaseScreen {
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                    game.goTo(new ShopScreen(game, TEST_PLAYERS));
+                    //  game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                    System.out.println("Spieler im Intro:");
+                    System.out.println(java.util.Arrays.toString(players));
+                    // game.goTo(new TournamentScreen(game, players));
+                    // after the intro comes the shop, the shop then starts the battle
+                    game.goTo(new ShopScreen(game, players));
                 }
             }
         }

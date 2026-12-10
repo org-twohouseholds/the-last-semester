@@ -20,6 +20,9 @@ public class Effect {
     }
 
     public void apply(CharacterInstance source, CharacterInstance target){
+        if(source.isDefeated() || target.isDefeated()){
+            return;
+        }
         switch (type) {
             case HEAL:              source.flatHeal((int) this.value); break;
             case ENERGY_GAIN:       source.flatEnergyGain((int) this.value); break;

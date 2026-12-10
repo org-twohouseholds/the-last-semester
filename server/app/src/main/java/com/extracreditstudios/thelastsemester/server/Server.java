@@ -10,8 +10,10 @@ import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.Register;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
+import com.extracreditstudios.thelastsemester.shared.messages.SelectShopAbility;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -32,7 +34,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.sql.SQLException;
 import java.util.function.Consumer;
 
@@ -44,7 +45,6 @@ public class Server {
         Executors.newSingleThreadScheduledExecutor();
     private static final long TICK_MILLIS = 100;
     private static final long START_LOBBY_AFTER_MILLIS = 60_000;
-    private static final AtomicInteger nextLobbyId = new AtomicInteger(0);
     private static final Set<Lobby> lobbies = ConcurrentHashMap.newKeySet();
     private static final Map<Long, Player> account2Player = new ConcurrentHashMap<>();
 
@@ -78,11 +78,15 @@ public class Server {
         setupLogout(server, ds);
         setupChangePassword(server, ds);
         setupJoinLobby(server, ds);
+        setupJoinLobbyViaId(server, ds);
+        setupCreatePrivateLobby(server, ds);
         setupQuitLobby(server, ds);
         setupLobbyPolling(server, ds);
         setupMatchPolling(server, ds);
+        setupShopPolling(server, ds);
         setupSelectCharacter(server, ds);
         selectAction(server, ds);
+        setupShopBuy(server, ds);
 
         server.get("/protocol-version", ctx -> {
             ctx.header("Cache-Control", "no-store");
@@ -279,7 +283,7 @@ public class Server {
                     throw new ConflictResponse("The requested turn is no longer current");
                 }
 
-                Ability ability = participant.getCharacter().getAbilities().stream()
+                Ability ability = participant.getCharacterInstance().getAbilities().stream()
                     .filter(candidate -> candidate.toDTO().equals(request.ability()))
                     .findFirst()
                     .orElseThrow(() -> new BadRequestResponse("Ability is not available to this player"));
@@ -289,6 +293,69 @@ public class Server {
                 }
             }
             ctx.status(204);
+        });
+    }
+
+    private static void setupCreatePrivateLobby(Javalin server, DataSource ds) {
+        server.post("/api/lobby/create", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            LobbyDTO snapshot;
+            synchronized (lobbies) {
+                if(player.getLobby() != null) {
+                    throw new ConflictResponse("Already in a lobby");
+                }
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                Lobby lobby = createLobby(true);
+                joinLobby(player, lobby, characterInstance);
+                snapshot = lobby.toLobbyDto();
+            }
+            ctx.json(snapshot);
+            ctx.status(201);
+        });
+    }
+
+    private static void setupShopBuy(Javalin server, DataSource ds) {
+        server.post("/api/shop/buy", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+
+            SelectShopAbility.Request request = MessageValidator.validateSelectShopAbility(ctx);
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
+                    throw new ConflictResponse(
+                        "The lobby ID in the request does not match the player's current lobby");
+                }
+                if (!lobby.selectShopAbility(
+                    player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
+                    throw new ConflictResponse("The shop selection can no longer be applied");
+                }
+            }
+            ctx.status(204);
+        });
+    }
+
+    private static void setupShopPolling(Javalin server, DataSource ds) {
+        server.get("/api/shop", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            ShopDTO snapshot;
+            synchronized (lobbies) {
+                Player player = account2Player.get(account.id());
+                Lobby lobby = checkAndGetLobby(player);
+                if (lobby.getPhase() != GamePhase.SHOP) {
+                    throw new ConflictResponse("Shop is not active");
+                }
+                snapshot = lobby.getShopState(player);
+            }
+            ctx.json(snapshot);
+            ctx.status(200);
         });
     }
 
@@ -305,21 +372,54 @@ public class Server {
                 Lobby lobby = lobbies.stream()
                     .filter(l -> l.getPhase() == GamePhase.LOBBY)
                     .filter(l -> l.getPlayerList().size() < l.getMaxPlayers())
+                    .filter(l -> !l.isPrivate())
                     .findFirst()
-                    .orElseGet(Server::createLobby);
-                lobby.addPlayer(player);
-                player.setLobby(lobby);
-                player.setCharacterInstance(GameContent.newCharacterInstance(account.selected_character_id()));
-                lobby.incrementStateVersion();
+                    .orElseGet(() -> createLobby(false));
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
             }
             ctx.status(204);
         });
     }
 
-    private static Lobby createLobby() {
-        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem());
+    private static void setupJoinLobbyViaId(Javalin server, DataSource ds) {
+        server.post("/api/lobby/{lobbyId}/join", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            String lobbyId = ctx.pathParam("lobbyId");
+            synchronized (lobbies) {
+                if (player.getLobby() != null) {
+                    throw new ConflictResponse("Already in a lobby");
+                }
+                Lobby lobby = lobbies.stream().filter(l -> l.getLobbyID().equals(lobbyId))
+                    .findFirst().orElseThrow(() -> new NotFoundResponse("Lobby not found"));
+                if(lobby.getPhase() != GamePhase.LOBBY) {
+                    throw new ConflictResponse("Game already started");
+                }
+                if(lobby.getPlayerList().size() >= lobby.getMaxPlayers()) {
+                    throw new ConflictResponse("Lobby is already full");
+                }
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                joinLobby(player, lobby, characterInstance);
+            }
+            ctx.status(204);
+        });
+    }
+
+
+    private static Lobby createLobby(boolean isPrivate) {
+        Lobby lobby = new Lobby(String.valueOf(UUID.randomUUID()), START_LOBBY_AFTER_MILLIS, isPrivate);
         lobbies.add(lobby);
         return lobby;
+    }
+
+    private static void joinLobby(Player player, Lobby lobby, CharacterInstance characterInstance) {
+        player.setCharacterInstance(characterInstance);
+        lobby.addPlayer(player);
+        player.setLobby(lobby);
+        lobby.incrementStateVersion();
     }
 
     private static void startGameLoop(){
@@ -337,7 +437,7 @@ public class Server {
                     }
                 }
                 catch (Exception e){
-                    e.printStackTrace();
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR, "Failed to process lobby " + lobby.getLobbyID(), e);
                     removeLobby(lobby);
                 }
             }
@@ -412,7 +512,7 @@ public class Server {
         if(lobby.getTournament() == null){
             return Optional.empty();
         }
-        return lobby.getTournament().getBracket().stream()
+        return lobby.getTournament().getCurrentBracket().stream()
             .filter(m -> Objects.equals(m.getParticipantA().getPlayer().getAccountId(), accountId)
                 || Objects.equals(m.getParticipantB().getPlayer().getAccountId(), accountId))
             .findFirst();

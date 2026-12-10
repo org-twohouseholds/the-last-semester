@@ -31,12 +31,15 @@ public final class GameContent {
     static final String EFFECT_ENERGY_REGEN = "Energy Regeneration";
     private static final String EFFECT_ENERGY_REGEN_DESCRIPTION =
         "Regain energy at the end of every turn";
+
     static final String EFFECT_SHORTCUTS = "Shortcuts";
     private static final String EFFECT_SHORTCUTS_DESCRIPTION =
         "The Hacker finds shortcuts: extra energy at the end of every turn";
+
     static final String EFFECT_CYNICISM = "Cynicism";
     private static final String EFFECT_CYNICISM_DESCRIPTION =
         "The Bitter One lives on spite: regain HP at the end of every turn";
+
     static final String EFFECT_MENSA_HEAL = "Mensa Special Heal";
     private static final String EFFECT_MENSA_HEAL_DESCRIPTION =
         "Regain HP once after using the perk";
