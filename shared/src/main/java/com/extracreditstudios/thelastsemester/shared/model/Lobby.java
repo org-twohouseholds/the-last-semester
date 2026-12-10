@@ -29,16 +29,15 @@ public class Lobby {
 
     private volatile Long deadlineMillis;
 
-    private final EffectSystem effectSystem;
+    public static final EffectSystem effectSystem = GameContent.createEffectSystem();
 
     private boolean finished = false;
 
-    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem) {
+    public Lobby(String lobbyID, long startAfterMilis) {
         this.lobbyID = lobbyID;
         playerList = new ArrayList<>();
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
-        this.effectSystem = effectSystem;
     }
 
     public String getLobbyID() {
@@ -109,23 +108,10 @@ public class Lobby {
         }
         List<TournamentParticipation> participants = this.playerList.stream()
                 .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
-        this.tournament = new Tournament(participants, effectSystem, this);
+        this.tournament = new Tournament(participants, this);
         this.tournament.start();
     }
 
-    /*
-     * Server Team kann dann den Gameloop starten mit:
-     * 
-     * scheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
-     * loop.scheduleAtFixedRate(() -> {
-     * try {
-     * long now = System.currentTimeMillis();
-     * for (Lobby l : lobbies) l.tick(now);
-     * } catch (Exception e) {
-     * e.printStackTrace();
-     * }
-     * }, 0, 100, TimeUnit.MILLISECONDS);
-     */
     /** Only call while the lock on `Server.lobbies` is held. */
     public LobbyDTO toLobbyDto() {
         return new LobbyDTO(lobbyID, stateVersion, phase,
@@ -133,7 +119,9 @@ public class Lobby {
                         .stream()
                         .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(),
                                 p.isBot()))
-                        .toList());
+                        .toList(),
+                tournament == null ? null : tournament.getBracketDTO()
+        );
     }
 
     public synchronized void tick(long now) {
@@ -154,24 +142,22 @@ public class Lobby {
 
             case FIGHT:
                 boolean allDone = true;
-                for (Match m : tournament.getBracket()) {
+                for (Match m : tournament.getCurrentBracket()) {
                     m.tick(now);
                     if (m.getStatus() != MatchStatus.FINISHED) {
                         allDone = false;
                     }
                 }
-                // TODO: Was passiert mit dem letzten Turn in dem der MatchTimer abläuft?
-                // Einfach Turn abbrechen/nicht ausführen?
                 if (now >= deadlineMillis) {
-                    tournament.getBracket().stream().filter((Match) -> Match.getStatus() == MatchStatus.IN_PROGRESS)
+                    tournament.getCurrentBracket().stream().filter((Match) -> Match.getStatus() == MatchStatus.IN_PROGRESS)
                             .toList().forEach(Match::finishByTimeout);
                     allDone = true;
                 }
-                if (allDone && tournament.getBracket().size() == 1) {
+                if (allDone && tournament.getCurrentBracket().size() == 1) {
                     tournament.finishTournament();
                     enterPhase(GamePhase.FINISHED, now + 60000L);
                 }
-                if (allDone && tournament.getBracket().size() > 1) {
+                if (allDone && tournament.getCurrentBracket().size() > 1) {
                     tournament.advanceRound(now);
                     // prepare new offers for next shop phase
                     enterShop(now);
@@ -226,7 +212,7 @@ public class Lobby {
     // start the fight with fresh timers, so shop time doesnt count
     private void enterFight(long now) {
         // Start the turn timers after the shop has ended.
-        for (Match match : tournament.getBracket()) {
+        for (Match match : tournament.getCurrentBracket()) {
             if (match.getStatus() == MatchStatus.IN_PROGRESS) {
                 match.setTurnDeadlineMillis(now + Match.TURN_DURATION_MILLIS);
             }

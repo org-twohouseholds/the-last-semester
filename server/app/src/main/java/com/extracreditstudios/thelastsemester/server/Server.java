@@ -283,7 +283,7 @@ public class Server {
                     throw new ConflictResponse("The requested turn is no longer current");
                 }
 
-                Ability ability = participant.getCharacter().getAbilities().stream()
+                Ability ability = participant.getCharacterInstance().getAbilities().stream()
                     .filter(candidate -> candidate.toDTO().equals(request.ability()))
                     .findFirst()
                     .orElseThrow(() -> new BadRequestResponse("Ability is not available to this player"));
@@ -363,7 +363,7 @@ public class Server {
     }
 
     private static Lobby createLobby() {
-        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS, GameContent.createEffectSystem());
+        Lobby lobby = new Lobby(String.valueOf(nextLobbyId.getAndAdd(1)), START_LOBBY_AFTER_MILLIS);
         lobbies.add(lobby);
         return lobby;
     }
@@ -458,7 +458,7 @@ public class Server {
         if(lobby.getTournament() == null){
             return Optional.empty();
         }
-        return lobby.getTournament().getBracket().stream()
+        return lobby.getTournament().getCurrentBracket().stream()
             .filter(m -> Objects.equals(m.getParticipantA().getPlayer().getAccountId(), accountId)
                 || Objects.equals(m.getParticipantB().getPlayer().getAccountId(), accountId))
             .findFirst();

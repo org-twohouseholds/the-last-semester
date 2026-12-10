@@ -25,16 +25,16 @@ class MatchDtoSerializationTest {
             new CharacterInstance(new Character("A", 100, 50, basic)), new Player(null,"Alice"));
         TournamentParticipation bob = new TournamentParticipation(
             new CharacterInstance(new Character("B", 100, 50, basic)), new Player(null,"Bob"));
-        alice.getCharacter().addPerk(own);
-        bob.getCharacter().addPerk(secret);
+        alice.getCharacterInstance().addPerk(own);
+        bob.getCharacterInstance().addPerk(secret);
 
         List<TournamentParticipation> participations = new ArrayList<>();
         participations.add(alice);
         participations.add(bob);
         EffectSystem effectSystem = new EffectSystem();
-        Lobby lobby = new Lobby("LOBBY_ID", 20000L, effectSystem);
-        Tournament tournament = new Tournament(participations, effectSystem, lobby);
-        Match match = new Match(alice, bob, new EffectSystem(), tournament);
+        Lobby lobby = new Lobby("LOBBY_ID", 20000L);
+        Tournament tournament = new Tournament(participations, lobby);
+        Match match = new Match(alice, bob,  tournament);
 
 
         assertTrue(match.submitAbility(alice, own));

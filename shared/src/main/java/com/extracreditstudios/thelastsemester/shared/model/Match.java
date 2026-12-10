@@ -5,6 +5,7 @@ import com.extracreditstudios.thelastsemester.shared.model.effectsystem.*;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.BracketMatchDTO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -21,17 +22,17 @@ public class Match {
     private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<TournamentParticipation, Ability>();
     private int turnNumber = 1;
     private volatile MatchStatus status = MatchStatus.IN_PROGRESS;
+
+
     private TournamentParticipation winner;
-    private final EffectSystem effectSystem;
     private final Tournament tournament;
     private volatile Long turnDeadlineMillis;
     public static final long TURN_DURATION_MILLIS = 12000L;
 
 
-    public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, EffectSystem effectSystem,  Tournament tournament) {
+    public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, Tournament tournament) {
         this.participantA = combatantA;
         this.participantB = combatantB;
-        this.effectSystem = effectSystem;
         this.tournament = tournament;
         this.turnDeadlineMillis = System.currentTimeMillis() + TURN_DURATION_MILLIS;
     }
@@ -51,7 +52,7 @@ public class Match {
     // On later ticks of the same turn submitAbility() rejects the new choice.
     private void submitBotAction(TournamentParticipation participant) {
         if (participant.getPlayer().isBot()) {
-            submitAbility(participant, getValidRandomAbility(participant.getCharacter()));
+            submitAbility(participant, getValidRandomAbility(participant.getCharacterInstance()));
         }
     }
 
@@ -60,7 +61,7 @@ public class Match {
         boolean allowed = status == MatchStatus.IN_PROGRESS
             && isParticipant(participant)
             && !pendingActions.containsKey(participant)
-            && participant.getCharacter().canUse(ability);
+            && participant.getCharacterInstance().canUse(ability);
         if (allowed) {
             pendingActions.put(participant, ability);
             stateVersion++;
@@ -79,10 +80,10 @@ public class Match {
         }
         if (!bothSubmitted()) {
             if(pendingActions.get(participantA) == null) {
-               pendingActions.put(participantA, getValidRandomAbility(participantA.getCharacter()));
+               pendingActions.put(participantA, getValidRandomAbility(participantA.getCharacterInstance()));
             }
             if(pendingActions.get(participantB) == null) {
-               pendingActions.put(participantB, getValidRandomAbility(participantB.getCharacter()));
+               pendingActions.put(participantB, getValidRandomAbility(participantB.getCharacterInstance()));
             }
         }
 
@@ -90,24 +91,30 @@ public class Match {
         TournamentParticipation second = first == participantA ? participantB : participantA;
 
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
-        effectSystem.applyEffects(first.getCharacter(), second.getCharacter(), EffectTiming.BEFORE_ATTACK);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ATTACK);
         executeAction(first, second);
-        effectSystem.applyEffects(first.getCharacter(), second.getCharacter(), EffectTiming.AFTER_ATTACK);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ATTACK);
 
-        if (!second.getCharacter().isDefeated()) {
-            effectSystem.applyEffects(second.getCharacter(), first.getCharacter(), EffectTiming.BEFORE_ATTACK);
+        if (!second.getCharacterInstance().isDefeated()) {
+            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ATTACK);
             executeAction(second, first);
-            effectSystem.applyEffects(second.getCharacter(), first.getCharacter(), EffectTiming.AFTER_ATTACK);
+            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ATTACK);
         }
         pendingActions.clear();
 
-        effectSystem.applyEffects(first.getCharacter(), second.getCharacter(), EffectTiming.AFTER_TURN);
-        effectSystem.applyEffects(second.getCharacter(), first.getCharacter(), EffectTiming.AFTER_TURN);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_TURN);
+        Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_TURN);
 
         //Es wird nur davon ausgegangen, das man am ende der Runde sterben kann, es wird nicht berücksichtigkt, wer zuerst stirbt
-        if (first.getCharacter().isDefeated() || second.getCharacter().isDefeated()) {
+        if (first.getCharacterInstance().isDefeated() || second.getCharacterInstance().isDefeated()) {
             status = MatchStatus.FINISHED;
-            winner = participantA.getCharacter().isDefeated() ? participantB : participantA;
+            if(participantA.getCharacterInstance().isDefeated()) {
+                winner = participantB;
+                participantA.eliminate();
+            }else{
+                winner = participantA;
+                participantB.eliminate();
+            }
         } else {
             turnNumber++;
             turnDeadlineMillis = currentTime + TURN_DURATION_MILLIS;
@@ -129,8 +136,8 @@ public class Match {
             return winner;
         }
         // Supports the existing setStatus(FINISHED) call for an already defeated fighter.
-        if (participantA.getCharacter().isDefeated() != participantB.getCharacter().isDefeated()) {
-            return participantA.getCharacter().isDefeated() ? participantB : participantA;
+        if (participantA.getCharacterInstance().isDefeated() != participantB.getCharacterInstance().isDefeated()) {
+            return participantA.getCharacterInstance().isDefeated() ? participantB : participantA;
         }
         throw new IllegalStateException("No winner has been determined; use determineAutoWinner for a forfeit");
     }
@@ -147,6 +154,7 @@ public class Match {
         if (status == MatchStatus.FINISHED) {
             return determineWinner();
         }
+        //TODO verlierer muss noch eleminiert werden.
         winner = remainingParticipant;
         pendingActions.clear();
         status = MatchStatus.FINISHED;
@@ -176,12 +184,12 @@ public class Match {
     }
 
     private void executeAction(TournamentParticipation actor, TournamentParticipation target) {
-        if(actor.getCharacter().isDefeated() ||  target.getCharacter().isDefeated()) {
+        if(actor.getCharacterInstance().isDefeated() ||  target.getCharacterInstance().isDefeated()) {
             return;
         }
         Ability ability = pendingActions.get(actor);
-        actor.getCharacter().useAbility(ability, effectSystem.getRegistry());
-        target.getCharacter().takeDamage((int) (ability.baseDamage() * actor.getCharacter().getDmgAmplification() * target.getCharacter().getDmgReduction()));
+        actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
+        target.getCharacterInstance().takeDamage((int) (ability.baseDamage() * actor.getCharacterInstance().getDmgAmplification() * target.getCharacterInstance().getDmgReduction()));
     }
 
 
@@ -203,7 +211,7 @@ public class Match {
         }
         TournamentParticipation opponent = viewer == participantA ? participantB : participantA;
         List<AbilityDTO> myAbilities = new ArrayList<>();
-        for (Ability ability : viewer.getCharacter().getAbilities()) {
+        for (Ability ability : viewer.getCharacterInstance().getAbilities()) {
             myAbilities.add(ability.toDTO());
         }
         Ability mySelection = pendingActions.get(viewer);
@@ -218,11 +226,15 @@ public class Match {
     }
 
     private CombatantDTO toCombatantDTO(TournamentParticipation participant) {
-        CharacterInstance character = participant.getCharacter();
+        CharacterInstance character = participant.getCharacterInstance();
         return new CombatantDTO(participant.getPlayer().getPlayerId().toString(), participant.getPlayer().getUsername(),
             character.getMaxHP(), character.getCurrentHP(), character.getMaxEnergy(), character.getCurrentEnergy());
     }
-
+    public synchronized BracketMatchDTO toBracketMatchDTO() {
+        String winner = this.winner != null ? this.winner.getPlayer().getUsername() : null;
+        return new BracketMatchDTO(participantA.getPlayer().getUsername(),
+            participantB.getPlayer().getUsername(), status, winner);
+    }
     public int getTurnNumber() {
         return turnNumber;
     }
@@ -258,6 +270,10 @@ public class Match {
 
     private boolean isParticipant(TournamentParticipation participant) {
         return participant == participantA || participant == participantB;
+    }
+
+    public TournamentParticipation getWinner() {
+        return winner;
     }
 
     public Long getTurnDeadlineMillis() {
