@@ -225,7 +225,8 @@ public class Match {
             winnerId = determineWinner().getPlayer().getPlayerId().toString();
         }
         return new MatchDTO(matchId, stateVersion, status, turnNumber, System.currentTimeMillis(),
-            turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent), myAbilities,
+            turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent),
+            viewer.getCharacterInstance().getCharacter().name(), opponent.getCharacterInstance().getCharacter().name(), myAbilities,
             mySelection == null ? null : mySelection.toDTO(), pendingActions.containsKey(opponent),
             List.of(), winnerId);
     }
