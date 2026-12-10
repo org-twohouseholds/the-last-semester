@@ -13,6 +13,7 @@ import com.extracreditstudios.thelastsemester.screens.character.CharacterSelecti
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
+
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 
 import java.util.ArrayList;
@@ -61,6 +62,7 @@ public class HomeScreen extends BaseScreen {
 
         root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
                 () -> game.goTo(new JoinLobbyScreen(game))))
+
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
 
         // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter

@@ -22,12 +22,12 @@ public class TournamentIntroScreen extends BaseScreen {
 
     // Platzhalter, bis die echten Spieler aus der Lobby kommen
     // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
-    private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
-    /*
+    //private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
+
     private static final String[] TEST_PLAYERS = {
         "Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"
     };
-    */
+
 
     // Dateinamen: Groß-/Kleinschreibung muss genau zu den Dateien in assets/finaldesign_data passen
     private static final String BACKGROUND_FILE = "finaldesign_data/intro_bg.png";
@@ -68,9 +68,20 @@ public class TournamentIntroScreen extends BaseScreen {
 
     private boolean finished = false;
 
-    public TournamentIntroScreen(TheLastSemesterGame game) {
+    private final String[] players;
+
+    public TournamentIntroScreen(TheLastSemesterGame game, String[] players) {
         super(game);
+        this.players = players;
     }
+
+    public TournamentIntroScreen(TheLastSemesterGame game) {
+        this(game, TEST_PLAYERS);
+    }
+
+   // public TournamentIntroScreen(TheLastSemesterGame game) {
+    // super(game);
+   // }
 
     @Override
     protected void buildUi() {
@@ -113,7 +124,11 @@ public class TournamentIntroScreen extends BaseScreen {
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                    game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                  //  game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                    System.out.println("Spieler im Intro:");
+                    System.out.println(java.util.Arrays.toString(players));
+                   // game.goTo(new TournamentScreen(game, players));
+                    game.goTo(new BattleScreen(game, players));
                 }
             }
         }

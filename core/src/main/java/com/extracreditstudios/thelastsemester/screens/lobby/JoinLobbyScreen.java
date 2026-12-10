@@ -130,8 +130,9 @@ public class JoinLobbyScreen extends BaseScreen {
         hidePopup();
 
        String[] playerNames = players.stream().map(p -> p.name).toArray(String[]::new);
-        //game.goTo(new TournamentScreen(game, playerNames));
-        game.goTo(new TournamentIntroScreen(game));
+       //game.goTo(new TournamentScreen(game, playerNames));
+      //  game.goTo(new TournamentIntroScreen(game));
+        game.goTo(new TournamentIntroScreen(game, playerNames));
     }
 
 
