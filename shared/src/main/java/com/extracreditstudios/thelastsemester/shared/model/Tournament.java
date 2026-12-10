@@ -1,7 +1,6 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
 import com.extracreditstudios.thelastsemester.shared.messages.game.BracketDTO;
-import com.extracreditstudios.thelastsemester.shared.messages.game.BracketMatchDTO;
 
 import java.util.ArrayList;
 import java.util.List;
