@@ -11,6 +11,7 @@ import static com.badlogic.gdx.scenes.scene2d.actions.Actions.moveBy;
 import static com.badlogic.gdx.scenes.scene2d.actions.Actions.moveTo;
 import static com.badlogic.gdx.scenes.scene2d.actions.Actions.parallel;
 import static com.badlogic.gdx.scenes.scene2d.actions.Actions.removeActor;
+import static com.badlogic.gdx.scenes.scene2d.actions.Actions.rotateBy;
 import static com.badlogic.gdx.scenes.scene2d.actions.Actions.sequence;
 
 import com.badlogic.gdx.graphics.Color;
@@ -23,6 +24,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 
 import javax.imageio.metadata.IIOMetadata;
 
@@ -60,6 +62,9 @@ public class PerkAnimation implements Disposable {
                 break;
             case "Group Project":
                 groupProject(attacker, target, damage);
+                break;
+            case "Mensa Special":
+                mensaSpecial(attacker, target, damage, BalanceConfig.MENSA_SPECIAL_HEAL);
                 break;
             // TODO: All-Nighter, Deadline Panic,
             //       Office Hours, Mensa Special, Plagiarism
@@ -155,6 +160,25 @@ public class PerkAnimation implements Disposable {
                 removeActor()
             ));
         }
+    }
+
+    //this is just a vampire animation
+    private void mensaSpecial(Image attacker, Image target, int damage, int damageHealed) {
+        float dir = direction(attacker, target);
+        attacker.addAction(sequence(
+            rotateBy(dir*5,0.15f),
+            delay(0.16f),
+            rotateBy(dir*-5,0.15f)
+        ));
+        Image dot = new Image(dotTexture);
+        dot.setVisible(false);
+        dot.setPosition(attacker.getX()-580, attacker.getY());
+        dot.addAction(sequence(delay(0.4f),removeActor()));
+        healed(attacker,damageHealed,0.46f);
+        for (int i = 0; i < 3; i++) {
+            projectile(target, dot, Color.RED, i * 0.08f, 0.15f);
+        }
+        hit(target, damage, 0f);
     }
 
 

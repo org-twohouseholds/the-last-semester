@@ -14,6 +14,8 @@ public class Battle {
     public int lastDamage;
     public int attackCount = 0;
 
+    public boolean doEndOfRoundEffects = false;
+
     public Battle(Fighter player, Fighter enemy) {
         this.player = player;
         this.enemy = enemy;
@@ -45,6 +47,8 @@ public class Battle {
             lastDamage = Math.round(hpBefore - enemy.hp);
             attackCount++;
         }
+
+        doEndOfRoundEffects = true;
 
         //next round
         playerChoice = -1;
