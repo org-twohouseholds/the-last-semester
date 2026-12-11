@@ -12,7 +12,9 @@ public record LobbyDTO(
     GamePhase phase,
     Long deadlineMillis,
     int maxPlayers,
-    List<LobbyPlayerDTO> players
+    boolean isPrivate,
+    List<LobbyPlayerDTO> players,
+    BracketDTO bracket
 ) {
     public LobbyDTO {
         players = List.copyOf(players);

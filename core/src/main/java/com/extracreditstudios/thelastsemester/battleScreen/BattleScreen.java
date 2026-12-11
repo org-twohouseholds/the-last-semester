@@ -10,8 +10,10 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
-
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
@@ -50,9 +52,15 @@ public class BattleScreen extends ScreenAdapter {
     private StatusBarsView statusBarsView;
     private CountdownView countdownView;
     private AttackButtonsView attackButtonsView;
+
     // TODO: take the character names from the character selection
-    private static final String PLAYER_CHARACTER = "The Bitter One";
-    private static final String ENEMY_CHARACTER = "The Hacker";
+    //private static final String PLAYER_CHARACTER = "The Bitter One";
+    //private static final String ENEMY_CHARACTER = "The Hacker";
+
+    private final String PLAYER_CHARACTER =
+        GameCharacter.ALL.get(Session.getSelectedCharacterId()).displayName;
+    private final String ENEMY_CHARACTER =
+        GameCharacter.ALL.get((Session.getSelectedCharacterId() + 1) % GameCharacter.ALL.size()).displayName;
 
     private PerkAnimation perkAnimation;
     private PassiveAnimation passiveAnimation;
@@ -187,7 +195,7 @@ public class BattleScreen extends ScreenAdapter {
     }
 
     private void finishBattle() {
-      // TournamentScreen zum testen entfernt
+        // TournamentScreen zum testen entfernt
       /*  game.addCP(10);
         if (players.length > 2) {
 
@@ -202,7 +210,7 @@ public class BattleScreen extends ScreenAdapter {
 
         } else {
 */
-            boolean isUserWinner = true;
+           /* boolean isUserWinner = true;
             String winnerName = players[0];
             int earnedPoints = 30;
 
@@ -214,6 +222,19 @@ public class BattleScreen extends ScreenAdapter {
             ));
         }
 
+            */
+
+        boolean userWon = battle.player.hp > battle.enemy.hp;
+        int myHp = Math.round(battle.player.hp);
+        int enemyHp = Math.round(battle.enemy.hp);
+
+        game.goTo(new ResultScreen(game,
+            userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+            GameCharacter.ALL.get(Session.getSelectedCharacterId()),
+            new int[]{myHp},
+            userWon ? -1 : enemyHp,
+            players));
+    }
 
     // updates all UI elements with current battle data
     private void updateUi() {

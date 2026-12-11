@@ -26,8 +26,10 @@ public class LoginScreen extends AuthScreen {
     private static final String FIELD_PASSWORD = "password";
     private static final String FIELD_TOKEN = "session_token";
 
+
     private static final int STATUS_OK = 200;
     private static final int STATUS_WRONG_LOGIN = 401;
+    private static final int STATUS_NOT_FOUND = 404;
 
     private static final int USERNAME_MAX = 20;
     private static final int PASSWORD_MAX = 128;
@@ -68,9 +70,12 @@ public class LoginScreen extends AuthScreen {
 
         float fieldHeight = heightFor(fieldTexture);
 
+
         Table form = newForm();
         form.add(usernameField).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(passwordField).height(fieldHeight).padBottom(SPACE_2).row();
+       // form.add(passwordField).height(fieldHeight).padBottom(SPACE_2).row();
+       // form.add(kit.passwordWithEye(passwordField)).height(fieldHeight).padBottom(SPACE_2).row();
+        form.add(kit.passwordWithEye(passwordField)).height(fieldHeight).padBottom(SPACE_2 * 1.5f).row();
         form.add(loginButton).height(heightFor(loginTexture)).padBottom(SPACE_1).row();
 
 
@@ -82,7 +87,9 @@ public class LoginScreen extends AuthScreen {
 
     @Override
     protected Table createOverlay() {
+       /*MVP
         Texture backTexture = kit.texture(DesignKit.BUTTON_PLATE);
+
         float backWidth = 180f;
 
         Table backButton = kit.imageButton("home (test)", backTexture, Color.BLACK, 1.0f, this::onBack);
@@ -94,7 +101,9 @@ public class LoginScreen extends AuthScreen {
             .height(backWidth * DesignKit.aspect(backTexture))
             .padBottom(24);
 
-        return overlay;
+
+        */
+        return newOverlay();
     }
 
     @Override
@@ -119,6 +128,7 @@ public class LoginScreen extends AuthScreen {
             showMessage("Bitte Name und Passwort eingeben", ERROR_COLOR);
             return;
         }
+        Session.setUsername(username); // MVP: Name für die Lobby merken
 
         showMessage("Bitte warten...", INFO_COLOR);
         setBusy(true);
@@ -188,7 +198,8 @@ public class LoginScreen extends AuthScreen {
                             );
                         }
 
-                    } else if (code == STATUS_WRONG_LOGIN) {
+                    } else if (code == STATUS_WRONG_LOGIN
+                        || code == STATUS_NOT_FOUND) {
 
                         onLoginFailed(
                             "Name oder Passwort falsch"
@@ -197,12 +208,6 @@ public class LoginScreen extends AuthScreen {
                     } else if (code == 400) {
 
                         onLoginFailed("Ungültige Eingabe");
-
-                    } else if (code == 404) {
-
-                        onLoginFailed(
-                            "Login-Adresse nicht gefunden (URL prüfen)"
-                        );
 
                     } else if (code == 426) {
 
@@ -283,6 +288,7 @@ public class LoginScreen extends AuthScreen {
 
     @Override
     protected void onBack() {
-        game.goTo(new HomeScreen(game));
+        // MVP
+        // game.goTo(new HomeScreen(game));
     }
 }

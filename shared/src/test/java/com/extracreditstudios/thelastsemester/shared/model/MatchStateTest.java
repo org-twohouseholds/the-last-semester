@@ -21,9 +21,9 @@ class MatchStateTest {
     private final TournamentParticipation bob = fighter("Bob");
     private final List<TournamentParticipation> participations = setUpLobby();
     private final EffectSystem effectSystem = new EffectSystem();
-    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, effectSystem);
-    private final Tournament tournament = new Tournament(participations, effectSystem, lobby);
-    private final Match match = new Match(alice, bob, new EffectSystem(), tournament);
+    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, false);
+    private final Tournament tournament = new Tournament(participations, lobby);
+    private final Match match = new Match(alice, bob, tournament);
     private long currentTime = System.currentTimeMillis();
 
     private List<TournamentParticipation> setUpLobby(){
@@ -40,8 +40,8 @@ class MatchStateTest {
 
     @Test
     void eachParticipantSeesOnlyTheirOwnAbilitiesAndSelection() {
-        alice.getCharacter().addPerk(perk);
-        List<Ability> abilitiesBefore = alice.getCharacter().getAbilities();
+        alice.getCharacterInstance().addPerk(perk);
+        List<Ability> abilitiesBefore = alice.getCharacterInstance().getAbilities();
         assertEquals(List.of(basic, perk), abilitiesBefore);
         assertThrows(UnsupportedOperationException.class, () -> abilitiesBefore.clear());
         assertTrue(match.submitAbility(alice, perk));
@@ -60,9 +60,7 @@ class MatchStateTest {
         assertEquals(50, forAlice.self().currentEnergy());
         assertEquals(List.of(basic.toDTO(), perk.toDTO()), forAlice.myAbilities());
         assertEquals(perk.description(), forAlice.myAbilities().get(1).description());
-        assertEquals(perk.cpCost(), forAlice.myAbilities().get(1).cpCost());
         assertEquals(perk.description(), forAlice.mySubmittedAbility().description());
-        assertEquals(perk.cpCost(), forAlice.mySubmittedAbility().cpCost());
         assertEquals(List.of(basic.toDTO()), forBob.myAbilities());
         assertEquals(perk.toDTO(), forAlice.mySubmittedAbility());
         assertNull(forBob.mySubmittedAbility());
@@ -75,7 +73,7 @@ class MatchStateTest {
         assertTrue(forAlice.lastTurnEvents().isEmpty());
         assertThrows(UnsupportedOperationException.class, () -> forAlice.myAbilities().clear());
 
-        alice.getCharacter().addPerk(new Ability("Later", 1, 0, 1, List.of(), "description", 2 ));
+        alice.getCharacterInstance().addPerk(new Ability("Later", 1, 0, 1, List.of(), "description", 2 ));
         assertEquals(2, abilitiesBefore.size());
         assertEquals(2, forAlice.myAbilities().size());
         assertTrue(match.submitAbility(bob, basic));
@@ -117,7 +115,7 @@ class MatchStateTest {
         assertEquals(0, match.getStateVersion());
 
         Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "description", 2 );
-        bob.getCharacter().addPerk(finisher);
+        bob.getCharacterInstance().addPerk(finisher);
         assertTrue(match.submitAbility(alice, basic));
         assertFalse(match.submitAbility(alice, basic));
         assertEquals(1, match.getStateVersion());
@@ -138,7 +136,7 @@ class MatchStateTest {
         match.setStatus(MatchStatus.FINISHED);
         assertEquals(3, match.getStateVersion());
 
-        Match other = new Match(alice, bob, new EffectSystem(), tournament);
+        Match other = new Match(alice, bob, tournament);
         other.setStatus(MatchStatus.FINISHED);
         assertEquals(1, other.getStateVersion());
         other.setStatus(MatchStatus.FINISHED);

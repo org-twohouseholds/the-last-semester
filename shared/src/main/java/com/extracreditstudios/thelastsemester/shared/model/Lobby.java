@@ -4,8 +4,12 @@ import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
 
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
+import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
@@ -25,17 +29,26 @@ public class Lobby {
 
     private volatile Long deadlineMillis;
 
-    private final EffectSystem effectSystem;
+    public static final EffectSystem effectSystem = GameContent.createEffectSystem();
 
     private boolean finished = false;
 
+    private final boolean isPrivate;
 
-    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem) {
+    public Lobby(String lobbyID, long startAfterMilis,boolean isPrivate) {
         this.lobbyID = lobbyID;
         playerList = new ArrayList<>();
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
-        this.effectSystem = effectSystem;
+        this.isPrivate = isPrivate;
+    }
+
+    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem){
+        this(lobbyID, startAfterMilis, false);
+    }
+
+    public boolean isPrivate(){
+        return isPrivate;
     }
 
     public String getLobbyID() {
@@ -86,105 +99,139 @@ public class Lobby {
         playerList.remove(player);
     }
 
-    public synchronized void addPlayer(Player player){
-        if(maxPlayers > playerList.size()){
+    public synchronized void addPlayer(Player player) {
+        if (maxPlayers > playerList.size()) {
             playerList.add(player);
-        }else{
+        } else {
             throw new IllegalArgumentException("The Lobby is already full.");
         }
     }
 
-    public void startTournament(){
+    public void startTournament() {
         int botNumber = 1;
         while (playerList.size() < maxPlayers) {
             Player bot = Player.bot(botNumber++, this);
-            //TODO: how to set a real Character to bot. Random???
-            bot.setCharacterInstance(GameContent.newCharacterInstance(0));
+            // Bots get a random character.
+            List<Integer> characters = GameContent.IMPLEMENTED_CHARACTERS;
+            int characterId = characters.get((int) (Math.random() * characters.size()));
+            bot.setCharacterInstance(GameContent.newCharacterInstance(characterId));
             playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
-            .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
-        this.tournament = new Tournament(participants, effectSystem, this);
+                .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
+        this.tournament = new Tournament(participants, this);
         this.tournament.start();
     }
 
-
-    /*
-    Server Team kann dann den Gameloop starten mit:
-
-    scheduledExecutorService loop = Executors.newSingleThreadScheduledExecutor();
-    loop.scheduleAtFixedRate(() -> {
-       try {
-          long now = System.currentTimeMillis();
-            for (Lobby l : lobbies) l.tick(now);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }, 0, 100, TimeUnit.MILLISECONDS);
-    */
     /** Only call while the lock on `Server.lobbies` is held. */
-    public LobbyDTO toLobbyDto(){
+    public LobbyDTO toLobbyDto() {
         return new LobbyDTO(lobbyID, stateVersion, phase,
-            deadlineMillis, maxPlayers, playerList
-            .stream()
-            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(), p.isBot()))
-            .toList());
+                deadlineMillis, maxPlayers, isPrivate, playerList
+                        .stream()
+                        .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(),
+                                p.isBot()))
+                        .toList(),
+                tournament == null ? null : tournament.getBracketDTO()
+        );
     }
 
     public synchronized void tick(long now) {
         switch (phase) {
 
-            case LOBBY :
+            case LOBBY:
                 boolean isFull = playerList.size() >= maxPlayers;
                 if (isFull || now >= deadlineMillis) {
-                    if(playerList.size() == 0){
-                    finished = true;
-                    break;
-                }
+                    if (playerList.size() == 0) {
+                        finished = true;
+                        break;
+                    }
                     startTournament();
-                    enterPhase(GamePhase.FIGHT, now + 150000L); //TODO: Timer dauer aus config laden
-                }//else wird vom Server Player hinzugefügt oder entfernt
+                    // lets players choose a perk before the first fight
+                    enterShop(now);
+                } // else wird vom Server Player hinzugefügt oder entfernt
                 break;
 
-            case FIGHT :
+            case FIGHT:
                 boolean allDone = true;
-                for (Match m : tournament.getBracket()) {
+                for (Match m : tournament.getCurrentBracket()) {
                     m.tick(now);
                     if (m.getStatus() != MatchStatus.FINISHED) {
                         allDone = false;
                     }
                 }
-                //TODO: Was passiert mit dem letzten Turn in dem der MatchTimer abläuft? Einfach Turn abbrechen/nicht ausführen?
+                // TODO: Was passiert mit dem letzten Turn in dem der MatchTimer abläuft?
+                // Einfach Turn abbrechen/nicht ausführen?
                 if (now >= deadlineMillis) {
-                    tournament.getBracket().stream().filter((Match) ->
-                        Match.getStatus() == MatchStatus.IN_PROGRESS)
-                        .toList().forEach(Match::finishByTimeout);
+                    tournament.getCurrentBracket().stream().filter((Match) -> Match.getStatus() == MatchStatus.IN_PROGRESS)
+                            .toList().forEach(Match::finishByTimeout);
                     allDone = true;
                 }
-                if (allDone && tournament.getBracket().size() == 1) {
+                if (allDone && tournament.getCurrentBracket().size() == 1) {
                     tournament.finishTournament();
-                    enterPhase(GamePhase.FINISHED, now + 60000L); //TODO: Timer dauer aus config laden
+                    enterPhase(GamePhase.FINISHED, now + 60000L);
                 }
-                if (allDone && tournament.getBracket().size() > 1) {
+                if (allDone && tournament.getCurrentBracket().size() > 1) {
                     tournament.advanceRound(now);
-                    enterPhase(GamePhase.SHOP, now + 20000L); //TODO: Timer dauer aus config laden
-                }
-               break;
-
-            case SHOP :
-                if (now >= deadlineMillis) {
-                    enterPhase(GamePhase.FIGHT, now + 150000L); //TODO: Timer dauer aus config laden
-                }else{
-                    //TODO: Shop implementieren
+                    // prepare new offers for next shop phase
+                    enterShop(now);
                 }
                 break;
 
-            case FINISHED :
-                //TODO: Hier kann noch was für den Gewinner des Tunieres passieren
-                if(now >= deadlineMillis){
-                   finished = true;
+            case SHOP:
+                // Skip the remaining wait once every active participant is ready.
+                boolean allSelected = tournament.getParticipants().stream()
+                        .filter(participant -> !participant.isEliminated())
+                        .allMatch(participant -> participant.getSelectedOfferIndex() != null
+                                || participant.getShopOffers().isEmpty());
+                if (allSelected || now >= deadlineMillis) {
+                    // Randomly assign an offer if the player has not selected one.
+                    tournament.getParticipants().forEach(this::selectRandomOffer);
+
+                    enterFight(now);
+                }
+                break;
+            case FINISHED:
+                // TODO: Hier kann noch was für den Gewinner des Tunieres passieren
+                if (now >= deadlineMillis) {
+                    finished = true;
                 }
         }
+    }
+
+    // creates each participants offers once when entering the shop
+    private void enterShop(long now) {
+        // Generate offers once for this shop phase.
+        for (TournamentParticipation participant : tournament.getParticipants()) {
+            participant.generateShopOffers(GameContent.perkPool());
+            // A bot chooses right away, so the player does not have to wait for the shop timer.
+            if (participant.getPlayer().isBot()) {
+                selectRandomOffer(participant);
+            }
+        }
+
+        enterPhase(GamePhase.SHOP, now + BalanceConfig.SHOP_MILLIS);
+    }
+
+    // Used for bots and for players who did not choose in time.
+    // selectShopAbility() rejects participants who already chose.
+    private void selectRandomOffer(TournamentParticipation participant) {
+        List<Ability> offers = participant.getShopOffers();
+        if (!offers.isEmpty()) {
+            participant.selectShopAbility(participant.getShopStateVersion(),
+                    ThreadLocalRandom.current().nextInt(offers.size()));
+        }
+    }
+
+    // start the fight with fresh timers, so shop time doesnt count
+    private void enterFight(long now) {
+        // Start the turn timers after the shop has ended.
+        for (Match match : tournament.getCurrentBracket()) {
+            if (match.getStatus() == MatchStatus.IN_PROGRESS) {
+                match.setTurnDeadlineMillis(now + Match.TURN_DURATION_MILLIS);
+            }
+        }
+
+        enterPhase(GamePhase.FIGHT, now + BalanceConfig.FIGHT_MILLIS);
     }
 
     private void enterPhase(GamePhase next, long deadline) {
@@ -192,4 +239,50 @@ public class Lobby {
         deadlineMillis = deadline;
         stateVersion++;
     }
+
+    // finds the tournament participant from a player in this lobby
+    private TournamentParticipation findShopParticipant(Player player) {
+        if (player == null || !playerList.contains(player)) {
+            throw new IllegalArgumentException("Player is not in this lobby");
+        }
+
+        return tournament.getParticipants().stream()
+                .filter(participant -> participant.getPlayer() == player)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Player is not in this tournament"));
+    }
+
+    // Returns this player's stored shop offers.
+    public synchronized ShopDTO getShopState(Player player) {
+        if (phase != GamePhase.SHOP) {
+            throw new IllegalStateException("Shop is not active");
+        }
+
+        return findShopParticipant(player)
+                .getShopState(lobbyID, deadlineMillis);
+    }
+
+    // Accepts a selection only while the shop is open.
+    public synchronized boolean selectShopAbility(
+            Player player,
+            long expectedVersion,
+            int offerIndex,
+            long now) {
+
+        if (phase != GamePhase.SHOP
+                || deadlineMillis == null
+                || now >= deadlineMillis) {
+            return false;
+        }
+
+        boolean accepted = findShopParticipant(player)
+                .selectShopAbility(expectedVersion, offerIndex);
+
+        if (accepted) {
+            stateVersion++;
+        }
+
+        return accepted;
+    }
+
 }

@@ -24,6 +24,10 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,6 +57,9 @@ public class DesignKit implements Disposable {
     public static final String ARROW = FOLDER + "Polygon 2.png";
     public static final String BACK_ARROW = FOLDER + "arrow.png";
 
+    public static final String EYE_OPEN = FOLDER + "eye_open.png";
+    public static final String EYE_CLOSED = FOLDER + "eye_closed.png";
+
     public static final String BUTTON_GREEN = FOLDER + "button_green2.png";
     public static final String BUTTON_YELLOW = FOLDER + "button_new_yellow.png";
     public static final String BUTTON_RED = FOLDER + "button_red.png";
@@ -61,11 +68,20 @@ public class DesignKit implements Disposable {
     public static final String TEXT_FIELD = FOLDER + "Rectangle 259.png";
     public static final String POPUP_NOTE = FOLDER + "zettel_big.png";
 
-    public static final String[] CHAMPION_IMAGES = {
+ /*   public static final String[] CHAMPION_IMAGES = {
         FOLDER + "the_esoteric.png",
         FOLDER + "the_bitter_one.png",
         FOLDER + "the_alcoholic.png",
         FOLDER + "the_hacker.png"
+    };
+
+  */
+
+    public static final String[] CHAMPION_IMAGES = {
+        FOLDER + "the_bitter_one.png",
+        FOLDER + "the_esoteric.png",
+        FOLDER + "the_hacker.png",
+        FOLDER + "the_alcoholic.png"
     };
 
     public static final String[] PROFILE_PICS = {
@@ -116,7 +132,7 @@ public class DesignKit implements Disposable {
         return font;
     }
 
-    // Bild laden: der AssetManager lädt jede Datei nur einmal, auch wenn mehrere Screens sie brauchen
+    // claude :Bild laden: der AssetManager lädt jede Datei nur einmal, auch wenn mehrere Screens sie brauchen
     public Texture texture(String path) {
         if (usedPaths.add(path)) { // pro Screen nur einmal anmelden, damit der Zähler stimmt
             assets.load(path, Texture.class, TEXTURE_PARAMS);
@@ -340,9 +356,24 @@ public class DesignKit implements Disposable {
         style.fontColor = TEXT_DARK;
         style.messageFontColor = HINT_COLOR;
 
+        Texture cursorTexture = solidTexture(TEXT_DARK);
+        BaseDrawable cursor = new BaseDrawable() {
+            @Override
+            public void draw(Batch batch, float x, float y, float width, float height) {
+                // Strich etwas kürzer: unten 25 % weglassen, damit er die Meldung nicht berührt
+                batch.draw(cursorTexture, x, y + height * 0.25f, width, height * 0.75f);
+            }
+        };
+        cursor.setMinWidth(2);
+        style.cursor = cursor;
+        style.selection = new TextureRegionDrawable(
+            new TextureRegion(solidTexture(new Color(0.65f, 0.80f, 1f, 0.7f))));
+
         TextField field = new TextField("", style);
         field.setMessageText(hint);
         field.setMaxLength(maxLength);
+
+        field.setBlinkTime(0.5f);
 
         if (password) {
             field.setPasswordMode(true);
@@ -380,6 +411,69 @@ public class DesignKit implements Disposable {
         style.selection = new TextureRegionDrawable(new TextureRegion(solidTexture(new Color(0.65f, 0.80f, 1f, 0.7f))));
 
         return style;
+    }
+    public Stack passwordWithEye(TextField field) {
+        return passwordWithEye(field, 0);
+    }
+
+    // minLength > 0: rote Meldung unter dem Feld, solange das Passwort zu kurz ist
+    public Stack passwordWithEye(TextField field, int minLength) {
+        Color gray = new Color(0.45f, 0.45f, 0.45f, 1f);
+
+        Label toggle = label("Show", gray, 0.8f);
+
+        Image line = new Image(solidTexture(Color.WHITE));
+        line.setColor(gray);
+
+        Table toggleLink = new Table();
+        toggleLink.pad(8);
+        toggleLink.add(toggle).row();
+        toggleLink.add(line).height(2).fillX();
+
+        onClick(toggleLink, () -> {
+            boolean reveal = field.isPasswordMode();
+            field.setPasswordMode(!reveal);
+            field.setUserObject(reveal);
+            toggle.setText(reveal ? "Hide" : "Show");
+        });
+
+        toggleLink.setVisible(false);
+
+       //
+        // Label hint = label("", new Color(0.78f, 0.12f, 0.12f, 1f), 0.7f);
+        Label hint = whiteLabel("", new Color(0.85f, 0.1f, 0.1f, 1f), 0.7f);
+        hint.setVisible(false);
+
+        field.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                int len = field.getText().length();
+                boolean hasText = len > 0;
+
+                toggleLink.setVisible(hasText);
+                field.getStyle().background.setRightWidth(hasText ? 100 : 12);
+
+                hint.setVisible(minLength > 0 && hasText && len < minLength);
+                hint.setText("Min. " + minLength + " characters (" + len + "/" + minLength + ")");
+            }
+        });
+
+        field.getStyle().background.setRightWidth(12);
+
+        Table toggleLayer = new Table();
+        toggleLayer.setTouchable(Touchable.childrenOnly);
+        toggleLayer.add(toggleLink).expandX().right().padRight(12);
+
+        Table hintLayer = new Table();
+        hintLayer.setTouchable(Touchable.disabled);
+        hintLayer.bottom().left();
+        hintLayer.add(hint).padLeft(24).padBottom(4);
+
+        Stack stack = new Stack();
+        stack.add(field);
+        stack.add(toggleLayer);
+        stack.add(hintLayer);
+        return stack;
     }
 
     public static void onClick(Actor actor, Runnable action) {

@@ -2,7 +2,8 @@ package com.extracreditstudios.thelastsemester.screens.settings;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
-import com.badlogic.gdx.graphics.Color;
+//import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -37,11 +38,11 @@ public class ChangePasswordScreen extends AuthScreen {
     @Override
     protected Table createForm() {
         Texture buttonTexture = kit.texture(DesignKit.BUTTON_YELLOW);
-        TextField.TextFieldStyle fieldStyle = kit.passwordFieldStyle();
+        //TextField.TextFieldStyle fieldStyle = kit.passwordFieldStyle();
 
-        oldPass = createPasswordField("Old password", fieldStyle);
-        newPass = createPasswordField("New password", fieldStyle);
-        confirmPass = createPasswordField("Repeat new password", fieldStyle);
+        oldPass = createPasswordField("Old password");
+        newPass = createPasswordField("New password");
+        confirmPass = createPasswordField("Repeat new password");
 
         submitBtn = kit.imageButton(
             "Submit", buttonTexture, DesignKit.TEXT_DARK, 1.3f, this::submitPasswordChange
@@ -50,9 +51,9 @@ public class ChangePasswordScreen extends AuthScreen {
         float fieldHeight = FORM_WIDTH * 0.18f;
 
         Table form = newForm();
-        form.add(oldPass).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(newPass).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(confirmPass).height(fieldHeight).padBottom(SPACE_2).row();
+        form.add(kit.passwordWithEye(oldPass)).height(fieldHeight).padBottom(SPACE_1).row();
+        form.add(kit.passwordWithEye(newPass, 15)).height(fieldHeight).padBottom(SPACE_1).row();
+        form.add(kit.passwordWithEye(confirmPass)).height(fieldHeight).padBottom(SPACE_2).row();
         form.add(submitBtn).height(heightFor(buttonTexture)).padBottom(SPACE_2).row();
         addStatusRow(form);
 
@@ -60,39 +61,40 @@ public class ChangePasswordScreen extends AuthScreen {
     }
 
     /** Sterne gibt es nur, solange das Feld Fokus hat oder Text enthält. */
-    private TextField createPasswordField(String placeholder, TextField.TextFieldStyle style) {
-        TextField field = new TextField("", style);
+    private TextField createPasswordField(String placeholder) {
+        TextField field = new TextField("", kit.passwordFieldStyle());
         field.setMessageText(placeholder);
         field.setPasswordCharacter('*');
 
         field.addListener(new FocusListener() {
             @Override
             public void keyboardFocusChanged(FocusEvent event, Actor actor, boolean focused) {
+                // Wurde das Passwort mit "Show" sichtbar gemacht, bleibt es sichtbar
+                if (Boolean.TRUE.equals(field.getUserObject())) {
+                    return;
+                }
                 field.setPasswordMode(focused || !field.getText().isEmpty());
             }
         });
 
         return field;
     }
-
     @Override
     protected Table createOverlay() {
-        Texture backTexture = kit.texture(DesignKit.BUTTON_PLATE);
-        float backWidth = 168f;
-
-        Table backButton = kit.imageButton("Back", backTexture, Color.BLACK, 1.2f, this::onBack);
+        Texture arrowTexture = kit.texture(DesignKit.BACK_ARROW);
+        Image backButton = kit.imageOnly(arrowTexture, this::onBack);
 
         Table overlay = newOverlay();
-        overlay.bottom();
+        overlay.top().left();
         overlay.add(backButton)
-            .width(backWidth)
-            .height(backWidth * DesignKit.aspect(backTexture))
-            .padBottom(80);
-
+            .width(68)
+            .height(68 * DesignKit.aspect(arrowTexture))
+            .padLeft(26)
+            .padTop(108);
         return overlay;
     }
 
-    /** Hier nicht aktiv: Dieser Screen sperrt sich selbst über "submitting" (API-Teil). */
+
     @Override
     protected TextField[] inputFields() {
         return new TextField[]{oldPass, newPass, confirmPass};
@@ -103,9 +105,7 @@ public class ChangePasswordScreen extends AuthScreen {
         return submitBtn;
     }
 
-    // ===============================================================
-    // API (unverändert aus der alten Version)
-    // ===============================================================
+
 
     private void submitPasswordChange() {
         if (submitting) {
