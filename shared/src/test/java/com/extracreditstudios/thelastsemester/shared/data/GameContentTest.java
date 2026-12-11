@@ -123,14 +123,14 @@ class GameContentTest {
             GameContent.newCharacterInstance(GameContent.HACKER), new Player(null, "Hacker"));
         TournamentParticipation bitter = new TournamentParticipation(
             GameContent.newCharacterInstance(GameContent.BITTER_ONE), new Player(null, "Bitter"));
-        Match match = new Match(hacker, bitter, effectSystem, null);
+        Match match = new Match(hacker, bitter, null);
 
         playTurn(match, hacker, GameContent.basicAttack(), bitter, GameContent.basicAttack());
 
         int afterHit = BalanceConfig.MAX_HP - BalanceConfig.BASIC_ATTACK_DAMAGE;
-        assertEquals(afterHit, hacker.getCharacter().getCurrentHP());
+        assertEquals(afterHit, hacker.getCharacterInstance().getCurrentHP());
         assertEquals(afterHit + BalanceConfig.BITTER_ONE_PASSIVE_HEAL,
-            bitter.getCharacter().getCurrentHP());
+            bitter.getCharacterInstance().getCurrentHP());
     }
 
     // Both pay the energy of Deadline Panic. At the end of the turn both regain the regeneration,
@@ -146,7 +146,7 @@ class GameContentTest {
             new TournamentParticipation(hackerInstance, new Player(null, "Hacker"));
         TournamentParticipation bitter =
             new TournamentParticipation(bitterInstance, new Player(null, "Bitter"));
-        Match match = new Match(hacker, bitter, effectSystem, null);
+        Match match = new Match(hacker, bitter, null);
 
         playTurn(match, hacker, deadlinePanic, bitter, deadlinePanic);
 
@@ -172,7 +172,7 @@ class GameContentTest {
             new TournamentParticipation(hackerInstance, new Player(null, "Hacker"));
         TournamentParticipation bitter =
             new TournamentParticipation(bitterInstance, new Player(null, "Bitter"));
-        Match match = new Match(hacker, bitter, effectSystem, null);
+        Match match = new Match(hacker, bitter, null);
         int passiveHeal = BalanceConfig.BITTER_ONE_PASSIVE_HEAL;
 
         // Turn 1: Deadline Panic is faster than the basic attack and hits first.

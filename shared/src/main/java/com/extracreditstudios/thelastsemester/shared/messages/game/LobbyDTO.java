@@ -13,7 +13,8 @@ public record LobbyDTO(
     Long deadlineMillis,
     int maxPlayers,
     boolean isPrivate,
-    List<LobbyPlayerDTO> players
+    List<LobbyPlayerDTO> players,
+    BracketDTO bracket
 ) {
     public LobbyDTO {
         players = List.copyOf(players);

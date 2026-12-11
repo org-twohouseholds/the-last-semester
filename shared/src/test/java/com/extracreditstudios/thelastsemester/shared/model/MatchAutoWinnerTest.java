@@ -20,9 +20,9 @@ class MatchAutoWinnerTest {
     private final TournamentParticipation bob = fighter("Bob");
     private final List<TournamentParticipation> participations = setUpLobby();
     private final EffectSystem effectSystem = new EffectSystem();
-    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, effectSystem);
-    private final Tournament tournament = new Tournament(participations, effectSystem, lobby);
-    private final Match match = new Match(alice, bob, new EffectSystem(), tournament);
+    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, false);
+    private final Tournament tournament = new Tournament(participations, lobby);
+    private final Match match = new Match(alice, bob, tournament);
     private long currentTime = System.currentTimeMillis();
 
     private List<TournamentParticipation> setUpLobby(){
@@ -40,7 +40,7 @@ class MatchAutoWinnerTest {
     @Test
     void eitherRemainingParticipantCanWinWithoutChangingHpOrEnergy() {
         for (TournamentParticipation remaining : List.of(alice, bob)) {
-            Match game = new Match(alice, bob, new EffectSystem(), tournament);
+            Match game = new Match(alice, bob, tournament);
             assertTrue(game.submitAbility(alice, attack));
             assertTrue(game.submitAbility(bob, attack));
             MatchDTO before = game.getState(remaining);
@@ -87,9 +87,9 @@ class MatchAutoWinnerTest {
         assertThrows(IllegalArgumentException.class, () -> match.setStatus(null));
         assertSame(bob, match.determineWinner());
 
-        Match knockout = new Match(alice, bob, new EffectSystem(), tournament);
+        Match knockout = new Match(alice, bob, tournament);
         Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "Wins by knockout", 0);
-        alice.getCharacter().addPerk(finisher);
+        alice.getCharacterInstance().addPerk(finisher);
         knockout.submitAbility(alice, finisher);
         knockout.submitAbility(bob, attack);
         knockout.resolveTurn(currentTime);

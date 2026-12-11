@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
@@ -218,6 +219,7 @@ public class BattleScreen extends ScreenAdapter {
         snapshot = m;
         clockOffset = m.serverTimeMillis() - System.currentTimeMillis();
 
+
         // the buttons need the abilities, so they are created with the first snapshot
         if (attackButtonsView == null) {
             attackButtonsView = new AttackButtonsView(
@@ -230,6 +232,7 @@ public class BattleScreen extends ScreenAdapter {
         }
     }
 
+
     // Rechnet aus, wie viele Sekunden noch bis zu einem Zeitpunkt vom Server übrig sind
     private float secondsUntil(Long deadline) {
         if (deadline == null) {
@@ -241,8 +244,14 @@ public class BattleScreen extends ScreenAdapter {
 
     // TODO: Wechselt nach dem Kampf zum Ergebnis-Screen?
     private void finishBattle(boolean userWon) {
+        int myHp = snapshot.self().currentHP();
+        int enemyHp = snapshot.opponent().currentHP();
+
         game.goTo(new ResultScreen(game,
             userWon ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
+            GameCharacter.ALL.get(Session.getSelectedCharacterId()),
+            new int[]{myHp},
+            userWon ? -1 : enemyHp,
             players));
     }
 

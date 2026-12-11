@@ -14,7 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LobbyShopTest {
-    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L, GameContent.createEffectSystem());
+    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L, false);
     private final Player alice = player("Alice");
     private final Player bob = player("Bob");
 
@@ -92,7 +92,7 @@ class LobbyShopTest {
         assertNotNull(bobParticipant.getSelectedOfferIndex());
         assertEquals(bobShop.offers().get(bobParticipant.getSelectedOfferIndex()),
             bob.getCharacterInstance().getAbilities().get(1).toDTO());
-        Match match = lobby.getTournament().getBracket().get(0);
+        Match match = lobby.getTournament().getCurrentBracket().get(0);
         assertEquals(deadline + Match.TURN_DURATION_MILLIS, match.getTurnDeadlineMillis().longValue());
         assertEquals(1, match.getTurnNumber());
 
@@ -123,7 +123,7 @@ class LobbyShopTest {
 
         assertEquals(GamePhase.FIGHT, lobby.getPhase());
         assertEquals(fightStart + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
-        Match match = lobby.getTournament().getBracket().get(0);
+        Match match = lobby.getTournament().getCurrentBracket().get(0);
         assertEquals(fightStart + Match.TURN_DURATION_MILLIS, match.getTurnDeadlineMillis().longValue());
         assertEquals(2, alice.getCharacterInstance().getAbilities().size());
         assertEquals(2, bob.getCharacterInstance().getAbilities().size());

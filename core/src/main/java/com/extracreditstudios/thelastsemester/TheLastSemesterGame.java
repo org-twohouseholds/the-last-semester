@@ -9,6 +9,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import java.util.ArrayList;
 import java.util.List;
 import com.extracreditstudios.thelastsemester.battleScreen.Attack;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.uicore.UiAssets;
 import com.extracreditstudios.thelastsemester.screens.settings.LoginScreen;
 
@@ -40,7 +41,8 @@ public class TheLastSemesterGame extends Game {
         ui = new UiAssets();
 
         //setScreen(new HomeScreen(this));
-        setScreen(new LoginScreen(this));
+        Session.restore();
+        setScreen(Session.isLoggedIn() ? new HomeScreen(this) : new LoginScreen(this));
 
         // feste attacken zum testen ohne shop
         unlockedAttacks.add(new Attack("Basic Attack", 20, 0));

@@ -67,14 +67,16 @@ public abstract class AuthScreen extends BaseScreen {
             .padTop(Value.percentHeight(TITLE_BOTTOM_FRAC, root));
 
         stage.addActor(createOverlay());
+        stage.addActor(createFooter());
 
         onUiBuilt();
     }
 
     // Links direkt unter dem Formular, vor der Statuszeile (siehe addStatusRow)
-    private Table createLegalLinks() {
+   /* private Table createLegalLinks() {
         Table links = new Table();
-        links.add(kit.underlinedLink("Datenschutz", INFO_COLOR, 0.9f,
+        //links.add(kit.underlinedLink("Datenschutz", INFO_COLOR, 0.9f,
+        links.add(kit.underlinedLink("Privacy Policy", INFO_COLOR, 0.9f,
                 () -> Gdx.net.openURI(PRIVACY_POLICY_URL)))
             .padRight(SPACE_2);
         links.add(kit.underlinedLink("Impressum", INFO_COLOR, 0.9f,
@@ -82,6 +84,24 @@ public abstract class AuthScreen extends BaseScreen {
         return links;
     }
 
+    */
+
+    // Privacy Policy und Impressum, auch von SettingsScreen genutzt
+    static Table createLegalLinks(DesignKit kit) {
+        Table links = new Table();
+        links.add(kit.underlinedLink("Privacy Policy", INFO_COLOR, 0.9f,
+                () -> Gdx.net.openURI(PRIVACY_POLICY_URL)))
+            .padRight(SPACE_2);
+        links.add(kit.underlinedLink("Impressum", INFO_COLOR, 0.9f,
+            () -> Gdx.net.openURI(IMPRINT_URL)));
+        return links;
+    }
+    private Table createFooter() {
+        Table footer = newOverlay();
+        footer.bottom();
+        footer.add(createLegalLinks(kit)).width(FORM_WIDTH).left().padBottom(24);
+        return footer;
+    }
 
     protected final Table newForm() {
         Table form = new Table();
@@ -90,12 +110,16 @@ public abstract class AuthScreen extends BaseScreen {
     }
 
 
-    protected final void addStatusRow(Table form) {
-        // linksbündig: rechts unten liegen im Hintergrundbild Bücher
-        form.add(createLegalLinks()).fill(false, false).left().padBottom(SPACE_1).row();
+    /*protected final void addStatusRow(Table form) {
+        form.add(createLegalLinks()).fill(false, false).center().padBottom(SPACE_1).row();
         form.add(statusLabel).minHeight(60).top();
     }
 
+     */
+
+    protected final void addStatusRow(Table form) {
+        form.add(statusLabel).minHeight(60).top();
+    }
 
     protected final Table newOverlay() {
         Table overlay = new Table();
