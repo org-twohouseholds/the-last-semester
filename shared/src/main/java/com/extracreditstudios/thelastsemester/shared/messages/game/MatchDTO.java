@@ -12,7 +12,7 @@ import java.util.List;
  */
 public record MatchDTO(String matchId, long stateVersion, MatchStatus status, int turnNumber,
                        long serverTimeMillis, Long turnDeadlineMillis, Long matchDeadlineMillis,
-                       CombatantDTO self, CombatantDTO opponent, String characterNameSelf, String characterNameOpponent, List<AbilityDTO> myAbilities,
+                       CombatantDTO self, CombatantDTO opponent, List<AbilityDTO> myAbilities,
                        AbilityDTO mySubmittedAbility, boolean opponentHasSubmitted,
                        List<TurnEventDTO> lastTurnEvents, String winnerId) {
     public MatchDTO {

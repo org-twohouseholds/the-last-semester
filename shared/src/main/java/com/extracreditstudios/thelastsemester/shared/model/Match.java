@@ -225,15 +225,15 @@ public class Match {
             winnerId = determineWinner().getPlayer().getPlayerId().toString();
         }
         return new MatchDTO(matchId, stateVersion, status, turnNumber, System.currentTimeMillis(),
-            turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent),
-            viewer.getCharacterInstance().getCharacter().name(), opponent.getCharacterInstance().getCharacter().name(), myAbilities,
+            turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent), myAbilities,
             mySelection == null ? null : mySelection.toDTO(), pendingActions.containsKey(opponent),
             List.of(), winnerId);
     }
 
     private CombatantDTO toCombatantDTO(TournamentParticipation participant) {
         CharacterInstance character = participant.getCharacterInstance();
-        return new CombatantDTO(participant.getPlayer().getPlayerId().toString(), participant.getPlayer().getUsername(),
+        return new CombatantDTO(participant.getPlayer().getPlayerId().toString(), participant.getCharacterInstance().getCharacter().name(),
+            participant.getPlayer().getUsername(),
             character.getMaxHP(), character.getCurrentHP(), character.getMaxEnergy(), character.getCurrentEnergy());
     }
     public synchronized BracketMatchDTO toBracketMatchDTO() {
