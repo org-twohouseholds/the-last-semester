@@ -19,7 +19,7 @@ public class Match {
     private long stateVersion;
     private final TournamentParticipation participantA;
     private final TournamentParticipation participantB;
-    private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<TournamentParticipation, Ability>();
+    private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<>();
     private int turnNumber = 1;
     private volatile MatchStatus status = MatchStatus.IN_PROGRESS;
 
@@ -232,7 +232,8 @@ public class Match {
 
     private CombatantDTO toCombatantDTO(TournamentParticipation participant) {
         CharacterInstance character = participant.getCharacterInstance();
-        return new CombatantDTO(participant.getPlayer().getPlayerId().toString(), participant.getPlayer().getUsername(),
+        return new CombatantDTO(participant.getPlayer().getPlayerId().toString(), participant.getCharacterInstance().getCharacter().name(),
+            participant.getPlayer().getUsername(),
             character.getMaxHP(), character.getCurrentHP(), character.getMaxEnergy(), character.getCurrentEnergy());
     }
     public synchronized BracketMatchDTO toBracketMatchDTO() {
