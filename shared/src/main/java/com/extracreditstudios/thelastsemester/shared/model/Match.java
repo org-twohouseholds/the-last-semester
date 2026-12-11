@@ -19,7 +19,7 @@ public class Match {
     private long stateVersion;
     private final TournamentParticipation participantA;
     private final TournamentParticipation participantB;
-    private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<TournamentParticipation, Ability>();
+    private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<>();
     private int turnNumber = 1;
     private volatile MatchStatus status = MatchStatus.IN_PROGRESS;
 
