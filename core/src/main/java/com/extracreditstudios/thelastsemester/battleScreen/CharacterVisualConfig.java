@@ -38,10 +38,10 @@ public final class CharacterVisualConfig {
 
     public static String imagePathFor(GameCharacter character) {
         return switch (character.index) {
-            case 0 -> "champions_resized/esoteric_girl.png";
-            case 1 -> "champions_resized/bitter_one.png";
-            case 2 -> "champions_resized/alcoholic.png";
-            case 3 -> "champions_resized/hacker.png";
+            case 0 -> "champions_resized/bitter_one.png";
+            case 1 -> "champions_resized/esoteric_girl.png";
+            case 2 -> "champions_resized/hacker.png";
+            case 3 -> "champions_resized/alcoholic.png";
             case 4 -> "champions_resized/forever_student.png";
             case 5 -> "champions_resized/ghost.png";
             case 6 -> "champions_resized/sleeping_pill.png";

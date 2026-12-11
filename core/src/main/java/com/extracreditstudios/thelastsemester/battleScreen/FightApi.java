@@ -195,6 +195,7 @@ public final class FightApi {
     private static CombatantDTO parseCombatant(JsonValue c) {
         return new CombatantDTO(
             c.getString("combatantId", null),
+            c.getString("characterName", ""),
             c.getString("name", ""),
             c.getInt("maxHP", 0),
             c.getInt("currentHP", 0),

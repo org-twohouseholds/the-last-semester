@@ -42,7 +42,6 @@ public class BattleScreen extends ScreenAdapter {
 
     private static final float POLL_INTERVAL = 0.5f;
     private static final boolean USE_FAKE = false;   // false = echter Server
-    private static final int EARNED_POINTS = 30;    // TODO: klaeren
     private final GameCharacter playerCharacter;
     private final GameCharacter enemyCharacter;
     private final TheLastSemesterGame game;
@@ -219,16 +218,29 @@ public class BattleScreen extends ScreenAdapter {
         snapshot = m;
         clockOffset = m.serverTimeMillis() - System.currentTimeMillis();
 
-
         // the buttons need the abilities, so they are created with the first snapshot
         if (attackButtonsView == null) {
             attackButtonsView = new AttackButtonsView(
                 stage, attackButtonTexture, attackFont,
                 m.myAbilities(), this::onAttackClicked
             );
+
+            if (!USE_FAKE
+                && !m.self().characterName().isEmpty()
+                    && !m.opponent().characterName().isEmpty()) {
+                sceneView.setCharacters(
+                    GameCharacter.byName(m.self().characterName()),
+                    GameCharacter.byName(m.opponent().characterName()));
+                sceneView.layout(viewport.getWorldWidth(), viewport.getWorldHeight());
+            }
             //TODo: kommt wahrscheinlich an eine andere Stelle
-            passiveAnimation.play(sceneView.getPlayer(), playerCharacter.displayName);
-            passiveAnimation.play(sceneView.getEnemy(), enemyCharacter.displayName);
+            String playerName = m.self().characterName().isEmpty()
+                ? playerCharacter.displayName : m.self().characterName();
+            String enemyName = m.opponent().characterName().isEmpty()
+                ? enemyCharacter.displayName : m.opponent().characterName();
+
+            passiveAnimation.play(sceneView.getPlayer(), playerName);
+            passiveAnimation.play(sceneView.getEnemy(), enemyName);
         }
     }
 
@@ -342,9 +354,6 @@ public class BattleScreen extends ScreenAdapter {
         boolean won = m.winnerId() != null && m.winnerId().equals(m.self().combatantId());
         GameCharacter winner = won ? playerCharacter : enemyCharacter;
 
-        if (won) {
-            game.addCP(EARNED_POINTS);
-        }
         game.goTo(new FinalWinner(game, winner));
     }
 
@@ -353,9 +362,9 @@ public class BattleScreen extends ScreenAdapter {
         long now = System.currentTimeMillis();
         return new MatchDTO("m1", 1, MatchStatus.IN_PROGRESS, 1, now,
             now + BalanceConfig.TURN_MILLIS, now + BalanceConfig.FIGHT_MILLIS,
-            new CombatantDTO("p1", "Du", BalanceConfig.MAX_HP, 80,
+            new CombatantDTO("p1", "The Bitter One", "Du", BalanceConfig.MAX_HP, 80,
                 BalanceConfig.MAX_ENERGY, 6),
-            new CombatantDTO("p2", "Gegner", BalanceConfig.MAX_HP, 50,
+            new CombatantDTO("p2","The Hacker", "Gegner", BalanceConfig.MAX_HP, 50,
                 BalanceConfig.MAX_ENERGY, BalanceConfig.MAX_ENERGY),
             List.of(
                 new AbilityDTO("Basic Attack", 15, 0, 5, ""),

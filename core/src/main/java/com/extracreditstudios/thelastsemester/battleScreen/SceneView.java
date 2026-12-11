@@ -36,7 +36,6 @@ public class SceneView {
     }
 
     //Legt die Figuren an, die im Kampf zu sehen sind
-    //TODO: Wenn Server den Charakter im Kampf-Snapshot mitschickt (CombatantDTO), hier die Charaktere setzen
     public void setCharacters(
         GameCharacter newPlayer,
         GameCharacter newEnemy
