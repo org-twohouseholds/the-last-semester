@@ -11,14 +11,16 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.model.MatchStatus;
+
 import java.util.ArrayList;
 import java.util.List;
+
 import com.badlogic.gdx.utils.JsonWriter;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-// Handles communication between the client and the server during a fight.
-// Retrieves match data and sends the player's selected abilities.
+// Handles communication between the client and the server during a fight
+// Retrieves match data and sends the player's selected abilities
 public final class FightApi {
 
     // Base URL of the game server API.
@@ -29,21 +31,30 @@ public final class FightApi {
 
     public interface PollListener {
         void onSnapshot(MatchDTO match);
+
         void onNoMatch();
+
         void onError(String message);
     }
 
     public interface SelectListener {
         void onSuccess();
+
         void onError(int statusCode);
+
         void onFailure(String message);
     }
 
-    private FightApi() {}
+    private FightApi() {
+    }
 
+    // Asks the server for the current match state. Only one request runs at a time
     public static void poll(PollListener listener) {
         String token = Session.getToken();
-        if (token == null) { listener.onError("Bitte neu einloggen"); return; }
+        if (token == null) {
+            listener.onError("Bitte neu einloggen");
+            return;
+        }
         if (!inFlight.compareAndSet(false, true)) return;
 
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
@@ -53,14 +64,10 @@ public final class FightApi {
             .timeout(5000).build();
 
         Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
-            @Override public void handleHttpResponse(Net.HttpResponse r) {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse r) {
                 int code = r.getStatus().getStatusCode();
-
                 String body = r.getResultAsString();
-
-                Gdx.app.log("FightApi", "HTTP-Status: " + code);
-                Gdx.app.log("FightApi", "Serverantwort: " + body);
-
 
                 inFlight.set(false);
                 if (code == 200) {
@@ -76,14 +83,21 @@ public final class FightApi {
                     Gdx.app.postRunnable(() -> listener.onError("Serverfehler (" + code + ")"));
                 }
             }
-            @Override public void failed(Throwable t) {
+
+            @Override
+            public void failed(Throwable t) {
                 inFlight.set(false);
                 Gdx.app.postRunnable(() -> listener.onError("Keine Verbindung"));
             }
-            @Override public void cancelled() { inFlight.set(false); }
+
+            @Override
+            public void cancelled() {
+                inFlight.set(false);
+            }
         });
     }
 
+    // Sends the chosen ability for the current turn to the server
     public static void selectAction(
         String lobbyId,
         String matchId,
@@ -159,10 +173,11 @@ public final class FightApi {
                 Gdx.app.postRunnable(() ->
                     listener.onFailure("Anfrage abgebrochen"));
             }
-    });
+        });
 
     }
 
+    // Builds a MatchDTO from the servers JSON answer
     private static MatchDTO parseMatch(JsonValue j) {
         List<AbilityDTO> abilities = new ArrayList<>();
         JsonValue abilityArray = j.get("myAbilities");
@@ -192,6 +207,7 @@ public final class FightApi {
         );
     }
 
+    // Reads fighter (self or opponent) from the JSON.
     private static CombatantDTO parseCombatant(JsonValue c) {
         return new CombatantDTO(
             c.getString("combatantId", null),
@@ -203,6 +219,7 @@ public final class FightApi {
             c.getInt("currentEnergy", 0));
     }
 
+    // Reads one ability from the JSON.
     private static AbilityDTO parseAbility(JsonValue a) {
         return new AbilityDTO(
             a.getString("name", ""),
@@ -213,7 +230,7 @@ public final class FightApi {
 
     }
 
-    // nullable Long: fehlt oder ist null -> null
+    // Reads a number that may be missing or null. Returns null in that case.
     private static Long optLong(JsonValue j, String name) {
         JsonValue v = j.get(name);
         return (v == null || v.isNull()) ? null : v.asLong();

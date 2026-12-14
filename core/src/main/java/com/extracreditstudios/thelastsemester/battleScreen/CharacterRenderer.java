@@ -12,7 +12,7 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import java.util.HashMap;
 import java.util.Map;
 
-//Lädt die Bilder der Figuren und liefert sie dem Kampfbildschirm als Image zum Anzeigen
+// Loads the character images and provides them to the battle screen as Image objects.
 public final class CharacterRenderer implements Disposable {
 
     private final Map<Integer, Texture> textures = new HashMap<>();
@@ -38,13 +38,13 @@ public final class CharacterRenderer implements Disposable {
         return image;
     }
 
-    // Gibt das Verhältnis Breite zu Höhe des Figurenbildes zurück
+    // Returns the width-to-height ratio of a character image
     public float getAspectRatio(GameCharacter character) {
         Texture texture = getTexture(character);
         return (float) texture.getWidth() / texture.getHeight();
     }
 
-    // Gibt zurück, wie groß eine Figur im Vergleich zur größten Figur ist (höchste = 1.0)
+    // Returns how tall a character is compared to the tallest one (tallest = 1.0)
     public float getRelativeHeight(GameCharacter character) {
         float max = 0f;
         for (GameCharacter c : GameCharacter.ALL) {
@@ -53,7 +53,7 @@ public final class CharacterRenderer implements Disposable {
         return getTexture(character).getHeight() / max;
     }
 
-    // Lädt das Bild einer Figur einmal und verwendet es danach wieder
+    // Loads a character image once and reuses it afterwards
     private Texture getTexture(GameCharacter character) {
         Texture texture = textures.get(character.index);
 

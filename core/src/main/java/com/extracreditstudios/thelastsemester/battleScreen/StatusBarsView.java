@@ -124,7 +124,7 @@ public class StatusBarsView {
         return bar;
     }
 
-    // Setzt die Balken auf eine gemeinsame Höhe knapp über dem Kopf der größeren Figur
+    // Puts the bars at a common height, just above the head of the taller character
     public void layout(float worldHeight, float figuresTop) {
         float gap = worldHeight * 0.06f;
         table.pack();
@@ -142,7 +142,7 @@ public class StatusBarsView {
         playerHpBar.setValue(percent(self.currentHP(), self.maxHP()));
         playerEnergyBar.setValue(percent(self.currentEnergy(), self.maxEnergy()));
 
-        // Gegner-Balken füllen von rechts, daher invertiert (wie bisher)
+        // The enemy bars fill from the right, so the value is inverted
         enemyHpBar.setValue(BAR_MAX - percent(opp.currentHP(), opp.maxHP()));
         enemyEnergyBar.setValue(BAR_MAX - percent(opp.currentEnergy(), opp.maxEnergy()));
 

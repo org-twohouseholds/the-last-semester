@@ -21,14 +21,6 @@ public class TheLastSemesterGame extends Game {
     private int cp = 0;
     private final List<Attack> unlockedAttacks = new ArrayList<>();
 
-    public int getCP() {
-        return cp;
-    }
-
-    public void addCP(int amount) {
-        cp += amount;
-    }
-
     /** Skin, Schrift und AssetManager, einmal für die ganze App (siehe DesignKit). */
     private UiAssets ui;
 

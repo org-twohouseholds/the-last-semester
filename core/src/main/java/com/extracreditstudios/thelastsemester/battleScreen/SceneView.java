@@ -25,17 +25,17 @@ public class SceneView {
         GameCharacter enemyCharacter
     ) {
         this.stage = stage;
-        // Hintergrundbild laden und als unterste Ebene in die Stage legen
+        // load the background image and put it on the lowest layer of the stage
         backgroundTexture = new Texture(Gdx.files.internal(BACKGROUND_PATH));
         background = new Image(backgroundTexture);
         stage.addActor(background);
 
         characterRenderer = new CharacterRenderer();
-        // Spieler (links) und Gegner (rechts) anlegen
+        // create the player (left) and the enemy (right)
         setCharacters(playerCharacter, enemyCharacter);
     }
 
-    //Legt die Figuren an, die im Kampf zu sehen sind
+    // Creates the characters that are shown in the battle
     public void setCharacters(
         GameCharacter newPlayer,
         GameCharacter newEnemy
@@ -61,16 +61,16 @@ public class SceneView {
 
     }
 
-    // Positioniert Hintergrund und Figuren passend zur Displaygröße
+    // Positions the background and the characters to fit the screen size
     public void layout(float worldWidth, float worldHeight) {
         background.setBounds(0, 0, worldWidth, worldHeight);
 
-        float baseHeight    = worldHeight * 0.38f;
+        float baseHeight = worldHeight * 0.38f;
         float playerGroundY = worldHeight * 0.26f;
-        float enemyGroundY  = worldHeight * 0.26f;
-        float margin        = worldWidth * 0.08f;
+        float enemyGroundY = worldHeight * 0.26f;
+        float margin = worldWidth * 0.08f;
 
-        // Spieler: links. Höhe = Basishöhe * relative Größe der Figur * Korrekturwert.
+        // Player: left. Height = base height * relative size of the character * correction value.
         CharacterVisualConfig playerConfig =
             CharacterVisualConfig.forCharacter(playerCharacter);
 
@@ -86,7 +86,7 @@ public class SceneView {
             playerHeight
         );
 
-        // Gegner: rechts, am rechten Rand ausgerichtet (gleiche Rechnung wie beim Spieler)
+        // Enemy: right, aligned to the right edge (same calculation as for the player)
         CharacterVisualConfig enemyConfig =
             CharacterVisualConfig.forCharacter(enemyCharacter);
 

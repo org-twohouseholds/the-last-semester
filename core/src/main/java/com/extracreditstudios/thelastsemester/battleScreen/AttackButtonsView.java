@@ -33,10 +33,9 @@ public class AttackButtonsView {
     private static final Color COLOR_SELECTED = new Color(0.75f, 0.75f, 0.75f, 1f);
     private static final Color COLOR_DISABLED = new Color(0.5f, 0.5f, 0.5f, 1f);
 
-    // initializes attack buttons using the provided textures, font and attack data
+    // Creates the attack buttons using the available abilities.
+    // The callback informs the BattleScreen when an attack is selected.
     public AttackButtonsView(
-        // Creates the attack buttons using the available abilities.
-        // The callback informs the BattleScreen when an attack is selected.
         Stage stage,
         Texture buttonTexture,
         BitmapFont font,
