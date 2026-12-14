@@ -55,7 +55,7 @@ public final class CharacterApi {
                 int code = response.getStatus().getStatusCode();
                 if (code == STATUS_OK) {
                     Gdx.app.log("CharacterApi",
-                        "Selected character " + character.index + " on server (204)");
+                        "Selected " + character.displayName + " (server id " + serverId + ") on server (204)");
                 } else {
                     Gdx.app.error("CharacterApi",
                         "Select character " + character.index + " failed with status: " + code);
