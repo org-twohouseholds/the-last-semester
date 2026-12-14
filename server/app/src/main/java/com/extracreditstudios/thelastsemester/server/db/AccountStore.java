@@ -1,6 +1,6 @@
 package com.extracreditstudios.thelastsemester.server.db;
 
-import com.extracreditstudios.thelastsemester.server.db.Account;
+// import com.extracreditstudios.thelastsemester.server.db.Account;
 import com.extracreditstudios.thelastsemester.server.security.Passwords;
 
 import io.javalin.http.ConflictResponse;
