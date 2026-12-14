@@ -77,6 +77,7 @@ public class Server {
         setupLogin(server, ds);
         setupLogout(server, ds);
         setupChangePassword(server, ds);
+        setupTrophyCountEndpoint(server, ds);
         setupJoinLobby(server, ds);
         setupJoinLobbyViaId(server, ds);
         setupCreatePrivateLobby(server, ds);
@@ -355,6 +356,18 @@ public class Server {
                 snapshot = lobby.getShopState(player);
             }
             ctx.json(snapshot);
+            ctx.status(200);
+        });
+    }
+
+    private static void setupTrophyCountEndpoint(Javalin server, DataSource ds) {
+        server.get("/api/account/trophies", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+
+            int trophyCount = AccountStore.getTrophyCount(ds, account.id());
+            ctx.json(Map.of("trophyCount", trophyCount));
             ctx.status(200);
         });
     }

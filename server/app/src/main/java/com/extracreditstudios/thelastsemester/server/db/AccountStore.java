@@ -1,5 +1,6 @@
 package com.extracreditstudios.thelastsemester.server.db;
 
+import com.extracreditstudios.thelastsemester.server.db.Account;
 import com.extracreditstudios.thelastsemester.server.security.Passwords;
 
 import io.javalin.http.ConflictResponse;
@@ -149,6 +150,20 @@ public class AccountStore {
             }
         }
         throw new UnauthorizedResponse("Invalid session");
+    }
+
+    public static int getTrophyCount(DataSource ds, long accountId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                 "SELECT trophy_count FROM account WHERE id = ?")) {
+            ps.setLong(1, accountId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new NotFoundResponse("Account not found");
+                }
+                return rs.getInt("trophy_count");
+            }
+        }
     }
 
     public static void updateSessionToken(DataSource ds, String username,
