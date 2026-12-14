@@ -194,7 +194,10 @@ public class Match {
         }
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
-        target.getCharacterInstance().takeDamage((int) (ability.baseDamage() * actor.getCharacterInstance().getDmgAmplification() * target.getCharacterInstance().getDmgReduction()));
+        if(ability.baseDamage() != 0) {
+            target.getCharacterInstance().takeDamage((int) (ability.baseDamage() * actor.getCharacterInstance().getDmgAmplification() * target.getCharacterInstance().getDmgReduction()));
+            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_DMG_TAKEN);
+        }
     }
 
 

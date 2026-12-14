@@ -38,6 +38,16 @@ public final class BalanceConfig {
     /** Perk Mensa Special: HP regained once when the perk is used. */
     public static final int MENSA_SPECIAL_HEAL = 22;
 
+    public static final double LIGHT_HEAL = 10;
+
+    public static final double LIGHT_DMG_AMP = 1.2;
+
+    public static final double LIGHT_DMG_REDUCTION = 0.85;
+
+    public static final double SINGULAR_ENERGY_GAIN = 5;
+
+    public static final double HEAL_ON_DMG_HEAL= 5;
+
     /** Length of the shop phase in milliseconds. */
     public static final long SHOP_MILLIS = 15000L;
 
