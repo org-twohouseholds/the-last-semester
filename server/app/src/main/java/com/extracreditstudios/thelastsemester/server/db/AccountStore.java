@@ -158,11 +158,20 @@ public class AccountStore {
                  "SELECT trophy_count FROM account WHERE id = ?")) {
             ps.setLong(1, accountId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    throw new NotFoundResponse("Account not found");
+                if (rs.next()) {
+                    return rs.getInt("trophy_count");
                 }
-                return rs.getInt("trophy_count");
             }
+        }
+        throw new NotFoundResponse("Account not found");
+    }
+
+    public static boolean incrementTrophies(DataSource ds, long accountId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                 "UPDATE account SET trophy_count = trophy_count + 1 WHERE id = ?")) {
+            ps.setLong(1, accountId);
+            return ps.executeUpdate() == 1;
         }
     }
 
