@@ -17,6 +17,7 @@ import com.badlogic.gdx.utils.Timer;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.battleScreen.Attack;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
@@ -373,8 +374,12 @@ public class ShopScreen extends BaseScreen {
                     selectedPerk.name(), selectedPerk.baseDamage(), selectedPerk.energyCost()));
             }
 
+            // own character and a placeholder enemy; the battle screen replaces them with the server's characters
+            GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+            GameCharacter enemy = GameCharacter.ALL.get(
+                (own.index + 1) % GameCharacter.ALL.size());
             game.goTo(
-                new BattleScreen(game, players));
+                new BattleScreen(game, players, own, enemy));
         }
 
         if (timerLabel != null) {
