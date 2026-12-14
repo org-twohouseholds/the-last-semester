@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
@@ -137,7 +138,7 @@ public class BattleScreen extends ScreenAdapter {
         attackButtonTexture = new Texture(Gdx.files.internal(BUTTON_PATH));
     }
 
-    // updates battle state and UI, then renders the screen
+    // Polls the server and draws the screen. Nothing is drawn until the first snapshot has arrived
     @Override
     public void render(float delta) {
 
@@ -145,6 +146,12 @@ public class BattleScreen extends ScreenAdapter {
         delta = Math.min(delta, 0.05f);
 
         pollServer(delta);
+
+        // draw nothing but black until the first snapshot has arrived
+        if (snapshot == null) {
+            return;
+        }
+
         updateUi();
         checkBattleEnd(delta);
         stage.act(delta);
@@ -317,12 +324,19 @@ public class BattleScreen extends ScreenAdapter {
         MatchDTO m = snapshot;
         boolean won = m.winnerId() != null && m.winnerId().equals(m.self().combatantId());
 
-        String winnerName = won ? m.self().characterName() : m.opponent().characterName();
-        GameCharacter winner = winnerName.isEmpty()
-            ? (won ? playerCharacter : enemyCharacter)
-            : GameCharacter.byName(winnerName);
+        String ownName = m.self().characterName();
+        GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
 
-        game.goTo(new FinalWinner(game, winner));
+        if (won) {
+            // the winner sees the winner screen
+            game.goTo(new FinalWinner(game, own));
+        } else {
+            // the loser sees the "eliminated" result screen
+            int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+            int enemyHp = m.opponent().currentHP() * 100 / Math.max(1, m.opponent().maxHP());
+            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ELIMINATED,
+                own, new int[]{myHp}, enemyHp, players));
+        }
     }
 
     // Adjusts viewport, characters and bars when the window size changes
