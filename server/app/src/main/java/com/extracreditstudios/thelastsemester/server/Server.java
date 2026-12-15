@@ -51,7 +51,7 @@ public class Server {
     public static void main(String[] args) throws IOException {
         HikariDataSource ds = setupDB();
         Javalin server = createServer(ds);
-        startGameLoop();
+        startGameLoop(ds);
         server.start(7070);
     }
 
@@ -435,17 +435,24 @@ public class Server {
         lobby.incrementStateVersion();
     }
 
-    private static void startGameLoop(){
-        scheduler.scheduleAtFixedRate(() -> tickLobbies(System.currentTimeMillis()),
+    private static void startGameLoop(DataSource ds){
+        scheduler.scheduleAtFixedRate(() -> tickLobbies(System.currentTimeMillis(), ds),
             0, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
 
-    private static void tickLobbies(long now){
+    private static void tickLobbies(long now, DataSource ds){
+        List<Long> trophyWinnerAccountIds = new ArrayList<>();
         synchronized (lobbies) {
             for(Lobby lobby : lobbies){
                 try {
                     lobby.tick(now);
                     if (lobby.isFinished()) {
+                        Tournament tournament = lobby.getTournament();
+                        Player tournamentWinner = (tournament == null ? null : tournament.getTournamentWinner());
+                        Long accountId = (tournamentWinner == null ? null : tournamentWinner.getAccountId());
+                        if (accountId != null) {
+                            trophyWinnerAccountIds.add(accountId);
+                        }
                         removeLobby(lobby);
                     }
                 }
@@ -453,6 +460,17 @@ public class Server {
                     System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR, "Failed to process lobby " + lobby.getLobbyID(), e);
                     removeLobby(lobby);
                 }
+            }
+        }
+        for (Long accountId : trophyWinnerAccountIds) {
+            try {
+                if (!AccountStore.incrementTrophies(ds, accountId)) {
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
+                        "Could not award tournament trophy: account " + accountId + " not found");
+                }
+            } catch (SQLException e) {
+                System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
+                    "Could not persist tournament trophy for account " + accountId, e);
             }
         }
     }
