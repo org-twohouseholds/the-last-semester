@@ -438,8 +438,14 @@ public class Server {
     }
 
     private static void startGameLoop(DataSource ds){
-        scheduler.scheduleAtFixedRate(() -> tickLobbies(System.currentTimeMillis(), ds),
-            0, TICK_MILLIS, TimeUnit.MILLISECONDS);
+        scheduler.scheduleAtFixedRate(() -> {
+            try {
+                tickLobbies(System.currentTimeMillis(), ds);
+            } catch (Exception e) {
+                System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
+                    "Failed to tick lobbies", e);
+            }
+        }, 0, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
 
     private static void tickLobbies(long now, DataSource ds){
@@ -449,13 +455,18 @@ public class Server {
                 try {
                     lobby.tick(now);
                     if (lobby.isFinished()) {
-                        Tournament tournament = lobby.getTournament();
-                        Player tournamentWinner = (tournament == null ? null : tournament.getTournamentWinner());
-                        Long accountId = (tournamentWinner == null ? null : tournamentWinner.getAccountId());
-                        if (accountId != null) {
-                            trophyWinnerAccountIds.add(accountId);
-                        }
                         removeLobby(lobby);
+                        if (lobby.getTournament() != null) {
+                            Player tournamentWinner = lobby.getTournamentWinner();
+                            if (!tournamentWinner.isBot()) {
+                                Long accountId = tournamentWinner.getAccountId();
+                                if (accountId == null) {
+                                    throw new IllegalStateException(
+                                        "The tournament winner has no account ID");
+                                }
+                                trophyWinnerAccountIds.add(accountId);
+                            }
+                        }
                     }
                 }
                 catch (Exception e){

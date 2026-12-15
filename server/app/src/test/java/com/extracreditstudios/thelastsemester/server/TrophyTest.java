@@ -60,12 +60,14 @@ class TrophyTest {
              Statement statement = connection.createStatement()) {
             statement.execute("""
                 CREATE TABLE account (
-                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    username VARCHAR(20) UNIQUE,
-                    password_hash VARCHAR(255),
-                    session_token_hash CHAR(64) UNIQUE,
-                    selected_character_id INT DEFAULT 0,
-                    trophy_count INT NOT NULL DEFAULT 0
+                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    username VARCHAR(20) NOT NULL,
+                    password_hash VARCHAR(255) NOT NULL,
+                    session_token_hash CHAR(64),
+                    selected_character_id INT NOT NULL DEFAULT 0,
+                    trophy_count INT UNSIGNED NOT NULL DEFAULT 0,
+                    CONSTRAINT uq_account_username UNIQUE (username),
+                    CONSTRAINT uq_account_session_token_hash UNIQUE (session_token_hash)
                 )
                 """);
         }
@@ -164,6 +166,28 @@ class TrophyTest {
     }
 
     @Test
+    void botTournamentWinnerDoesNotReceiveTrophy() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = finishedLobbyWithBotWinner(account.id());
+        serverLobbies().add(lobby);
+
+        tickLobbies(System.currentTimeMillis(), dataSource);
+
+        assertEquals(0, trophyCount(sessionToken));
+        assertFalse(serverLobbies().contains(lobby));
+    }
+
+    @Test
+    void lobbyRejectsTournamentWinnerLookupBeforeTournamentFinishes() throws Exception {
+        createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = lobbyWithPlayers(account.id());
+
+        assertThrows(IllegalStateException.class, lobby::getTournamentWinner);
+    }
+
+    @Test
     void finishedTournamentAwardsItsHumanWinnerOnce() throws Exception {
         String sessionToken = createAccount("tournament_winner");
         Account account = AccountStore.getAccount(dataSource, "tournament_winner");
@@ -224,6 +248,23 @@ class TrophyTest {
                 .getAccountId().equals(accountId)
             ? finalMatch.getParticipantA() : finalMatch.getParticipantB();
         finalMatch.determineAutoWinner(winnerParticipation);
+        lobby.getTournament().finishTournament();
+        lobby.setPhase(com.extracreditstudios.thelastsemester.shared.model.GamePhase.FINISHED);
+        lobby.setDeadlineMillis(0L);
+        return lobby;
+    }
+
+    private static Lobby finishedLobbyWithBotWinner(long accountId) {
+        Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false);
+        Player human = new Player(accountId, "tournament_winner");
+        human.setCharacterInstance(GameContent.newCharacterInstance(0));
+        lobby.addPlayer(human);
+        lobby.startTournament();
+
+        Match finalMatch = lobby.getTournament().getCurrentBracket().get(0);
+        TournamentParticipation botParticipation = finalMatch.getParticipantA().getPlayer().isBot()
+            ? finalMatch.getParticipantA() : finalMatch.getParticipantB();
+        finalMatch.determineAutoWinner(botParticipation);
         lobby.getTournament().finishTournament();
         lobby.setPhase(com.extracreditstudios.thelastsemester.shared.model.GamePhase.FINISHED);
         lobby.setDeadlineMillis(0L);

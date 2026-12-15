@@ -91,6 +91,17 @@ public class Lobby {
         return tournament;
     }
 
+    public synchronized Player getTournamentWinner() {
+        if (tournament == null || tournament.getStatus() != TournamentStatus.FINISHED) {
+            throw new IllegalStateException("The lobby has no finished tournament");
+        }
+        Player winner = tournament.getTournamentWinner();
+        if (winner == null) {
+            throw new IllegalStateException("The finished tournament has no winner");
+        }
+        return winner;
+    }
+
     public synchronized boolean isFinished() {
         return finished;
     }
