@@ -43,6 +43,8 @@ public class Server {
 
     private static final ScheduledExecutorService scheduler =
         Executors.newSingleThreadScheduledExecutor();
+    private static final ScheduledExecutorService trophyAwardExecutor =
+        Executors.newSingleThreadScheduledExecutor();
     private static final long TICK_MILLIS = 100;
     private static final long START_LOBBY_AFTER_MILLIS = 60_000;
     private static final Set<Lobby> lobbies = ConcurrentHashMap.newKeySet();
@@ -463,15 +465,17 @@ public class Server {
             }
         }
         for (Long accountId : trophyWinnerAccountIds) {
-            try {
-                if (!AccountStore.incrementTrophies(ds, accountId)) {
-                    System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
-                        "Could not award tournament trophy: account " + accountId + " not found");
+            trophyAwardExecutor.execute(() -> {
+                try {
+                    if (!AccountStore.incrementTrophies(ds, accountId)) {
+                        System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
+                            "Could not award tournament trophy: account " + accountId + " not found");
+                    }
+                } catch (SQLException e) {
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
+                        "Could not persist tournament trophy for account " + accountId, e);
                 }
-            } catch (SQLException e) {
-                System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
-                    "Could not persist tournament trophy for account " + accountId, e);
-            }
+            });
         }
     }
 
