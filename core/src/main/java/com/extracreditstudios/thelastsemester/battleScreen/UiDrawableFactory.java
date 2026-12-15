@@ -1,5 +1,5 @@
 package com.extracreditstudios.thelastsemester.battleScreen;
-// creates and manages drawable textures used by the UI (RoundTimer, StatusBars)
+// creates and manages drawable textures used by the UI (MatchTimer, StatusBars)
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;

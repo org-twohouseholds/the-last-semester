@@ -13,13 +13,19 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.extracreditstudios.thelastsemester.shared.model.MatchStatus;
+
+import java.util.List;
 
 public class AttackButtonsView {
 
     private static final float BUTTON_W = 165f;
-    private static final float BUTTON_H = 65f;
+    private static final float BUTTON_H = 85f;
     private static final float BUTTON_PAD = 6f;
     private static final float PAD_BOTTOM = 25f;
+    //stores all attack buttons
     private final TextButton[] buttons;
 
     // shadow for the selected button and for unaffordable attacks
@@ -27,12 +33,13 @@ public class AttackButtonsView {
     private static final Color COLOR_SELECTED = new Color(0.75f, 0.75f, 0.75f, 1f);
     private static final Color COLOR_DISABLED = new Color(0.5f, 0.5f, 0.5f, 1f);
 
-    // initializes attack buttons using the provided textures, font and attack data
+    // Creates the attack buttons using the available abilities.
+    // The callback informs the BattleScreen when an attack is selected.
     public AttackButtonsView(
         Stage stage,
         Texture buttonTexture,
         BitmapFont font,
-        Attack[] attacks,
+        List<AbilityDTO> abilities,
         OnAttackSelected callback
     ) {
 
@@ -52,17 +59,20 @@ public class AttackButtonsView {
         table.setFillParent(true);
         table.bottom().padBottom(PAD_BOTTOM);
 
-        buttons = new TextButton[attacks.length];
+        buttons = new TextButton[abilities.size()];
 
         // creates a button for an attack using its name as label
         for (int i = 0; i < buttons.length; i++) {
             final int attackIndex = i;
-            TextButton button = new TextButton(attacks[i].name, style);
+            TextButton button = new TextButton(abilities.get(i).name(), style);
 
-            // adds click listener that notifies callback when attack is selected
+            // notifies the callback, but ignores clicks on disabled buttons
             button.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
+                    if (buttons[attackIndex].isDisabled()) {
+                        return;
+                    }
                     callback.selected(attackIndex);
                 }
             });
@@ -79,27 +89,31 @@ public class AttackButtonsView {
     }
 
     // updates attack button based on current battle state
-    public void update(Battle battle, boolean roundOver) {
+    public void update(MatchDTO m, boolean turnExpired) {
 
-        for (int i = 0; i < buttons.length; i++) {
+        boolean finished = m.status() == MatchStatus.FINISHED;
 
-            Attack attack = battle.player.attacks[i];
+        for (int i = 0; i < buttons.length && i < m.myAbilities().size(); i++) {
+            AbilityDTO a = m.myAbilities().get(i);
 
-            boolean selected = (i == battle.playerChoice);
-            boolean disabled = !battle.player.canUse(attack) || battle.isOver() || roundOver;
+            boolean selected = a.equals(m.mySubmittedAbility());
+            boolean disabled = finished
+                || turnExpired
+                || m.mySubmittedAbility() != null
+                || m.self().currentEnergy() < a.energyCost();
 
             buttons[i].setText(
-                attack.name +
-                    "\nDamage: " + attack.damage +
-                    " | Energy: " + attack.energyCost
+                a.name() +
+                    "\nDamage: " + a.baseDamage() +
+                    " | Energy: " + a.energyCost() +
+                    "\nSpeed: " + a.speed()
             );
-
             buttons[i].setDisabled(disabled);
 
-            if (disabled) {
-                buttons[i].setColor(COLOR_DISABLED);
-            } else if (selected) {
+            if (selected) {
                 buttons[i].setColor(COLOR_SELECTED);
+            } else if (disabled) {
+                buttons[i].setColor(COLOR_DISABLED);
             } else {
                 buttons[i].setColor(COLOR_NORMAL);
             }

@@ -10,6 +10,8 @@ import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
@@ -124,11 +126,10 @@ public class TournamentIntroScreen extends BaseScreen {
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                  //  game.goTo(new BattleScreen(game, TEST_PLAYERS));
-                    System.out.println("Spieler im Intro:");
-                    System.out.println(java.util.Arrays.toString(players));
-                   // game.goTo(new TournamentScreen(game, players));
-                    game.goTo(new BattleScreen(game, players));
+                    GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+                    GameCharacter enemy = GameCharacter.ALL.get(
+                        (own.index + 1) % GameCharacter.ALL.size());
+                    game.goTo(new BattleScreen(game, TEST_PLAYERS, own, enemy));
                 }
             }
         }
