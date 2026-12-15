@@ -15,16 +15,12 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Timer;
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.battleScreen.Attack;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
-import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
-import com.extracreditstudios.thelastsemester.shared.model.Ability;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class ShopScreen extends BaseScreen {
@@ -33,8 +29,6 @@ public class ShopScreen extends BaseScreen {
     private Texture buttonTexture;
 
     private final String[] players;
-    private AbilityDTO selectedPerk = null;
-    private TextButton selectedButton = null;
     private TextButton.TextButtonStyle buttonStyle;
 
     private Label timerLabel;
@@ -46,18 +40,17 @@ public class ShopScreen extends BaseScreen {
     private boolean picked = false;        // an offer was chosen, buttons are locked
     private boolean disposed = false;
 
-    // server connection (see ShopApi); without server the shop uses local offers
-    private static final int NUMBER_OF_OFFERS = 2;
+    // server connection (see ShopApi)
     private static final int MAX_LOAD_TRIES = 3;
     private static final float AUTO_PICK_SECONDS = 1f; // pick before the server deadline
     private static final float CHECK_INTERVAL_SECONDS = 1f;
-    private boolean online = false;
     private int loadTries = 0;
     private boolean autoPickDone = false;
     private float checkTimer = 0f;
     private boolean checkRunning = false;
     private boolean closedByServer = false; // server ended the shop early (everyone picked)
     private String lobbyId;
+    private Label errorLabel; // shown instead of the offers if the shop could not be loaded
     private long stateVersion;
     private Long deadlineMillis;
 
@@ -72,20 +65,6 @@ public class ShopScreen extends BaseScreen {
     public ShopScreen(TheLastSemesterGame game, String[] players) {
         super(game);
         this.players = players;
-    }
-
-    // offers without server: random perks from the game logic (GameContent), without ones you already have
-    private List<AbilityDTO> localOffers() {
-        List<AbilityDTO> pool = new ArrayList<>();
-        for (Ability perk : GameContent.perkPool()) {
-            boolean owned = game.getUnlockedAttacks().stream()
-                .anyMatch(attack -> attack.name.equals(perk.name()));
-            if (!owned) {
-                pool.add(perk.toDTO());
-            }
-        }
-        Collections.shuffle(pool);
-        return pool.subList(0, Math.min(NUMBER_OF_OFFERS, pool.size()));
     }
 
     @Override
@@ -154,7 +133,7 @@ public class ShopScreen extends BaseScreen {
 
     // ---------- offers ----------
 
-    // asks the server for this player's offers; falls back to local offers if that fails
+    // asks the server for this player's offers; shows an error message if that fails
     private void loadOffers() {
         loadTries++;
         ShopApi.load(new ShopApi.LoadListener() {
@@ -164,11 +143,9 @@ public class ShopScreen extends BaseScreen {
                     return;
                 }
                 if (shop.offers().isEmpty()) {
-                    Gdx.app.log("ShopScreen", "Server sent no offers, using local offers");
-                    showOffers(localOffers());
+                    showError("The server sent no offers.");
                     return;
                 }
-                online = true;
                 lobbyId = shop.lobbyId();
                 stateVersion = shop.stateVersion();
                 deadlineMillis = shop.deadlineMillis();
@@ -177,7 +154,7 @@ public class ShopScreen extends BaseScreen {
                 // already picked earlier in this shop phase (e.g. screen opened again)
                 Integer selected = shop.selectedOfferIndex();
                 if (selected != null && selected >= 0 && selected < buttonTable.getChildren().size) {
-                    markPicked(offers.get(selected), (TextButton) buttonTable.getChildren().get(selected));
+                    markPicked((TextButton) buttonTable.getChildren().get(selected));
                 }
             }
 
@@ -198,8 +175,7 @@ public class ShopScreen extends BaseScreen {
                     }, 1f);
                     return;
                 }
-                Gdx.app.log("ShopScreen", "Shop offline (" + message + "), using local offers");
-                showOffers(localOffers());
+                showError(message);
             }
         });
     }
@@ -241,16 +217,33 @@ public class ShopScreen extends BaseScreen {
         layoutUi();
     }
 
+    // shown on the pinboard instead of the offers when the shop could not be loaded
+    private void showError(String message) {
+        Gdx.app.error("ShopScreen", "Shop could not be loaded: " + message);
+        offers.clear();
+        buttonTable.clearChildren();
+
+        if (errorLabel == null) {
+            Label.LabelStyle errorStyle = new Label.LabelStyle(skin.get(Label.LabelStyle.class));
+            errorStyle.fontColor = Color.BLACK;
+            errorLabel = new Label("", errorStyle);
+            errorLabel.setFontScale(1.3f);
+            errorLabel.setWrap(true);
+            errorLabel.setAlignment(Align.center);
+            errorLabel.setWidth(280);
+            stage.addActor(errorLabel);
+        }
+        errorLabel.setText("Shop could not be loaded.\n" + message);
+        errorLabel.setHeight(errorLabel.getPrefHeight());
+        layoutUi();
+    }
+
     // a tap picks the offer; the server only accepts one pick per shop phase
     private void pick(AbilityDTO perk, TextButton button) {
         if (picked || selectionMade) {
             return;
         }
-        markPicked(perk, button);
-
-        if (!online) {
-            return; // local shop: the pick is used when the timer ends
-        }
+        markPicked(button);
 
         ShopApi.select(lobbyId, stateVersion, offers.indexOf(perk), new ShopApi.SelectListener() {
             @Override
@@ -289,10 +282,8 @@ public class ShopScreen extends BaseScreen {
     }
 
     // greys out the picked button and locks the others
-    private void markPicked(AbilityDTO perk, TextButton button) {
+    private void markPicked(TextButton button) {
         picked = true;
-        selectedPerk = perk;
-        selectedButton = button;
         for (Actor child : buttonTable.getChildren()) {
             if (child == button) {
                 child.setColor(0.55f, 0.55f, 0.55f, 1f); // picked: grey
@@ -304,8 +295,6 @@ public class ShopScreen extends BaseScreen {
 
     private void unmarkPicked() {
         picked = false;
-        selectedPerk = null;
-        selectedButton = null;
         for (Actor child : buttonTable.getChildren()) {
             child.setColor(1f, 1f, 1f, 1f);
         }
@@ -330,6 +319,9 @@ public class ShopScreen extends BaseScreen {
         title.setPosition((w - title.getWidth()) / 2, h * TITLE_Y - title.getHeight() / 2);
         timerLabel.setPosition((w - timerLabel.getWidth()) / 2, h * TIMER_Y - timerLabel.getHeight() / 2);
         buttonTable.setPosition((w - buttonTable.getWidth()) / 2, h * BUTTONS_Y - buttonTable.getHeight() / 2);
+        if (errorLabel != null) {
+            errorLabel.setPosition((w - errorLabel.getWidth()) / 2, h * BUTTONS_Y - errorLabel.getHeight() / 2);
+        }
     }
 
     // countdown and screen transition
@@ -342,8 +334,8 @@ public class ShopScreen extends BaseScreen {
             return;
         }
 
-        // with server: count down to the server's deadline, otherwise 15 local seconds
-        if (online && deadlineMillis != null) {
+        // count down to the server's deadline (15 local seconds until the offers are loaded)
+        if (deadlineMillis != null) {
             timeLeft = Math.max(0f, (deadlineMillis - System.currentTimeMillis()) / 1000f);
         } else {
             timeLeft -= delta;
@@ -356,7 +348,7 @@ public class ShopScreen extends BaseScreen {
         }
 
         // after picking, ask the server once per second if the shop is still open
-        if (online && picked && !checkRunning) {
+        if (picked && !checkRunning) {
             checkTimer += delta;
             if (checkTimer >= CHECK_INTERVAL_SECONDS) {
                 checkTimer = 0f;
@@ -367,12 +359,6 @@ public class ShopScreen extends BaseScreen {
         if (timeLeft <= 0 || closedByServer) {
             timeLeft = 0;
             selectionMade = true;
-
-            // the battle screen still uses its own Attack list (no speed yet)
-            if (selectedPerk != null) {
-                game.addAttack(new Attack(
-                    selectedPerk.name(), selectedPerk.baseDamage(), selectedPerk.energyCost()));
-            }
 
             // own character and a placeholder enemy; the battle screen replaces them with the server's characters
             GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
