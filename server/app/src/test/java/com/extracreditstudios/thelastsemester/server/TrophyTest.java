@@ -174,6 +174,7 @@ class TrophyTest {
         serverLobbies().add(lobby);
 
         tickLobbies(System.currentTimeMillis(), dataSource);
+        awaitTrophyAwards();
 
         assertEquals(0, trophyCount(sessionToken));
         assertFalse(serverLobbies().contains(lobby));
@@ -202,6 +203,7 @@ class TrophyTest {
         assertFalse(serverLobbies().contains(lobby));
 
         tickLobbies(System.currentTimeMillis(), dataSource);
+        awaitTrophyAwards();
 
         assertEquals(1, trophyCount(sessionToken));
     }
@@ -244,7 +246,7 @@ class TrophyTest {
         assertEquals(1, trophyCount(sessionToken));
     }
 
-    private static Lobby finishedLobby(long accountId) {
+    private static Lobby    finishedLobby(long accountId) {
         Lobby lobby = lobbyWithPlayers(accountId);
         Match finalMatch = lobby.getTournament().getCurrentBracket().get(0);
         TournamentParticipation winnerParticipation = finalMatch.getParticipantA().getPlayer()
@@ -271,6 +273,7 @@ class TrophyTest {
         lobby.getTournament().finishTournament();
         lobby.setPhase(com.extracreditstudios.thelastsemester.shared.model.GamePhase.FINISHED);
         lobby.setDeadlineMillis(0L);
+        assertTrue(lobby.getTournamentWinner().isBot());
         return lobby;
     }
 
