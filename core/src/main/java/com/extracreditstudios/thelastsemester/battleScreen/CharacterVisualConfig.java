@@ -22,7 +22,7 @@ public final class CharacterVisualConfig {
 
         // Per character: heightScale (1.00 = default size), offsetX (sideways), offsetY (up/down)
         return switch (character.index) {
-            case 0 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Bitter One
+            case 0 -> new CharacterVisualConfig(1.05f, 0f, 0f); // The Bitter One
             case 1 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Esoteric
             case 2 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Hacker
             case 3 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Alcoholic
