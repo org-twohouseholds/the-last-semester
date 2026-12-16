@@ -126,7 +126,7 @@ class MatchTest {
     @Test
     void anEffectActsExactlyAsLongAsItsDuration() {
         Lobby.effectSystem.getRegistry().register(new Effect("Regen", "Heilt 5 nach jedem Angriff",
-            EffectType.HEAL, EffectTiming.AFTER_ATTACK, 2, 5.0));
+            EffectType.HEAL, EffectTiming.AFTER_ABILITY, 2, 5.0));
         Ability rest = new Ability("Rest", 0, 0, 5, List.of("Regen"), "description", 2 );
         alice.getCharacterInstance().addPerk(rest);
 

@@ -16,7 +16,7 @@ public class EffectSystem {
         }
 
         for(ActiveEffect e: source.getActiveEffects()){
-            if(registry.getEffect(e.getEffectName()).getTiming() == timing){
+            if(registry.getEffect(e.getEffectName()).timing() == timing){
                 registry.getEffect(e.getEffectName()).apply(source, target);
             }
         }
