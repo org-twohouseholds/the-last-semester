@@ -11,7 +11,7 @@ import com.badlogic.gdx.utils.Align;
 
 public class CountdownView {
 
-    private static final float PAD_TOP = 35f;
+    private static final float PAD_TOP = 55f;
     private static final float FONT_SCALE = 2f;
     private static final int WARN_SECONDS = 3;
     private final Label label;
@@ -37,7 +37,7 @@ public class CountdownView {
 
         int seconds = (int) Math.ceil(timeLeft);
 
-        // Nur bei Änderung neu setzen
+        // Only update the label when the number of seconds changes
         if (seconds == lastSeconds) {
             return;
         }
@@ -46,7 +46,5 @@ public class CountdownView {
         label.setText(String.valueOf(seconds));
         label.setColor(seconds <= WARN_SECONDS ? Color.RED : Color.WHITE);
     }
-
-    public Label getLabel() { return label; }
 }
 

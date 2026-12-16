@@ -266,6 +266,8 @@ public class LoginScreen extends AuthScreen {
 
         Gdx.app.postRunnable(() -> {
 
+            Session.start(token);
+            Session.setUsername(username);
             Session.start(token, username);
 
             game.goTo(

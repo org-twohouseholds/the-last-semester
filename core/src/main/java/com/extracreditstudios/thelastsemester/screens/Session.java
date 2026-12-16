@@ -7,6 +7,17 @@ import com.badlogic.gdx.Preferences;
 public final class Session {
 
     private static String token;
+    private static String lobbyId;
+
+     private static String selectedCharacter;
+
+     public static void setSelectedCharacter(String name) {
+         selectedCharacter = name;
+     }
+
+     public static String getSelectedCharacter() {
+         return selectedCharacter;
+     }
 
     private static String username;
     private static int selectedCharacterId = 0;
@@ -53,13 +64,6 @@ public final class Session {
         save(); // Name auch auf dem Gerät aktualisieren
     }
 
-
-    /*
-    public static String getUsername() {
-        return username;
-    }
-     */
-
     public static int getSelectedCharacterId() {
         return selectedCharacterId;
     }
@@ -76,9 +80,19 @@ public final class Session {
         characterSynced = true;
     }
 
+    /** Lobby-ID der aktuellen Lobby, wird vom Lobby-Polling gesetzt */
+    public static String getLobbyId() {
+        return lobbyId;
+    }
+
+    public static void setLobbyId(String id) {
+        lobbyId = id;
+    }
+
     // Beim Logout werden Token, Name und Auswahl zurückgesetzt
     public static void end() {
         token = null;
+        lobbyId = null;
         username = null;
         selectedCharacterId = 0;
         characterSynced = false;

@@ -1,5 +1,8 @@
 package com.extracreditstudios.thelastsemester.screens.tournament;
 
+import com.badlogic.gdx.Gdx;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
+
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
@@ -10,9 +13,15 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
-import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+//import com.extracreditstudios.thelastsemester.screens.ShopScreen;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+
 
 public class TournamentScreen extends BaseScreen {
 
@@ -97,46 +106,75 @@ public class TournamentScreen extends BaseScreen {
             btnNext.addListener(new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
-                    nextRound();
+                    LobbyApi.getLobbyInfo(new LobbyApi.LobbyInfoListener() {
+                        @Override
+                        public void received(String lobbyId, java.util.List<String[]> list) {
+                            Session.setLobbyId(lobbyId);
+                            String me = Session.getUsername();   // siehe Frage unten
+                            GameCharacter own = null;
+                            GameCharacter enemy = null;
+
+                            for (String[] p : list) {
+                                GameCharacter c = GameCharacter.byName(p[1]);
+                                if (p[0].equalsIgnoreCase(me)) {
+                                    own = c;
+                                } else {
+                                    enemy = c;
+                                }
+                            }
+                            if (own == null) {
+                                own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+                            }
+                            if (enemy == null) {
+                                enemy = GameCharacter.ALL.get((own.index + 1) % GameCharacter.ALL.size());
+                            }
+                            game.goTo(new BattleScreen(game, players, own, enemy));
+                        }
+
+                        @Override
+                        public void failed(String message) {
+                            Gdx.app.error("TournamentScreen", message);
+                        }
+                    });
                 }
             });
-            root.add(btnNext).width(30).height(22).right().row();
+            root.add(btnNext).width(30).height(22).padBottom(12).row();
+
+            root.add().grow().row();
         }
 
-        root.add().grow().row();
-
-        // Grüner Quit-Button unten (wie in der Lobby)
-        Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
-        float btnW = stage.getWidth() * 0.38f;
-        float btnH = btnW * DesignKit.aspect(greenBtn);
-        Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.2f, this::quitTournament);
+    // Grüner Quit-Button unten (wie in der Lobby)
+    Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
+    float btnW = stage.getWidth() * 0.38f;
+    float btnH = btnW * DesignKit.aspect(greenBtn);
+    Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.2f, this::quitTournament);
         root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
-    }
+}
 
-    private void nextRound() {
-        if (players.length <= 2) {
-            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
-        } else {
-            String[] winners = new String[players.length / 2];
-            for (int i = 0; i < winners.length; i++) {
-                winners[i] = players[i * 2];
-            }
-            game.goTo(new TournamentScreen(game, winners, false));
+private void nextRound() {
+    if (players.length <= 2) {
+        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
+    } else {
+        String[] winners = new String[players.length / 2];
+        for (int i = 0; i < winners.length; i++) {
+            winners[i] = players[i * 2];
         }
+        game.goTo(new TournamentScreen(game, winners, false));
     }
+}
 
-    private void quitTournament() {
-        LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
-    }
+private void quitTournament() {
+    LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
+}
 
-    @Override
-    protected void onBack() {
-        quitTournament();
-    }
+@Override
+protected void onBack() {
+    quitTournament();
+}
 
-    @Override
-    public void dispose() {
-        super.dispose();
-        kit.dispose();
-    }
+@Override
+public void dispose() {
+    super.dispose();
+    kit.dispose();
+}
 }
