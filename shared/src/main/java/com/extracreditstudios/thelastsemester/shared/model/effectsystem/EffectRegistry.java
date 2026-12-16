@@ -10,7 +10,6 @@ public class EffectRegistry {
     public void register(Effect e) { effects.put(e.name(), e); }
 
     public Effect getEffect(String name) {
-        Effect e = effects.get(name);
-        return e;
+        return effects.get(name);
     }
 }
