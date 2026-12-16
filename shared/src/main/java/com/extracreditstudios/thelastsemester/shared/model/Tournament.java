@@ -11,8 +11,8 @@ public class Tournament {
     private final List<TournamentParticipation> participants;
     private int currentRound;
     private TournamentStatus status = TournamentStatus.CREATED;
+    private Player tournamentWinner;
     private final ArrayList<ArrayList<Match>> bracket;
-    private TournamentParticipation tournamentWinner;
 
 
     private final Lobby lobby;
@@ -89,9 +89,12 @@ public class Tournament {
 
     public synchronized void finishTournament() {
         requireRunning();
-        tournamentWinner = bracket.stream().filter(l -> l.size()==1)
-            .map(l -> l.get(0).getWinner()).findFirst().orElse(null);
+        tournamentWinner = getCurrentBracket().get(0).determineWinner().getPlayer();
         status = TournamentStatus.FINISHED;
+    }
+
+    public synchronized Player getTournamentWinner() {
+        return tournamentWinner;
     }
 
     public ArrayList<Match> getCurrentBracket() {
@@ -119,10 +122,4 @@ public class Tournament {
     public Lobby getLobby() {
         return lobby;
     }
-
-    public TournamentParticipation getTournamentWinner() {
-        return tournamentWinner;
-    }
-
-
 }

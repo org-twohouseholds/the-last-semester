@@ -43,6 +43,8 @@ public class Server {
 
     private static final ScheduledExecutorService scheduler =
         Executors.newSingleThreadScheduledExecutor();
+    private static final ScheduledExecutorService trophyAwardExecutor =
+        Executors.newSingleThreadScheduledExecutor();
     private static final long TICK_MILLIS = 100;
     private static final long START_LOBBY_AFTER_MILLIS = 60_000;
     private static final Set<Lobby> lobbies = ConcurrentHashMap.newKeySet();
@@ -51,7 +53,7 @@ public class Server {
     public static void main(String[] args) throws IOException {
         HikariDataSource ds = setupDB();
         Javalin server = createServer(ds);
-        startGameLoop();
+        startGameLoop(ds);
         server.start(7070);
     }
 
@@ -77,6 +79,7 @@ public class Server {
         setupLogin(server, ds);
         setupLogout(server, ds);
         setupChangePassword(server, ds);
+        setupTrophyCount(server, ds);
         setupJoinLobby(server, ds);
         setupJoinLobbyViaId(server, ds);
         setupCreatePrivateLobby(server, ds);
@@ -359,6 +362,18 @@ public class Server {
         });
     }
 
+    private static void setupTrophyCount(Javalin server, DataSource ds) {
+        server.get("/api/account/trophies", ctx -> {
+            String sessionToken = checkAndGetSessionToken(ctx);
+            String sessionTokenHash = SessionTokens.hash(sessionToken);
+            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+
+            int trophyCount = AccountStore.getTrophyCount(ds, account.id());
+            ctx.json(Map.of("trophyCount", trophyCount));
+            ctx.status(200);
+        });
+    }
+
     private static void setupJoinLobby(Javalin server, DataSource ds) {
         server.post("/api/lobby/join", ctx -> {
             String sessionToken = checkAndGetSessionToken(ctx);
@@ -422,12 +437,19 @@ public class Server {
         lobby.incrementStateVersion();
     }
 
-    private static void startGameLoop(){
-        scheduler.scheduleAtFixedRate(() -> tickLobbies(System.currentTimeMillis()),
-            0, TICK_MILLIS, TimeUnit.MILLISECONDS);
+    private static void startGameLoop(DataSource ds){
+        scheduler.scheduleAtFixedRate(() -> {
+            try {
+                tickLobbies(System.currentTimeMillis(), ds);
+            } catch (Exception e) {
+                System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
+                    "Failed to tick lobbies", e);
+            }
+        }, 0, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
 
-    private static void tickLobbies(long now){
+    private static void tickLobbies(long now, DataSource ds){
+        List<Long> trophyWinnerAccountIds = new ArrayList<>();
         synchronized (lobbies) {
             for(Lobby lobby : lobbies){
                 try {
@@ -435,6 +457,7 @@ public class Server {
                     if (lobby.isFinished()) {
                         //HIER KÖNNTE MAN TROPEHEN ÜBERGEBEN
                         removeLobby(lobby);
+                        lobby.getTournamentWinnerAccountId().ifPresent(trophyWinnerAccountIds::add);
                     }
                 }
                 catch (Exception e){
@@ -443,11 +466,31 @@ public class Server {
                 }
             }
         }
+        for (Long accountId : trophyWinnerAccountIds) {
+            trophyAwardExecutor.execute(() -> {
+                try {
+                    if (!AccountStore.incrementTrophies(ds, accountId)) {
+                        System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
+                            "Could not award tournament trophy: account " + accountId + " not found");
+                    }
+                } catch (SQLException e) {
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
+                        "Could not persist tournament trophy for account " + accountId, e);
+                }
+            });
+        }
     }
 
     private static void removeLobby(Lobby lobby){
-        lobby.getPlayerList().forEach(p -> p.setLobby(null));
         lobbies.remove(lobby);
+
+        try {
+            lobby.getPlayerList().forEach(p -> p.setLobby(null));
+        } catch (RuntimeException e) {
+            System.getLogger(Server.class.getName()).log(
+                System.Logger.Level.ERROR,
+                "Failed to detach players from lobby " + lobby.getLobbyID(), e);
+        }
     }
 
     /** Only call while the lock on `Server.lobbies` is held. */
