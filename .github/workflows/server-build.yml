@@ -12,7 +12,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  # Not called "build": that name is a required check of the Android Build workflow.
+  server-image:
     runs-on: self-hosted
 
     permissions:
@@ -47,10 +48,23 @@ jobs:
         working-directory: server
         run: docker compose config --quiet
 
+      # The runner user needs access to the Docker daemon (docker group).
+      # Without it the image build is skipped with a visible warning.
+      - name: Check Docker access
+        id: docker
+        run: |
+          if docker info > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Server image not built::Docker is not available to the runner user, so the image build was skipped. Fix on the runner: sudo usermod -aG docker <runner-user>, then restart the runner service."
+          fi
+
       - name: Build server image
+        if: steps.docker.outputs.available == 'true'
         run: docker build --pull -t "$IMAGE" server/app
 
       # Self-hosted runner: don't let CI images pile up on its disk.
       - name: Remove image
-        if: always()
+        if: always() && steps.docker.outputs.available == 'true'
         run: docker image rm -f "$IMAGE" || true
