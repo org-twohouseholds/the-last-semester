@@ -455,7 +455,6 @@ public class Server {
                 try {
                     lobby.tick(now);
                     if (lobby.isFinished()) {
-                        //HIER KÖNNTE MAN TROPEHEN ÜBERGEBEN
                         removeLobby(lobby);
                         lobby.getTournamentWinnerAccountId().ifPresent(trophyWinnerAccountIds::add);
                     }

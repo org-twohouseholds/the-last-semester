@@ -17,7 +17,7 @@ public class CharacterInstance {
     private List<ActiveEffect> activeEffects;
     private int currentHP;
     private int currentEnergy;
-   private int maxHP;
+    private int maxHP;
     private int maxEnergy;
     private double dmgAmplification;
     private double dmgReduction;
@@ -38,8 +38,11 @@ public class CharacterInstance {
             throw new IllegalArgumentException("Damage must not be negative: " + amount);
         }
         currentHP = Math.max(0, currentHP - amount);
-        Lobby.effectSystem.applyEffects(this, attacker, EffectTiming.AFTER_DMG_TAKEN);
-        Lobby.effectSystem.applyEffects(attacker, this, EffectTiming.AFTER_DMG_DELT);
+        // attacker is null when the damage comes from an effect
+        if (attacker != null) {
+            Lobby.effectSystem.applyEffects(this, attacker, EffectTiming.AFTER_DMG_TAKEN);
+            Lobby.effectSystem.applyEffects(attacker, this, EffectTiming.AFTER_DMG_DELT);
+        }
     }
 
     public void useAbility(Ability ability, EffectRegistry effectRegistry) {

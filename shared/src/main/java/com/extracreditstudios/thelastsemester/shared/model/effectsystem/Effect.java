@@ -18,16 +18,17 @@ public record Effect(String name, String description, EffectType type, EffectTim
                 source.flatEnergyGain((int) this.value);
                 break;
             case DMG:
-                target.takeDamage(Match.calculateDamage(source, target, this.value), source);
+                // no attacker: damage from an effect does not start other effects (no endless back and forth)
+                target.takeDamage(Match.calculateDamage(source, target, this.value), null);
                 break;
             case MAX_HEALTH_INCREASE: {
-                source.setMaxHP((int) this.value);
+                source.setMaxHP(source.getMaxHP() + (int) this.value);
                 source.flatHeal((int) this.value);
             }
             break;
 
             case MAX_ENERGY_INCREASE: {
-                source.setMaxEnergy((int) this.value);
+                source.setMaxEnergy(source.getMaxEnergy() + (int) this.value);
                 source.flatEnergyGain((int) this.value);
             }
             break;

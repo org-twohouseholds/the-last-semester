@@ -54,10 +54,10 @@ public final class GameContent {
 
     static final String EFFECT_LIGHT_HEAL = "Light Heal";
     private static final String EFFECT_LIGHT_HEAL_DESCRIPTION =
-        "Ragain a small amount of HP once after using the perk";
+        "Regain a small amount of HP once after using the perk";
 
     static final String EFFECT_LIGHT_DMG_REDUCTION = "Light-Damage Reduction";
-    private static final String EFFECT_LIGHT_DMG_REDUCTION_DESCRIPTION = "Gain a slight damage  for the remainder of the Match";
+    private static final String EFFECT_LIGHT_DMG_REDUCTION_DESCRIPTION = "Gain a slight damage reduction for the remainder of the Match";
 
     static final String EFFECT_SINGULAR_ENERGY_GAIN = "Gain Energy";
     private static final String EFFECT_SINGULAR_ENERGY_GAIN_DESCRIPTION = "Gain a good amount of Energy once";
@@ -66,7 +66,7 @@ public final class GameContent {
     private static final String EFFECT_HEAL_ON_DMG_DESCRIPTION = "Gain a little health every time you take damage";
 
     static final String EFFECT_BURN_ON_DMG = "Burn On Damage";
-    private static final String EFFECT_BURN_ON_DMG_DESCRIPTION = "Burn the Enemey each time you receieve Damage";
+    private static final String EFFECT_BURN_ON_DMG_DESCRIPTION = "Burn the enemy each time you receive damage";
 
     static final String EFFECT_INCREASE_MAX_HEALTH = "Increase Max Health";
     private static final String EFFECT_INCREASE_MAX_HEALTH_DESCRIPTION = "Increases the maximum amount of Health a player has";
@@ -78,10 +78,10 @@ public final class GameContent {
     private static final String EFFECT_INCREASE_MAX_HP_BY_ONE_DESCRIPTION = "Increases the maximum amount of HP by 1.";
 
     static final String EFFECT_HEAL_ON_ATTACK = "Increase HP when Attacking";
-    private static final String EFFECT_HEAL_ON_ATTACK_DESCRIPTION = "You heal every time you attack you opponent";
+    private static final String EFFECT_HEAL_ON_ATTACK_DESCRIPTION = "You heal every time you attack your opponent";
 
     static final String EFFECT_DMG_ON_ROUND = "Damage every Round";
-    private static final String EFFECT_DMG_ON_ROUND_DESCRIPTION = "Damage your oponent at the end of every Turn";
+    private static final String EFFECT_DMG_ON_ROUND_DESCRIPTION = "Damage your opponent at the end of every Turn";
 
 
     /** Remaining turns of an effect that lasts the whole fight (see ActiveEffect). */
@@ -154,7 +154,7 @@ public final class GameContent {
             EffectType.HEAL, EffectTiming.AFTER_ABILITY, 1, BalanceConfig.LIGHT_HEAL));
 
         //DMG um Faktor 1.2 für rest des Matches steigern
-        effectSystem.getRegistry().register(new Effect(EFFECT_LIGHT_DMG_AMP_DESCRIPTION, EFFECT_LIGHT_DMG_AMP_DESCRIPTION,
+        effectSystem.getRegistry().register(new Effect(EFFECT_LIGHT_DMG_AMP, EFFECT_LIGHT_DMG_AMP_DESCRIPTION,
             EffectType.DMG_AMPLIFICATION, EffectTiming.AFTER_ABILITY, 1, BalanceConfig.LIGHT_DMG_AMP));
 
         //DMG um Faktor 0.85 für den rest des Matches senken
@@ -200,7 +200,7 @@ public final class GameContent {
         return switch (characterId) {
             case HACKER -> new Character("The Hacker", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
-            case ESOTERIC -> new Character("The Esoteric One", BalanceConfig.MAX_HP,
+            case ESOTERIC -> new Character("The Esoteric", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
             case BITTER_ONE -> new Character("The Bitter One", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
@@ -208,7 +208,7 @@ public final class GameContent {
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
             case GHOST -> new Character("The Ghost", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
-            case SLEEPING_PILL -> new Character("The Spleeping Pill", BalanceConfig.MAX_HP,
+            case SLEEPING_PILL -> new Character("The Sleeping Pill", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY + 4, BASIC_ATTACK);
             case SWEET_GRANDMA -> new Character("The Sweet Grandma", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
