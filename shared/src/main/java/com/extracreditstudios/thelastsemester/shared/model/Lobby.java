@@ -10,6 +10,7 @@ import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSy
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 
@@ -96,6 +97,23 @@ public class Lobby {
             throw new IllegalStateException("The finished tournament has no winner");
         }
         return winner;
+    }
+
+    public Optional<Long> getTournamentWinnerAccountId() {
+        if (tournament == null) {
+            return Optional.empty();
+        }
+        Player winner = getTournamentWinner();
+        if (winner.isBot()) {
+            return Optional.empty();
+        }
+
+        Long accountId = winner.getAccountId();
+        if (accountId == null) {
+            throw new IllegalStateException("The tournament winner has no account ID");
+        }
+
+        return Optional.of(accountId);
     }
 
     public synchronized boolean isFinished() {
@@ -198,14 +216,14 @@ public class Lobby {
                 }
                 break;
             case FINISHED:
-                // TODO: Hier kann noch was für den Gewinner des Tunieres passieren
+                // TODO: Hier kann noch was für den Gewinner des Turniers passieren
                 if (now >= deadlineMillis) {
                     finished = true;
                 }
         }
     }
 
-    // creates each participants offers once when entering the shop
+    // creates each participant offers once when entering the shop
     private void enterShop(long now) {
         // Generate offers once for this shop phase.
         for (TournamentParticipation participant : tournament.getParticipants()) {
@@ -229,7 +247,7 @@ public class Lobby {
         }
     }
 
-    // start the fight with fresh timers, so shop time doesnt count
+    // start the fight with fresh timers, so shop time doesn't count
     private void enterFight(long now) {
         // Start the turn timers after the shop has ended.
         for (Match match : tournament.getCurrentBracket()) {

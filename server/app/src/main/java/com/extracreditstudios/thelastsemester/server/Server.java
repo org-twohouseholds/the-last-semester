@@ -456,17 +456,7 @@ public class Server {
                     lobby.tick(now);
                     if (lobby.isFinished()) {
                         removeLobby(lobby);
-                        if (lobby.getTournament() != null) {
-                            Player tournamentWinner = lobby.getTournamentWinner();
-                            if (!tournamentWinner.isBot()) {
-                                Long accountId = tournamentWinner.getAccountId();
-                                if (accountId == null) {
-                                    throw new IllegalStateException(
-                                        "The tournament winner has no account ID");
-                                }
-                                trophyWinnerAccountIds.add(accountId);
-                            }
-                        }
+                        lobby.getTournamentWinnerAccountId().ifPresent(trophyWinnerAccountIds::add);
                     }
                 }
                 catch (Exception e){
@@ -491,8 +481,15 @@ public class Server {
     }
 
     private static void removeLobby(Lobby lobby){
-        lobby.getPlayerList().forEach(p -> p.setLobby(null));
         lobbies.remove(lobby);
+
+        try {
+            lobby.getPlayerList().forEach(p -> p.setLobby(null));
+        } catch (RuntimeException e) {
+            System.getLogger(Server.class.getName()).log(
+                System.Logger.Level.ERROR,
+                "Failed to detach players from lobby " + lobby.getLobbyID(), e);
+        }
     }
 
     /** Only call while the lock on `Server.lobbies` is held. */
