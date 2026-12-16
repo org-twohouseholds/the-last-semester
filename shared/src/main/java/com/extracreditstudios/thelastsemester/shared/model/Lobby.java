@@ -6,18 +6,18 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDT
 
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 public class Lobby {
 
-    private String lobbyID;
+    private final String lobbyID;
 
-    private int maxPlayers = 2;
+    private final int maxPlayers = 2;
 
     private final List<Player> playerList;
 
@@ -41,10 +41,6 @@ public class Lobby {
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
         this.isPrivate = isPrivate;
-    }
-
-    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem){
-        this(lobbyID, startAfterMilis, false);
     }
 
     public boolean isPrivate(){
@@ -152,7 +148,7 @@ public class Lobby {
             case LOBBY:
                 boolean isFull = playerList.size() >= maxPlayers;
                 if (isFull || now >= deadlineMillis) {
-                    if (playerList.size() == 0) {
+                    if (playerList.isEmpty()) {
                         finished = true;
                         break;
                     }

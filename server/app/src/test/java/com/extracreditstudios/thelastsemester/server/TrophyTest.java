@@ -33,6 +33,7 @@ import java.sql.Statement;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
@@ -89,7 +90,7 @@ class TrophyTest {
         serverLobbies().clear();
         try (Connection connection = dataSource.getConnection();
              Statement statement = connection.createStatement()) {
-            statement.executeUpdate("DELETE FROM account");
+            statement.executeUpdate("TRUNCATE TABLE account");
         }
     }
 
@@ -196,7 +197,8 @@ class TrophyTest {
 
         tickLobbies(System.currentTimeMillis(), dataSource);
 
-        awaitTrophyCount(sessionToken, 1);
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
         assertFalse(serverLobbies().contains(lobby));
 
         tickLobbies(System.currentTimeMillis(), dataSource);
@@ -238,7 +240,8 @@ class TrophyTest {
 
         assertTrue(returnedWhileDatabaseWasBlocked,
                 "The game loop should schedule trophy persistence instead of waiting for the database");
-        awaitTrophyCount(sessionToken, 1);
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
     }
 
     private static Lobby finishedLobby(long accountId) {
@@ -297,17 +300,11 @@ class TrophyTest {
         return body.path("trophyCount").asInt(-1);
     }
 
-    private static void awaitTrophyCount(String sessionToken, int expectedCount) throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        int actualCount;
-        do {
-            actualCount = trophyCount(sessionToken);
-            if (actualCount == expectedCount) {
-                return;
-            }
-            Thread.sleep(10);
-        } while (System.nanoTime() < deadline);
-        assertEquals(expectedCount, actualCount);
+    private static void awaitTrophyAwards() throws Exception {
+        Field field = Server.class.getDeclaredField("trophyAwardExecutor");
+        field.setAccessible(true);
+        ScheduledExecutorService executor = (ScheduledExecutorService) field.get(null);
+        executor.submit(() -> { }).get(5, TimeUnit.SECONDS);
     }
 
     private static HttpResponse<String> getTrophyCount(String sessionToken) throws Exception {
