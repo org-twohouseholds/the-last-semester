@@ -9,7 +9,7 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 
 public class SceneView {
 
-    private static final String BACKGROUND_PATH = "backgrounds/campus_2.png";
+    private static final String BACKGROUND_PATH = "backgrounds/lecture_hall.png";
     private final Stage stage;
     private final Texture backgroundTexture;
     private final Image background;
@@ -65,10 +65,10 @@ public class SceneView {
     public void layout(float worldWidth, float worldHeight) {
         background.setBounds(0, 0, worldWidth, worldHeight);
 
-        float baseHeight = worldHeight * 0.38f;
-        float playerGroundY = worldHeight * 0.26f;
-        float enemyGroundY = worldHeight * 0.26f;
-        float margin = worldWidth * 0.08f;
+        float baseHeight = worldHeight * 0.52f;
+        float playerGroundY = worldHeight * 0.22f;
+        float enemyGroundY = worldHeight * 0.22f;
+        float margin = worldWidth * 0.04f;
 
         // Player: left. Height = base height * relative size of the character * correction value.
         CharacterVisualConfig playerConfig =
