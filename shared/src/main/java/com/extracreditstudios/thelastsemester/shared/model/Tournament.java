@@ -37,16 +37,20 @@ public class Tournament {
         int tournamentSize = bracket.get(currentRound-1).size();
 
         //Check if tournament size is acceptable (=power of 2)
-        if (tournamentSize == 0 || !((tournamentSize & (tournamentSize -1)) == 0)){
-            throw new IllegalStateException("Number of Matches must be a power of 2");
+        if (tournamentSize < 2 || !((tournamentSize & (tournamentSize -1)) == 0)){
+            throw new IllegalStateException("A next round needs at least two matches and a power-of-two bracket");
         }
 
+        // Validate all results before healing anyone or changing the bracket
+        List<TournamentParticipation> winners = bracket.get(currentRound-1).stream()
+            .map(Match::determineWinner)
+            .toList();
         ArrayList<Match> newBracket = new ArrayList<>();
 
         for(int i=0; i<(tournamentSize/2); i++){
-            TournamentParticipation p1 = bracket.get(currentRound-1).get(2*i).determineWinner();
+            TournamentParticipation p1 = winners.get(2*i);
             p1.getCharacterInstance().resetStats();
-            TournamentParticipation p2 = bracket.get(currentRound-1).get((2*i)+1).determineWinner();
+            TournamentParticipation p2 = winners.get((2*i)+1);
             p2.getCharacterInstance().resetStats();
             Match match = new Match(p1, p2, this);
             newBracket.add(match);
