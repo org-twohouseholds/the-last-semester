@@ -246,7 +246,7 @@ class TrophyTest {
         assertEquals(1, trophyCount(sessionToken));
     }
 
-    private static Lobby    finishedLobby(long accountId) {
+    private static Lobby finishedLobby(long accountId) {
         Lobby lobby = lobbyWithPlayers(accountId);
         Match finalMatch = lobby.getTournament().getCurrentBracket().get(0);
         TournamentParticipation winnerParticipation = finalMatch.getParticipantA().getPlayer()
