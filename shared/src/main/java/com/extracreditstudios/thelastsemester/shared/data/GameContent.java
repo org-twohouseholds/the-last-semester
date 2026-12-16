@@ -23,9 +23,13 @@ public final class GameContent {
     public static final int ESOTERIC = 1;
     public static final int BITTER_ONE = 2;
     public static final int ALCOHOLIC = 3;
+    public static final int GHOST = 4;
+    public static final int SLEEPING_PILL = 5;
+    public static final int SWEET_GRANDMA = 6;
+    public static final int FOREVER_STUDENT = 7;
 
     /** The characters that are implemented so far. Add new ones here. */
-    public static final List<Integer> IMPLEMENTED_CHARACTERS = List.of(HACKER, BITTER_ONE);
+    public static final List<Integer> IMPLEMENTED_CHARACTERS = List.of(HACKER, ESOTERIC, BITTER_ONE, ALCOHOLIC, GHOST, SLEEPING_PILL, SWEET_GRANDMA, FOREVER_STUDENT);
 
     // Every effect has its name and its description as a constant.
     static final String EFFECT_ENERGY_REGEN = "Energy Regeneration";
@@ -162,7 +166,19 @@ public final class GameContent {
         return switch (characterId) {
             case HACKER -> new Character("The Hacker", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case ESOTERIC -> new Character("The Esoteric One", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
             case BITTER_ONE -> new Character("The Bitter One", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case ALCOHOLIC -> new Character("The Alcoholic", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case GHOST -> new Character("The Ghost", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case SLEEPING_PILL -> new Character("The Spleeping Pill", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case SWEET_GRANDMA -> new Character("The Sweet Grandma", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case FOREVER_STUDENT -> new Character("The Forever Student", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
             default -> throw new IllegalArgumentException(
                 "Character is not implemented yet: " + characterId);
