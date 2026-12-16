@@ -260,7 +260,8 @@ class TrophyTest {
     }
 
     private static Lobby finishedLobbyWithBotWinner(long accountId) {
-        Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false);
+        // 2 places, so the only match in the first round is the final
+        Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false, 2);
         Player human = new Player(accountId, "tournament_winner");
         human.setCharacterInstance(GameContent.newCharacterInstance(0));
         lobby.addPlayer(human);
@@ -278,7 +279,8 @@ class TrophyTest {
     }
 
     private static Lobby lobbyWithPlayers(long accountId) {
-        Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false);
+        // 2 places, so the only match in the first round is the final
+        Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false, 2);
         Player winner = new Player(accountId, "tournament_winner");
         Player opponent = new Player(accountId + 1, "opponent");
         winner.setCharacterInstance(GameContent.newCharacterInstance(0));

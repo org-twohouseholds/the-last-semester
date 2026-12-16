@@ -291,6 +291,61 @@ public final class LobbyApi {
     }
 
 
+    public interface TournamentEndListener {
+        void received(boolean tournamentFinished);
+        void failed(String message);
+    }
+
+    /**
+     * Asks the server if the tournament is over. The server sets the phase FINISHED
+     * in the same tick in which the final match ends.
+     */
+    public static void isTournamentFinished(TournamentEndListener listener) {
+        String token = Session.getToken();
+        if (token == null) {
+            Gdx.app.postRunnable(() -> listener.failed("Bitte zuerst einloggen"));
+            return;
+        }
+
+        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
+            .method(Net.HttpMethods.GET)
+            .url(GET_LOBBY_URL)
+            .header("protocol-version", PROTOCOL_VERSION)
+            .header("Authorization", "Bearer " + token)
+            .timeout(10000)
+            .build();
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                String body = response.getResultAsString();
+                if (code != 200) {
+                    Gdx.app.postRunnable(() -> listener.failed("Lobby-Fehler: " + code));
+                    return;
+                }
+                try {
+                    String phase = new JsonReader().parse(body).getString("phase", "");
+                    boolean finished = "FINISHED".equals(phase);
+                    Gdx.app.postRunnable(() -> listener.received(finished));
+                } catch (Exception e) {
+                    Gdx.app.error("LobbyApi", "Lobby-Antwort ungültig", e);
+                    Gdx.app.postRunnable(() -> listener.failed("Ungültige Lobby-Antwort"));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.postRunnable(() -> listener.failed("Keine Verbindung zum Server"));
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.postRunnable(() -> listener.failed("Abgebrochen"));
+            }
+        });
+    }
+
     /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
     public static String errorMessage(int code) {
         return switch (code) {

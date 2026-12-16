@@ -108,7 +108,8 @@ class SelectActionTest {
         bobId = bobAccount.id();
 
         lobbyId = UUID.randomUUID().toString();
-        lobby = new Lobby(lobbyId, 60_000L, false);
+        // 2 places, so alice and bob fight each other and no bots join
+        lobby = new Lobby(lobbyId, 60_000L, false, 2);
 
         aliceAbility = GameContent.basicAttack();
         bobAbility = GameContent.basicAttack();
