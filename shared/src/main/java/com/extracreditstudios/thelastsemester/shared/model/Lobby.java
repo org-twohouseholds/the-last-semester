@@ -17,7 +17,7 @@ public class Lobby {
 
     private String lobbyID;
 
-    private int maxPlayers = 2;
+    private final int maxPlayers;
 
     private final List<Player> playerList;
 
@@ -36,7 +36,16 @@ public class Lobby {
     private final boolean isPrivate;
 
     public Lobby(String lobbyID, long startAfterMilis,boolean isPrivate) {
+        this(lobbyID, startAfterMilis, isPrivate, 2);
+    }
+
+    /** Supports complete knockout brackets while keeping the existing two-player default. */
+    public Lobby(String lobbyID, long startAfterMilis, boolean isPrivate, int maxPlayers) {
+        if (maxPlayers != 2 && maxPlayers != 4 && maxPlayers != 8) {
+            throw new IllegalArgumentException("Lobby size must be 2, 4 or 8");
+        }
         this.lobbyID = lobbyID;
+        this.maxPlayers = maxPlayers;
         playerList = new ArrayList<>();
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
