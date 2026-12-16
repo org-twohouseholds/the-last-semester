@@ -32,7 +32,10 @@
   - `GET /api/account`
   - input: header w/ protocol version & session token
   - output: `{ username }`
-- (get trophies)
+- get trophy count
+  - `GET /api/account/trophies`
+  - input: header w/ protocol version & session token
+  - output: `{ trophyCount: number }`
 - (update settings)
 
 ### Characters
