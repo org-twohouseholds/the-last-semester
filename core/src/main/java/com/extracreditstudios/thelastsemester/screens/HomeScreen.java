@@ -15,6 +15,9 @@ import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,18 +63,8 @@ public class HomeScreen extends BaseScreen {
                 () -> game.goTo(new CharacterSelectionScreen(game))))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
-        root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> LobbyApi.join(new LobbyApi.JoinListener() {
-                    @Override
-                    public void joined() {
-                        game.goTo(new JoinLobbyScreen(game));
-                    }
-
-                    @Override
-                    public void failed(String message) {
-                        Gdx.app.log("HomeScreen", "Lobby-Beitritt fehlgeschlagen: " + message);
-                    }
-                })))
+        // Join öffnet jetzt eine Auswahl: zufällige Lobby, private Lobby erstellen oder per Code
+        root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f, this::showPlayPopup))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
 
        /* root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
@@ -168,6 +161,100 @@ public class HomeScreen extends BaseScreen {
 
         stage.addActor(layer);
         layer.toBack();
+    }
+
+    // ---------- Private Lobbys ----------
+
+    private DesignKit.Popup popup;
+    private TextField codeField;
+    private Label codeStatus;
+
+    /** Auswahl nach "Join": zufällige Lobby, eigene private Lobby oder Lobby per Code. */
+    private void showPlayPopup() {
+        float screenW = stage.getWidth();
+        DesignKit.Popup p = kit.popup(screenW, stage.getHeight(), "Play",
+            "How do you want to play?", this::hidePopup);
+
+        Texture green = kit.texture(DesignKit.BUTTON_GREEN);
+        Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
+        float w = screenW * 0.62f;
+        float h = w * DesignKit.aspect(green);
+
+        // Der JoinLobbyScreen tritt selbst bei, je nachdem welchen "Joiner" er bekommt
+        p.addCenteredButton("Quick match", green, w, h, 0.40f,
+            () -> game.goTo(new JoinLobbyScreen(game)));
+        p.addCenteredButton("Create lobby", plate, w, h, 0.245f,
+            () -> game.goTo(new JoinLobbyScreen(game, LobbyApi::create)));
+        p.addCenteredButton("Join with code", plate, w, h, 0.09f, this::showCodePopup);
+
+        showPopup(p);
+    }
+
+    /** Textfeld für den Lobby-Code, den man von einem Freund bekommen hat. */
+    private void showCodePopup() {
+        float screenW = stage.getWidth();
+        DesignKit.Popup p = kit.popup(screenW, stage.getHeight(), "Join with code",
+            "Enter the lobby code from your friend.", this::hidePopup);
+
+        codeField = kit.textField(kit.texture(DesignKit.TEXT_FIELD), "Lobby code", false, 64);
+        float fieldWidth = screenW * 0.68f;
+        float fieldX = (screenW - fieldWidth) / 2f;
+        float fieldY = p.yOnNote(0.32f);
+        codeField.setBounds(fieldX, fieldY, fieldWidth, 62);
+        p.addActor(codeField);
+
+        // Fehlermeldung unter dem Feld
+        codeStatus = kit.whiteLabel("", Color.RED, 0.85f);
+        codeStatus.setBounds(fieldX + 10, fieldY - 24, fieldWidth - 20, 20);
+        codeStatus.setTouchable(Touchable.disabled);
+        p.addActor(codeStatus);
+
+        Texture green = kit.texture(DesignKit.BUTTON_GREEN);
+        Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
+        float gap = screenW * 0.025f;
+        float buttonWidth = (fieldWidth - gap) / 2f;
+        float buttonHeight = fieldWidth * DesignKit.aspect(green);
+        p.addButton("Cancel", plate, fieldX, 0.08f, buttonWidth, buttonHeight, this::hidePopup);
+        p.addButton("Join", green, fieldX + buttonWidth + gap, 0.08f, buttonWidth, buttonHeight,
+            this::submitCode);
+
+        showPopup(p);
+        stage.setKeyboardFocus(codeField);
+    }
+
+    private void submitCode() {
+        if (codeField == null) {
+            return;
+        }
+        String code = codeField.getText().trim();
+        if (code.isEmpty()) {
+            codeStatus.setText("Please enter a lobby code.");
+            return;
+        }
+        Gdx.input.setOnscreenKeyboardVisible(false);
+        game.goTo(new JoinLobbyScreen(game, listener -> LobbyApi.joinById(code, listener)));
+    }
+
+    private void showPopup(DesignKit.Popup newPopup) {
+        if (popup != null) {
+            popup.remove();
+        }
+        popup = newPopup;
+        stage.addActor(popup);
+    }
+
+    private void hidePopup() {
+        if (popup != null) {
+            popup.remove();
+            popup = null;
+        }
+        codeField = null;
+        codeStatus = null;
+    }
+
+    @Override
+    protected void onBack() {
+        hidePopup(); // Zurück-Taste schließt ein offenes Popup
     }
 
     @Override
