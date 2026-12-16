@@ -11,12 +11,10 @@ import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.model.Ability;
-import com.extracreditstudios.thelastsemester.shared.model.Character;
 import com.extracreditstudios.thelastsemester.shared.model.Lobby;
 import com.extracreditstudios.thelastsemester.shared.model.Match;
 import com.extracreditstudios.thelastsemester.shared.model.Player;
 import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import java.net.URI;
@@ -110,8 +108,7 @@ class SelectActionTest {
         bobId = bobAccount.id();
 
         lobbyId = UUID.randomUUID().toString();
-        EffectSystem effectSystem = GameContent.createEffectSystem();
-        lobby = new Lobby(lobbyId, 60_000L, effectSystem);
+        lobby = new Lobby(lobbyId, 60_000L, false);
 
         aliceAbility = GameContent.basicAttack();
         bobAbility = GameContent.basicAttack();
@@ -126,7 +123,7 @@ class SelectActionTest {
         lobby.addPlayer(bob);
 
         lobby.startTournament();
-        match = lobby.getTournament().getBracket().get(0);
+        match = lobby.getTournament().getCurrentBracket().get(0);
         aliceParticipation = match.getParticipantA().getPlayer().getAccountId().equals(aliceId)
             ? match.getParticipantA() : match.getParticipantB();
         matchId = match.getMatchId();
@@ -242,7 +239,7 @@ class SelectActionTest {
     void abilityThatExceedsCurrentEnergyIsConflict() throws Exception {
         Ability expensiveAbility = new Ability(
             "Too expensive", 10, 51, 4, List.of(), "Costs more energy than available", 0);
-        aliceParticipation.getCharacter().addPerk(expensiveAbility);
+        aliceParticipation.getCharacterInstance().addPerk(expensiveAbility);
 
         HttpResponse<String> response = select(aliceToken, request(expensiveAbility.toDTO()));
 

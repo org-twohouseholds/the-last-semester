@@ -32,14 +32,14 @@ class ShopOffersTest {
         // Even an offer that was never selected is excluded next time.
         participant.generateShopOffers(pool);
         assertTrue(participant.getShopOffers().isEmpty());
-        assertEquals(List.of(basic, initialOffers.get(0)), participant.getCharacter().getAbilities());
+        assertEquals(List.of(basic, initialOffers.get(0)), participant.getCharacterInstance().getAbilities());
     }
 
     @Test
     void ownedAbilitiesAreExcludedButDifferentPlayersCanReceiveTheSameAbility() {
         TournamentParticipation alice = participant("Alice");
         TournamentParticipation bob = participant("Bob");
-        alice.getCharacter().addPerk(first);
+        alice.getCharacterInstance().addPerk(first);
 
         alice.generateShopOffers(List.of(basic, first, second, second));
         bob.generateShopOffers(List.of(second));
@@ -48,8 +48,8 @@ class ShopOffersTest {
         assertEquals(List.of(second), bob.getShopOffers());
         assertTrue(alice.selectShopAbility(alice.getShopStateVersion(), 0));
         assertTrue(bob.selectShopAbility(bob.getShopStateVersion(), 0));
-        assertTrue(alice.getCharacter().getAbilities().contains(second));
-        assertTrue(bob.getCharacter().getAbilities().contains(second));
+        assertTrue(alice.getCharacterInstance().getAbilities().contains(second));
+        assertTrue(bob.getCharacterInstance().getAbilities().contains(second));
     }
 
     @Test
@@ -65,14 +65,14 @@ class ShopOffersTest {
         assertFalse(participant.selectShopAbility(version, -1));
         assertFalse(participant.selectShopAbility(version, participant.getShopOffers().size()));
         assertEquals(version, participant.getShopStateVersion());
-        assertEquals(List.of(basic), participant.getCharacter().getAbilities());
+        assertEquals(List.of(basic), participant.getCharacterInstance().getAbilities());
 
         assertTrue(participant.selectShopAbility(version, 0));
         long selectedVersion = participant.getShopStateVersion();
         assertTrue(selectedVersion > version);
         assertFalse(participant.selectShopAbility(selectedVersion, 1));
         assertEquals(selectedVersion, participant.getShopStateVersion());
-        assertEquals(List.of(basic, selected), participant.getCharacter().getAbilities());
+        assertEquals(List.of(basic, selected), participant.getCharacterInstance().getAbilities());
     }
 
     @Test
@@ -83,18 +83,18 @@ class ShopOffersTest {
         assertFalse(eliminated.selectShopAbility(eliminated.getShopStateVersion(), 0));
         eliminated.generateShopOffers(List.of(second));
         assertTrue(eliminated.getShopOffers().isEmpty());
-        assertEquals(List.of(basic), eliminated.getCharacter().getAbilities());
+        assertEquals(List.of(basic), eliminated.getCharacterInstance().getAbilities());
 
         TournamentParticipation full = participant("Full");
         full.generateShopOffers(List.of(ability("Extra")));
-        full.getCharacter().addPerk(first);
-        full.getCharacter().addPerk(second);
-        full.getCharacter().addPerk(third);
-        assertFalse(full.getCharacter().hasFreePerkSlot());
+        full.getCharacterInstance().addPerk(first);
+        full.getCharacterInstance().addPerk(second);
+        full.getCharacterInstance().addPerk(third);
+        assertFalse(full.getCharacterInstance().hasFreePerkSlot());
         assertFalse(full.selectShopAbility(full.getShopStateVersion(), 0));
         full.generateShopOffers(List.of(ability("Another")));
         assertTrue(full.getShopOffers().isEmpty());
-        assertEquals(4, full.getCharacter().getAbilities().size());
+        assertEquals(4, full.getCharacterInstance().getAbilities().size());
     }
 
     private TournamentParticipation participant(String name) {

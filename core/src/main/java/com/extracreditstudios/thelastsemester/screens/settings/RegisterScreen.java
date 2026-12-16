@@ -12,6 +12,8 @@ import com.badlogic.gdx.utils.JsonWriter;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 
 import java.util.regex.Pattern;
 
@@ -49,6 +51,7 @@ public class RegisterScreen extends AuthScreen {
         confirmPasswordField = kit.textField(fieldTexture, "Confirm Password", true, PASSWORD_MAX);
 
 
+
         confirmPasswordField.setTextFieldListener((field, c) -> {
             if (c == '\n' || c == '\r') {
                 onRegisterPressed();
@@ -63,8 +66,11 @@ public class RegisterScreen extends AuthScreen {
 
         Table form = newForm();
         form.add(usernameField).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(passwordField).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(confirmPasswordField).height(fieldHeight).padBottom(SPACE_2).row();
+       // form.add(passwordField).height(fieldHeight).padBottom(SPACE_1).row();
+        //form.add(confirmPasswordField).height(fieldHeight).padBottom(SPACE_2).row();
+        form.add(kit.passwordWithEye(passwordField, PASSWORD_MIN)).height(fieldHeight).padBottom(SPACE_1).row();
+        form.add(kit.passwordWithEye(confirmPasswordField)).height(fieldHeight).padBottom(SPACE_2).row();
+
         form.add(registerButton).height(heightFor(buttonTexture)).padBottom(SPACE_2).row();
         addStatusRow(form);
 
@@ -262,6 +268,6 @@ public class RegisterScreen extends AuthScreen {
 
     @Override
     protected void onBack() {
-        game.goTo(new HomeScreen(game));
+        game.goTo(new LoginScreen(game));
     }
 }

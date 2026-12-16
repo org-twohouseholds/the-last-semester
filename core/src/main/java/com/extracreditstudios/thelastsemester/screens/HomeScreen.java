@@ -12,6 +12,7 @@ import com.extracreditstudios.thelastsemester.screens.character.CharacterApi;
 import com.extracreditstudios.thelastsemester.screens.character.CharacterSelectionScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 
@@ -60,8 +61,22 @@ public class HomeScreen extends BaseScreen {
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
         root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> game.goTo(new JoinLobbyScreen(game))))
+                () -> LobbyApi.join(new LobbyApi.JoinListener() {
+                    @Override
+                    public void joined() {
+                        game.goTo(new JoinLobbyScreen(game));
+                    }
+
+                    @Override
+                    public void failed(String message) {
+                        Gdx.app.log("HomeScreen", "Lobby-Beitritt fehlgeschlagen: " + message);
+                    }
+                })))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
+
+       /* root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
+                () -> game.goTo(new JoinLobbyScreen(game, "Lobby-123"))))
+            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();    */
 
         // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter
         addCarousel(stageW, stageH, stageH - headerHeight - footerHeight, footerHeight);

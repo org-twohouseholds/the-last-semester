@@ -356,8 +356,12 @@ public class ResultScreen extends BaseScreen {
         for (int i = 0; i < winners.length; i++) {
             winners[i] = players[i * 2];
         }
+        //zum Testen - später umändern
+        GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+        GameCharacter enemy = GameCharacter.ALL.get(
+            (own.index + 1) % GameCharacter.ALL.size());
 
-        game.goTo(new BattleScreen(game, winners));
+        game.goTo(new BattleScreen(game, winners, own, enemy));
     }
 
     // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)

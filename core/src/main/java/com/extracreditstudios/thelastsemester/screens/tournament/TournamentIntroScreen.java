@@ -10,6 +10,8 @@ import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
@@ -22,12 +24,12 @@ public class TournamentIntroScreen extends BaseScreen {
 
     // Platzhalter, bis die echten Spieler aus der Lobby kommen
     // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
-    private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
-    /*
+    //private static final String[] TEST_PLAYERS = {"Tom", "Tim"};
+
     private static final String[] TEST_PLAYERS = {
         "Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"
     };
-    */
+
 
     // Dateinamen: Groß-/Kleinschreibung muss genau zu den Dateien in assets/finaldesign_data passen
     private static final String BACKGROUND_FILE = "finaldesign_data/intro_bg.png";
@@ -68,9 +70,20 @@ public class TournamentIntroScreen extends BaseScreen {
 
     private boolean finished = false;
 
-    public TournamentIntroScreen(TheLastSemesterGame game) {
+    private final String[] players;
+
+    public TournamentIntroScreen(TheLastSemesterGame game, String[] players) {
         super(game);
+        this.players = players;
     }
+
+    public TournamentIntroScreen(TheLastSemesterGame game) {
+        this(game, TEST_PLAYERS);
+    }
+
+   // public TournamentIntroScreen(TheLastSemesterGame game) {
+    // super(game);
+   // }
 
     @Override
     protected void buildUi() {
@@ -113,7 +126,10 @@ public class TournamentIntroScreen extends BaseScreen {
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                    game.goTo(new BattleScreen(game, TEST_PLAYERS));
+                    GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+                    GameCharacter enemy = GameCharacter.ALL.get(
+                        (own.index + 1) % GameCharacter.ALL.size());
+                    game.goTo(new BattleScreen(game, TEST_PLAYERS, own, enemy));
                 }
             }
         }
