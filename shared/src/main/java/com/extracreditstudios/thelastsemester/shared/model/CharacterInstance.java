@@ -49,7 +49,7 @@ public class CharacterInstance {
         currentEnergy -= ability.energyCost();
 
         for(String effectName : ability.effects()){
-            ActiveEffect effect = new  ActiveEffect(effectName, effectRegistry.getEffect(effectName).getTurnDuration());
+            ActiveEffect effect = new  ActiveEffect(effectName, effectRegistry.getEffect(effectName).turnDuration());
             activeEffects.add(effect);
         }
     }

@@ -7,7 +7,7 @@ import java.util.Map;
 public class EffectRegistry {
     private final Map<String, Effect> effects = new HashMap<>();
 
-    public void register(Effect e) { effects.put(e.getName(), e); }
+    public void register(Effect e) { effects.put(e.name(), e); }
 
     public Effect getEffect(String name) {
         Effect e = effects.get(name);
