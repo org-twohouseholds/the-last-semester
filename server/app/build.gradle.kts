@@ -25,10 +25,12 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    finalizedBy(tasks.jacocoTestReport)
 }
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     dependsOn(tasks.test)
+    mustRunAfter(tasks.jacocoTestReport)
     violationRules {
         rule {
             limit {
