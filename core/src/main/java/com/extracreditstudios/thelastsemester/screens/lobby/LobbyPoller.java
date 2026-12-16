@@ -27,7 +27,8 @@ public final class LobbyPoller {
     private static final String TAG = "LobbyPoller";
     private static final Set<String> GAME_STARTED_PHASES = Set.of("FIGHT", "SHOP", "FINISHED");
 
-    public record Snapshot(List<LobbyPlayer> players, Long deadlineMillis, int maxPlayers) {}
+    public record Snapshot(List<LobbyPlayer> players, Long deadlineMillis, int maxPlayers,
+                           String lobbyId, boolean isPrivate) {}
 
     private final Consumer<Snapshot> onUpdate;
     private final Runnable onGameStart;
@@ -153,7 +154,11 @@ public final class LobbyPoller {
         onUpdate.accept(new Snapshot(
             toPlayers(lobby.get("players"), Session.getUsername()),
             number(lobby, "deadlineMillis"),
-            maxPlayers == null ? LobbyClassroom.SLOTS : maxPlayers.intValue()));
+            maxPlayers == null ? LobbyClassroom.SLOTS : maxPlayers.intValue(),
+            lobby.getString("lobbyId", null),
+            //TODO: isPrivate anpassen
+            // je nach Server-Version heißt das Feld "isPrivate" oder "private"
+            lobby.getBoolean("isPrivate", lobby.getBoolean("private", false))));
         if (!started) return true;
         onGameStart.run();
         return false;

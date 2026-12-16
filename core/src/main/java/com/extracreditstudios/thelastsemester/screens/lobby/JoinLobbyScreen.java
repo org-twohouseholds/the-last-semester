@@ -29,8 +29,22 @@ public class JoinLobbyScreen extends BaseScreen {
     private boolean left = false;
     private boolean tournamentStarted = false;
 
+    /** Wie der Screen in die Lobby kommt: zufällige Lobby, neue private Lobby oder per Code. */
+    public interface Joiner {
+        void join(LobbyApi.JoinListener listener);
+    }
+
+    private final Joiner joiner;
+
+    /** Normale Lobby (wie bisher über den Join-Button). */
     public JoinLobbyScreen(TheLastSemesterGame game) {
+        this(game, LobbyApi::join);
+    }
+
+    /** z. B. new JoinLobbyScreen(game, LobbyApi::create) oder listener -> LobbyApi.joinById(code, listener) */
+    public JoinLobbyScreen(TheLastSemesterGame game, Joiner joiner) {
         super(game);
+        this.joiner = joiner;
     }
 
     @Override
@@ -56,7 +70,7 @@ public class JoinLobbyScreen extends BaseScreen {
             poller.start();
             return;
         }
-        LobbyApi.join(new LobbyApi.JoinListener() {
+        joiner.join(new LobbyApi.JoinListener() {
             @Override
             public void joined() {
                 inLobby = true;
@@ -80,6 +94,9 @@ public class JoinLobbyScreen extends BaseScreen {
         players = snapshot.players();
         maxPlayers = snapshot.maxPlayers();
         deadlineMillis = snapshot.deadlineMillis();
+        if (bar != null && snapshot.isPrivate()) {
+            bar.setLobbyCode(snapshot.lobbyId()); // Code anzeigen, damit man ihn Freunden geben kann
+        }
         updateTimerDisplay();
         if (classroom != null) {
             showPlayers();
