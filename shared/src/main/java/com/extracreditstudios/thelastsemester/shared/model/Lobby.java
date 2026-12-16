@@ -99,7 +99,7 @@ public class Lobby {
         return winner;
     }
 
-    public Optional<Long> getTournamentWinnerAccountId() {
+    public synchronized Optional<Long> getTournamentWinnerAccountId() {
         if (tournament == null) {
             return Optional.empty();
         }
