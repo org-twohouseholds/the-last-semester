@@ -48,6 +48,18 @@ public final class BalanceConfig {
 
     public static final double HEAL_ON_DMG_HEAL= 5;
 
+    public static final double DMG_ON_DMG_RECEIVED = 5;
+
+    public static final double MAX_HEALTH_INCREASE_FOREVER_STUDENT = 20;
+
+    public static final double MAX_ENERGY_INCREASE_SLEEPING_PILL = 4;
+
+    public static final double MAX_HEALTH_INCREASE_SWEET_GRANDMA = 1;
+
+    public static final double DMG_ON_ROUND_GHOST = 4;
+
+    public static final double HEAL_ON_ATTACK_ALCOHOLIC = 6;
+
     /** Length of the shop phase in milliseconds. */
     public static final long SHOP_MILLIS = 15000L;
 

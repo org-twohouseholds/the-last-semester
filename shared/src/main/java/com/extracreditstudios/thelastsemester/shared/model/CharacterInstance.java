@@ -2,6 +2,7 @@ package com.extracreditstudios.thelastsemester.shared.model;
 
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectRegistry;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +17,7 @@ public class CharacterInstance {
     private List<ActiveEffect> activeEffects;
     private int currentHP;
     private int currentEnergy;
-    private int maxHP;
+   private int maxHP;
     private int maxEnergy;
     private double dmgAmplification;
     private double dmgReduction;
@@ -32,11 +33,13 @@ public class CharacterInstance {
         this.activeEffects = new ArrayList<>();
     }
 
-    public void takeDamage(int amount) {
+    public void takeDamage(int amount, CharacterInstance attacker) {
         if (amount < 0) {
             throw new IllegalArgumentException("Damage must not be negative: " + amount);
         }
         currentHP = Math.max(0, currentHP - amount);
+        Lobby.effectSystem.applyEffects(this, attacker, EffectTiming.AFTER_DMG_TAKEN);
+        Lobby.effectSystem.applyEffects(attacker, this, EffectTiming.AFTER_DMG_DELT);
     }
 
     public void useAbility(Ability ability, EffectRegistry effectRegistry) {
@@ -171,5 +174,14 @@ public class CharacterInstance {
     public void removeActiveEffect(ActiveEffect activeEffect) {
         this.activeEffects.remove(activeEffect);
     }
+
+    public void setMaxHP(int maxHP) {
+        this.maxHP = maxHP;
+    }
+
+    public void setMaxEnergy(int maxEnergy) {
+        this.maxEnergy = maxEnergy;
+    }
+
 
 }

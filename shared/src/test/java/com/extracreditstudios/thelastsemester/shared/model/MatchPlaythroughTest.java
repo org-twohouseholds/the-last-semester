@@ -18,7 +18,7 @@ import java.util.List;
  */
 class MatchPlaythroughTest {
 
-    private final Effect simpleHealEffect = new Effect("Basic Heal", "Dieser Effekt heilt dich einmalig um 8 Leben",EffectType.HEAL, EffectTiming.AFTER_ATTACK, 1, 8.0);
+    private final Effect simpleHealEffect = new Effect("Basic Heal", "Dieser Effekt heilt dich einmalig um 8 Leben",EffectType.HEAL, EffectTiming.AFTER_ABILITY, 1, 8.0);
     private final Ability simpleHealAbility = new Ability("Bier Trinken", 0, 0, 9, List.of(simpleHealEffect.getName()), "description", 2 );
 
     private final Ability tippen = new Ability("Tippen", 10, 0, 6, List.of(), "description", 2 );

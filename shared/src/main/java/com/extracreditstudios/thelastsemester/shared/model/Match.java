@@ -91,14 +91,14 @@ public class Match {
         TournamentParticipation second = first == participantA ? participantB : participantA;
 
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
-        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ATTACK);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
         executeAction(first, second);
-        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ATTACK);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
 
         if (!second.getCharacterInstance().isDefeated()) {
-            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ATTACK);
+            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
             executeAction(second, first);
-            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ATTACK);
+            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
         }
         pendingActions.clear();
 
@@ -195,9 +195,14 @@ public class Match {
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
         if(ability.baseDamage() != 0) {
-            target.getCharacterInstance().takeDamage((int) (ability.baseDamage() * actor.getCharacterInstance().getDmgAmplification() * target.getCharacterInstance().getDmgReduction()));
-            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_DMG_TAKEN);
+            target.getCharacterInstance().takeDamage(calculateDamage(actor.getCharacterInstance(), target.getCharacterInstance(), ability.baseDamage()), actor.getCharacterInstance());
+            Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
+            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
         }
+    }
+
+    public static int calculateDamage(CharacterInstance actor, CharacterInstance target, double value) {
+        return (int) (actor.getDmgAmplification() * target.getDmgReduction() * value);
     }
 
 
