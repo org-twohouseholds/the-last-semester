@@ -1,33 +1,27 @@
 package com.extracreditstudios.thelastsemester.screens.tournament;
 
-import com.badlogic.gdx.Gdx;
-import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
-
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
+import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
-import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
-import com.extracreditstudios.thelastsemester.screens.HomeScreen;
-//import com.extracreditstudios.thelastsemester.screens.ShopScreen;
-import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
-
 
 public class TournamentScreen extends BaseScreen {
 
     private final String[] players;
     private final DesignKit kit;
     private final boolean fillWithBots;
+    private int[] eliminateFirst; // null = normal, sonst erst ausgrauen
+    private TournamentBracket bracket;
 
     public TournamentScreen(TheLastSemesterGame game) {
         this(game, new String[]{
@@ -56,23 +50,57 @@ public class TournamentScreen extends BaseScreen {
         this.kit = new DesignKit();
     }
 
+    /** Nach Battle: zeigt alten Bracket, graut Verlierer aus, dann weiter zum neuen Bracket */
+    public TournamentScreen(TheLastSemesterGame game, String[] players, int[] eliminateFirst) {
+        this(game, players, false);
+        this.eliminateFirst = eliminateFirst;
+    }
+
     @Override
     protected void buildUi() {
         System.out.println("Spieler im TournamentScreen:");
         System.out.println(java.util.Arrays.toString(players));
         root.pad(25, 10, 20, 10);
 
-        TournamentBracket bracket = new TournamentBracket(kit, players);
+        bracket = new TournamentBracket(kit, players);
         stage.addActor(bracket.getScene());
         bracket.getScene().toBack();
 
-        // Dim-Overlay: graut den Bracket aus bis Titel weg ist
+        // Ausgrau-Modus: kein Titel, kein Countdown, direkt ausgrauen
+        if (eliminateFirst != null) {
+            root.add().grow().row();
+
+            // Quit-Button
+            Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
+            float btnW = stage.getWidth() * 0.55f;
+            float btnH = btnW * DesignKit.aspect(greenBtn) * 0.8f;
+            Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.8f, this::quitTournament);
+            root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
+
+            // Kurz warten, dann ausgrauen, dann weiter
+            bracket.getScene().addAction(Actions.sequence(
+                Actions.delay(1.0f),
+                Actions.run(() -> bracket.eliminatePlayers(eliminateFirst, () -> {
+                    String[] winners = new String[players.length / 2];
+                    for (int i = 0; i < winners.length; i++) {
+                        winners[i] = players[i * 2];
+                    }
+                    // Weiter zum neuen Bracket (normal)
+                    game.goTo(new TournamentScreen(game, winners, false));
+                }))
+            ));
+            return;
+        }
+
+        // --- Normaler Modus ---
+
+        // Dim-Overlay
         Image dim = new Image(kit.solidTexture(new com.badlogic.gdx.graphics.Color(0f, 0f, 0f, 0.55f)));
         dim.setSize(stage.getWidth(), stage.getHeight());
         dim.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
         stage.addActor(dim);
 
-        // Round-Titel als Einblendung
+        // Round-Titel
         String titleFile = players.length >= 8 ? "title_round1.png"
             : players.length >= 4 ? "title_semi.png"
             : "title_finale.png";
@@ -100,81 +128,66 @@ public class TournamentScreen extends BaseScreen {
         ));
         stage.addActor(titleImg);
 
-        // Next-Round oben rechts
-        if (players.length >= 2) {
-            TextButton btnNext = kit.button("->", "default");
-            btnNext.addListener(new ChangeListener() {
-                @Override
-                public void changed(ChangeEvent event, Actor actor) {
-                    LobbyApi.getLobbyInfo(new LobbyApi.LobbyInfoListener() {
-                        @Override
-                        public void received(String lobbyId, java.util.List<String[]> list) {
-                            Session.setLobbyId(lobbyId);
-                            String me = Session.getUsername();   // siehe Frage unten
-                            GameCharacter own = null;
-                            GameCharacter enemy = null;
+        root.add().grow().row();
 
-                            for (String[] p : list) {
-                                GameCharacter c = GameCharacter.byName(p[1]);
-                                if (p[0].equalsIgnoreCase(me)) {
-                                    own = c;
-                                } else {
-                                    enemy = c;
-                                }
-                            }
-                            if (own == null) {
-                                own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
-                            }
-                            if (enemy == null) {
-                                enemy = GameCharacter.ALL.get((own.index + 1) % GameCharacter.ALL.size());
-                            }
-                            game.goTo(new BattleScreen(game, players, own, enemy));
-                        }
+        // Countdown — nicht im Finale
+       // if (players.length > 2) {
+            Label countdownLabel = kit.whiteLabel(
+                "4",
+                new com.badlogic.gdx.graphics.Color(50f / 255f, 56f / 255f, 34f / 255f, 1f),
+                2.0f
+            );
+            countdownLabel.setPosition(
+                stage.getWidth() - 50f,
+                stage.getHeight() * 0.88f
+            );
+            countdownLabel.getColor().a = 0f;
+            stage.addActor(countdownLabel);
 
-                        @Override
-                        public void failed(String message) {
-                            Gdx.app.error("TournamentScreen", message);
-                        }
-                    });
-                }
-            });
-            root.add(btnNext).width(30).height(22).padBottom(12).row();
+            float titleDuration = 2.8f;
 
-            root.add().grow().row();
-        }
+            countdownLabel.addAction(Actions.sequence(
+                Actions.delay(titleDuration),
+                Actions.alpha(0.7f, 0.3f),
+                Actions.run(() -> countdownLabel.setText("4")),
+                Actions.delay(1f),
+                Actions.run(() -> countdownLabel.setText("3")),
+                Actions.delay(1f),
+                Actions.run(() -> countdownLabel.setText("2")),
+                Actions.delay(1f),
+                Actions.run(() -> countdownLabel.setText("1")),
+                Actions.delay(1f),
+                Actions.run(this::nextRound)
+            ));
+        //}
 
-    // Grüner Quit-Button unten (wie in der Lobby)
-    Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
-    float btnW = stage.getWidth() * 0.38f;
-    float btnH = btnW * DesignKit.aspect(greenBtn);
-    Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.2f, this::quitTournament);
+        // Quit-Button
+        Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
+        float btnW = stage.getWidth() * 0.55f;
+        float btnH = btnW * DesignKit.aspect(greenBtn) * 0.8f;
+        Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.8f, this::quitTournament);
         root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
-}
-
-private void nextRound() {
-    if (players.length <= 2) {
-        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
-    } else {
-        String[] winners = new String[players.length / 2];
-        for (int i = 0; i < winners.length; i++) {
-            winners[i] = players[i * 2];
-        }
-        game.goTo(new TournamentScreen(game, winners, false));
     }
-}
 
-private void quitTournament() {
-    LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
-}
+    private void nextRound() {
+        GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+        GameCharacter enemy = GameCharacter.ALL.get(
+            (own.index + 1) % GameCharacter.ALL.size());
+        game.goTo(new BattleScreen(game, players, own, enemy));
+    }
 
-@Override
-protected void onBack() {
-    quitTournament();
-}
+    private void quitTournament() {
+        LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
+    }
 
-@Override
-public void dispose() {
-    super.dispose();
-    kit.dispose();
-}
+    @Override
+    protected void onBack() {
+        quitTournament();
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        kit.dispose();
+    }
 }
