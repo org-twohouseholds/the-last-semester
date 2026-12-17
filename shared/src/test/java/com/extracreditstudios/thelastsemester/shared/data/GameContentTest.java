@@ -45,16 +45,16 @@ class GameContentTest {
 
     // --- Content ---
 
-    // The pool has four perks, each with its own name.
+    // The pool has eight perks, each with its own name.
     @Test
-    void thePoolHasFourDifferentPerks() {
+    void thePoolHasEightDifferentPerks() {
         List<Ability> pool = GameContent.perkPool();
         Set<String> names = new HashSet<>();
         for (Ability perk : pool) {
             names.add(perk.name());
         }
-        assertEquals(4, pool.size());
-        assertEquals(4, names.size());
+        assertEquals(8, pool.size());
+        assertEquals(8, names.size());
     }
 
     // Everybody can always act: the basic attack is free. Every perk fits into a full energy bar.
@@ -84,16 +84,15 @@ class GameContentTest {
 
     // --- Characters ---
 
-    // Only The Hacker (0) and The Bitter One (2) exist so far. The others are rejected.
+    // All 8 characters (0 to 7) exist. Other IDs are rejected.
     @Test
-    void onlyHackerAndBitterOneAreImplemented() {
-        assertTrue(GameContent.isImplemented(GameContent.HACKER));
-        assertTrue(GameContent.isImplemented(GameContent.BITTER_ONE));
-        assertFalse(GameContent.isImplemented(GameContent.ESOTERIC));
-        assertFalse(GameContent.isImplemented(GameContent.ALCOHOLIC));
+    void allEightCharactersAreImplemented() {
+        for (int id = 0; id <= 7; id++) {
+            assertTrue(GameContent.isImplemented(id));
+        }
         assertFalse(GameContent.isImplemented(-1));
-        assertThrows(IllegalArgumentException.class,
-            () -> GameContent.character(GameContent.ESOTERIC));
+        assertFalse(GameContent.isImplemented(8));
+        assertThrows(IllegalArgumentException.class, () -> GameContent.character(8));
     }
 
     // A new instance has full HP and energy, the shared basic attack and its passive for the
