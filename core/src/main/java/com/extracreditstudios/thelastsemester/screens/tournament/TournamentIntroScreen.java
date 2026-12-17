@@ -119,17 +119,12 @@ public class TournamentIntroScreen extends BaseScreen {
             timeLeft -= delta;
             if (timeLeft <= 0f) {
                 finished = true;
-                // Test, um Spiel zu skippen:
-                // game.goTo(new BattleScreen(game, TEST_PLAYERS));
                 if (SKIP_BATTLE) {
                     game.goTo(new ResultScreen(game,
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                    GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
-                    GameCharacter enemy = GameCharacter.ALL.get(
-                        (own.index + 1) % GameCharacter.ALL.size());
-                    game.goTo(new BattleScreen(game, TEST_PLAYERS, own, enemy));
+                    game.goTo(new TournamentScreen(game, players));
                 }
             }
         }
