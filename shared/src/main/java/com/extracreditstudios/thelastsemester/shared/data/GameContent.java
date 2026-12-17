@@ -23,9 +23,13 @@ public final class GameContent {
     public static final int ESOTERIC = 1;
     public static final int BITTER_ONE = 2;
     public static final int ALCOHOLIC = 3;
+    public static final int GHOST = 4;
+    public static final int SLEEPING_PILL = 5;
+    public static final int SWEET_GRANDMA = 6;
+    public static final int FOREVER_STUDENT = 7;
 
     /** The characters that are implemented so far. Add new ones here. */
-    public static final List<Integer> IMPLEMENTED_CHARACTERS = List.of(HACKER, BITTER_ONE);
+    public static final List<Integer> IMPLEMENTED_CHARACTERS = List.of(HACKER, ESOTERIC, BITTER_ONE, ALCOHOLIC, GHOST, SLEEPING_PILL, SWEET_GRANDMA, FOREVER_STUDENT);
 
     // Every effect has its name and its description as a constant.
     static final String EFFECT_ENERGY_REGEN = "Energy Regeneration";
@@ -44,6 +48,42 @@ public final class GameContent {
     private static final String EFFECT_MENSA_HEAL_DESCRIPTION =
         "Regain HP once after using the perk";
 
+    static final String EFFECT_LIGHT_DMG_AMP = "Light-Damage Amplifier";
+    private static final String EFFECT_LIGHT_DMG_AMP_DESCRIPTION =
+        "Gain a slight damage boost for the remainder of the Match";
+
+    static final String EFFECT_LIGHT_HEAL = "Light Heal";
+    private static final String EFFECT_LIGHT_HEAL_DESCRIPTION =
+        "Regain a small amount of HP once after using the perk";
+
+    static final String EFFECT_LIGHT_DMG_REDUCTION = "Light-Damage Reduction";
+    private static final String EFFECT_LIGHT_DMG_REDUCTION_DESCRIPTION = "Gain a slight damage reduction for the remainder of the Match";
+
+    static final String EFFECT_SINGULAR_ENERGY_GAIN = "Gain Energy";
+    private static final String EFFECT_SINGULAR_ENERGY_GAIN_DESCRIPTION = "Gain a good amount of Energy once";
+
+    static final String EFFECT_HEAL_ON_DMG = "Heal on Damage";
+    private static final String EFFECT_HEAL_ON_DMG_DESCRIPTION = "Gain a little health every time you take damage";
+
+    static final String EFFECT_BURN_ON_DMG = "Burn On Damage";
+    private static final String EFFECT_BURN_ON_DMG_DESCRIPTION = "Burn the enemy each time you receive damage";
+
+    static final String EFFECT_INCREASE_MAX_HEALTH = "Increase Max Health";
+    private static final String EFFECT_INCREASE_MAX_HEALTH_DESCRIPTION = "Increases the maximum amount of Health a player has";
+
+    static final String EFFECT_INCREASE_MAX_ENERGY = "Increase Max Energy";
+    private static final String EFFECT_INCREASE_MAX_ENERGY_DESCRIPTION = "Increases the maximum amount of Energy a player has";
+
+    static final String EFFECT_INCREASE_MAX_HP_BY_ONE = "Increase Max HP";
+    private static final String EFFECT_INCREASE_MAX_HP_BY_ONE_DESCRIPTION = "Increases the maximum amount of HP by 1.";
+
+    static final String EFFECT_HEAL_ON_ATTACK = "Increase HP when Attacking";
+    private static final String EFFECT_HEAL_ON_ATTACK_DESCRIPTION = "You heal every time you attack your opponent";
+
+    static final String EFFECT_DMG_ON_ROUND = "Damage every Round";
+    private static final String EFFECT_DMG_ON_ROUND_DESCRIPTION = "Damage your opponent at the end of every Turn";
+
+
     /** Remaining turns of an effect that lasts the whole fight (see ActiveEffect). */
     private static final int WHOLE_FIGHT = -1;
 
@@ -55,13 +95,22 @@ public final class GameContent {
     // Name, damage, energy cost, speed, effects, description, CP price.
     private static final List<Ability> PERKS = List.of(
         new Ability("Copy & Paste", 30, 4, 7, List.of(),
-            "Copy a classmate's answers. Fast and cheap.", 25),
+            "Copy the answers from a LLM of your liking. Fast and cheap.", 25),
         new Ability("Deadline Panic", 50, 8, 8, List.of(),
             "Panic before the deadline unleashes a huge hit. Very fast, but very expensive.", 50),
         new Ability("Mensa Special", 15, 4, 3, List.of(EFFECT_MENSA_HEAL),
             "Hit slowly, then eat a hot meal to heal yourself.", 35),
         new Ability("All-Nighter", 45, 7, 4, List.of(),
-            "Study through the night for a heavy hit. Strong, but slow.", 40));
+            "Study through the night for a heavy hit. Strong, but slow.", 40),
+        new Ability("Power Nap", 0, 4, 1, List.of(EFFECT_LIGHT_DMG_AMP, EFFECT_LIGHT_HEAL),
+            "You fell asleep in the middle of the day but you feel stronger and healthier then ever", 0),
+        new Ability( "Cheating a Test", 10, 2, 7, List.of(EFFECT_LIGHT_HEAL),
+            "You copy the answers of your opponent, bringing him in danger and benefiting you", 0),
+        new Ability("Devour Energy Drinks", 0, 0, 5, List.of(EFFECT_LIGHT_DMG_REDUCTION, EFFECT_SINGULAR_ENERGY_GAIN),
+            "You consume a high amount of Energydrinks, granting you extra energy and resistance", 0),
+        new Ability("Locking in", 0, 6, 10, List.of(EFFECT_HEAL_ON_DMG),
+            "You lock tf in. Every rock that gets thrown in your way only makes you stonger", 0)
+    );
 
     private GameContent() {
     }
@@ -79,18 +128,65 @@ public final class GameContent {
     /** An effect system that knows every effect used by the content below. */
     public static EffectSystem createEffectSystem() {
         EffectSystem effectSystem = new EffectSystem();
+
+        //+1 Energy Regen für gesamtes game
         effectSystem.getRegistry().register(new Effect(EFFECT_ENERGY_REGEN,
             EFFECT_ENERGY_REGEN_DESCRIPTION, EffectType.ENERGY_GAIN,
             EffectTiming.AFTER_TURN, WHOLE_FIGHT, BalanceConfig.ENERGY_REGEN_PER_TURN));
+
+        //bis auf Name und Beschreibung identisch zu ENERGY_REGEN
         effectSystem.getRegistry().register(new Effect(EFFECT_SHORTCUTS,
             EFFECT_SHORTCUTS_DESCRIPTION, EffectType.ENERGY_GAIN, EffectTiming.AFTER_TURN,
             WHOLE_FIGHT, BalanceConfig.HACKER_PASSIVE_ENERGY));
+
+        //Heal 4 für gesamtes game
         effectSystem.getRegistry().register(new Effect(EFFECT_CYNICISM,
             EFFECT_CYNICISM_DESCRIPTION, EffectType.HEAL, EffectTiming.AFTER_TURN,
             WHOLE_FIGHT, BalanceConfig.BITTER_ONE_PASSIVE_HEAL));
+
+        //einmalig Heal um 22
         effectSystem.getRegistry().register(new Effect(EFFECT_MENSA_HEAL,
-            EFFECT_MENSA_HEAL_DESCRIPTION, EffectType.HEAL, EffectTiming.AFTER_ATTACK, 1,
+            EFFECT_MENSA_HEAL_DESCRIPTION, EffectType.HEAL, EffectTiming.AFTER_ABILITY, 1,
             BalanceConfig.MENSA_SPECIAL_HEAL));
+
+        //einmalig Heal um 10
+        effectSystem.getRegistry().register(new Effect(EFFECT_LIGHT_HEAL, EFFECT_LIGHT_HEAL_DESCRIPTION,
+            EffectType.HEAL, EffectTiming.AFTER_ABILITY, 1, BalanceConfig.LIGHT_HEAL));
+
+        //DMG um Faktor 1.2 für rest des Matches steigern
+        effectSystem.getRegistry().register(new Effect(EFFECT_LIGHT_DMG_AMP, EFFECT_LIGHT_DMG_AMP_DESCRIPTION,
+            EffectType.DMG_AMPLIFICATION, EffectTiming.AFTER_ABILITY, 1, BalanceConfig.LIGHT_DMG_AMP));
+
+        //DMG um Faktor 0.85 für den rest des Matches senken
+        effectSystem.getRegistry().register(new Effect(EFFECT_LIGHT_DMG_REDUCTION, EFFECT_LIGHT_DMG_REDUCTION_DESCRIPTION,
+            EffectType.DMG_REDUCTION, EffectTiming.AFTER_ABILITY, 1, BalanceConfig.LIGHT_DMG_REDUCTION));
+
+        //Einmalig 5 Energy bekommen
+        effectSystem.getRegistry().register(new Effect(EFFECT_SINGULAR_ENERGY_GAIN, EFFECT_SINGULAR_ENERGY_GAIN_DESCRIPTION,
+            EffectType.ENERGY_GAIN, EffectTiming.AFTER_ABILITY, 1, BalanceConfig.SINGULAR_ENERGY_GAIN));
+
+        //Heal dich den rest des Matches jedes mal um 5 wenn du dmg bekommst
+        effectSystem.getRegistry().register(new Effect(EFFECT_HEAL_ON_DMG, EFFECT_HEAL_ON_DMG_DESCRIPTION,
+            EffectType.HEAL, EffectTiming.AFTER_DMG_TAKEN, 1000, BalanceConfig.HEAL_ON_DMG_HEAL));
+
+        effectSystem.getRegistry().register(new Effect(EFFECT_BURN_ON_DMG, EFFECT_BURN_ON_DMG_DESCRIPTION,
+            EffectType.DMG, EffectTiming.AFTER_DMG_TAKEN, WHOLE_FIGHT, BalanceConfig.DMG_ON_DMG_RECEIVED ));
+
+        effectSystem.getRegistry().register(new Effect(EFFECT_INCREASE_MAX_HEALTH, EFFECT_INCREASE_MAX_HEALTH_DESCRIPTION,
+            EffectType.MAX_HEALTH_INCREASE, EffectTiming.BEFORE_TURN, 1, BalanceConfig.MAX_HEALTH_INCREASE_FOREVER_STUDENT));
+
+        effectSystem.getRegistry().register(new Effect(EFFECT_INCREASE_MAX_ENERGY, EFFECT_INCREASE_MAX_ENERGY_DESCRIPTION,
+            EffectType.MAX_ENERGY_INCREASE, EffectTiming.BEFORE_TURN, 1, BalanceConfig.MAX_ENERGY_INCREASE_SLEEPING_PILL));
+
+        effectSystem.getRegistry().register(new Effect(EFFECT_INCREASE_MAX_HP_BY_ONE, EFFECT_INCREASE_MAX_HP_BY_ONE_DESCRIPTION,
+            EffectType.MAX_HEALTH_INCREASE, EffectTiming.AFTER_DMG_TAKEN, WHOLE_FIGHT, BalanceConfig.MAX_HEALTH_INCREASE_SWEET_GRANDMA));
+
+        effectSystem.getRegistry().register(new Effect(EFFECT_DMG_ON_ROUND, EFFECT_DMG_ON_ROUND_DESCRIPTION,
+            EffectType.DMG, EffectTiming.AFTER_TURN, WHOLE_FIGHT, BalanceConfig.DMG_ON_ROUND_GHOST));
+
+        effectSystem.getRegistry().register(new Effect(EFFECT_HEAL_ON_ATTACK, EFFECT_HEAL_ON_ATTACK_DESCRIPTION,
+            EffectType.HEAL, EffectTiming.AFTER_ATTACK_USED, WHOLE_FIGHT, BalanceConfig.HEAL_ON_ATTACK_ALCOHOLIC));
+
         return effectSystem;
     }
 
@@ -104,7 +200,19 @@ public final class GameContent {
         return switch (characterId) {
             case HACKER -> new Character("The Hacker", BalanceConfig.MAX_HP,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case ESOTERIC -> new Character("The Esoteric", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
             case BITTER_ONE -> new Character("The Bitter One", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case ALCOHOLIC -> new Character("The Alcoholic", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case GHOST -> new Character("The Ghost", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case SLEEPING_PILL -> new Character("The Sleeping Pill", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY + 4, BASIC_ATTACK);
+            case SWEET_GRANDMA -> new Character("The Sweet Grandma", BalanceConfig.MAX_HP,
+                BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
+            case FOREVER_STUDENT -> new Character("The Forever Student", BalanceConfig.MAX_HP + 20,
                 BalanceConfig.MAX_ENERGY, BASIC_ATTACK);
             default -> throw new IllegalArgumentException(
                 "Character is not implemented yet: " + characterId);
@@ -120,15 +228,23 @@ public final class GameContent {
     public static CharacterInstance newCharacterInstance(int characterId) {
         CharacterInstance instance = new CharacterInstance(character(characterId));
         instance.putActiveEffect(new ActiveEffect(EFFECT_ENERGY_REGEN, WHOLE_FIGHT));
-        instance.putActiveEffect(new ActiveEffect(passiveOf(characterId), WHOLE_FIGHT));
+        for(String s: passiveOf(characterId)){
+            instance.putActiveEffect(new ActiveEffect(s, WHOLE_FIGHT));
+        }
         return instance;
     }
 
     /** The name of the passive effect of a character. Every new character gets its own case. */
-    private static String passiveOf(int characterId) {
+    private static List<String> passiveOf(int characterId) {
         return switch (characterId) {
-            case HACKER -> EFFECT_SHORTCUTS;
-            case BITTER_ONE -> EFFECT_CYNICISM;
+            case HACKER -> List.of(EFFECT_SHORTCUTS);
+            case ESOTERIC -> List.of(EFFECT_BURN_ON_DMG);
+            case BITTER_ONE -> List.of(EFFECT_CYNICISM);
+            case ALCOHOLIC -> List.of(EFFECT_HEAL_ON_ATTACK);
+            case GHOST -> List.of(EFFECT_DMG_ON_ROUND);
+            case SLEEPING_PILL ->  List.of(EFFECT_INCREASE_MAX_ENERGY);
+            case SWEET_GRANDMA -> List.of(EFFECT_INCREASE_MAX_HP_BY_ONE);
+            case FOREVER_STUDENT -> List.of(EFFECT_INCREASE_MAX_HEALTH);
             default -> throw new IllegalArgumentException(
                 "Character is not implemented yet: " + characterId);
         };

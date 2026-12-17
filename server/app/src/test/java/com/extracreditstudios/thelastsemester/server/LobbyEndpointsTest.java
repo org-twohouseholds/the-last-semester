@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import javax.sql.DataSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -730,13 +731,13 @@ class LobbyEndpointsTest {
     }
 
     private static HttpResponse<String> tickUntilMatch(String sessionToken) throws Exception {
-        Method tick = Server.class.getDeclaredMethod("tickLobbies", long.class);
+        Method tick = Server.class.getDeclaredMethod("tickLobbies", long.class, DataSource.class);
         tick.setAccessible(true);
         long now = System.currentTimeMillis() + 61_000;
 
         HttpResponse<String> response = null;
         for (int i = 0; i < 600; i++) {
-            tick.invoke(null, now + i * 1_000L);
+            tick.invoke(null, now + i * 1_000L, ds);
             response = get(FIGHT, sessionToken);
             if (response.statusCode() == 200) {
                 return response;

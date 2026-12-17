@@ -6,18 +6,19 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDT
 
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 public class Lobby {
 
-    private String lobbyID;
+    private final String lobbyID;
 
-    private int maxPlayers = 2;
+    private final int maxPlayers = 2;
 
     private final List<Player> playerList;
 
@@ -41,10 +42,6 @@ public class Lobby {
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
         this.isPrivate = isPrivate;
-    }
-
-    public Lobby(String lobbyID, long startAfterMilis, EffectSystem effectSystem){
-        this(lobbyID, startAfterMilis, false);
     }
 
     public boolean isPrivate(){
@@ -89,6 +86,34 @@ public class Lobby {
 
     public Tournament getTournament() {
         return tournament;
+    }
+
+    public synchronized Player getTournamentWinner() {
+        if (tournament == null || tournament.getStatus() != TournamentStatus.FINISHED) {
+            throw new IllegalStateException("The lobby has no finished tournament");
+        }
+        Player winner = tournament.getTournamentWinner();
+        if (winner == null) {
+            throw new IllegalStateException("The finished tournament has no winner");
+        }
+        return winner;
+    }
+
+    public synchronized Optional<Long> getTournamentWinnerAccountId() {
+        if (tournament == null) {
+            return Optional.empty();
+        }
+        Player winner = getTournamentWinner();
+        if (winner.isBot()) {
+            return Optional.empty();
+        }
+
+        Long accountId = winner.getAccountId();
+        if (accountId == null) {
+            throw new IllegalStateException("The tournament winner has no account ID");
+        }
+
+        return Optional.of(accountId);
     }
 
     public synchronized boolean isFinished() {
@@ -141,7 +166,7 @@ public class Lobby {
             case LOBBY:
                 boolean isFull = playerList.size() >= maxPlayers;
                 if (isFull || now >= deadlineMillis) {
-                    if (playerList.size() == 0) {
+                    if (playerList.isEmpty()) {
                         finished = true;
                         break;
                     }
@@ -191,14 +216,14 @@ public class Lobby {
                 }
                 break;
             case FINISHED:
-                // TODO: Hier kann noch was für den Gewinner des Tunieres passieren
+                // TODO: Hier kann noch was für den Gewinner des Turniers passieren
                 if (now >= deadlineMillis) {
                     finished = true;
                 }
         }
     }
 
-    // creates each participants offers once when entering the shop
+    // creates each participant offers once when entering the shop
     private void enterShop(long now) {
         // Generate offers once for this shop phase.
         for (TournamentParticipation participant : tournament.getParticipants()) {
@@ -222,7 +247,7 @@ public class Lobby {
         }
     }
 
-    // start the fight with fresh timers, so shop time doesnt count
+    // start the fight with fresh timers, so shop time doesn't count
     private void enterFight(long now) {
         // Start the turn timers after the shop has ended.
         for (Match match : tournament.getCurrentBracket()) {
