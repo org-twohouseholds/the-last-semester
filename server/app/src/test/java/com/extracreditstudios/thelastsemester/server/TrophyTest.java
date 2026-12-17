@@ -11,10 +11,7 @@ import com.extracreditstudios.thelastsemester.server.security.Passwords;
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
 import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
-import com.extracreditstudios.thelastsemester.shared.model.Lobby;
-import com.extracreditstudios.thelastsemester.shared.model.Match;
-import com.extracreditstudios.thelastsemester.shared.model.Player;
-import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
+import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
@@ -30,6 +27,7 @@ import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -248,12 +246,23 @@ class TrophyTest {
 
     private static Lobby finishedLobby(long accountId) {
         Lobby lobby = lobbyWithPlayers(accountId);
-        Match finalMatch = lobby.getTournament().getCurrentBracket().get(0);
-        TournamentParticipation winnerParticipation = finalMatch.getParticipantA().getPlayer()
-                .getAccountId().equals(accountId)
-            ? finalMatch.getParticipantA() : finalMatch.getParticipantB();
-        finalMatch.determineAutoWinner(winnerParticipation);
-        lobby.getTournament().finishTournament();
+        Tournament tournament = lobby.getTournament();
+
+        TournamentParticipation winner = tournament.getParticipants().stream()
+            .filter(p -> Objects.equals(p.getPlayer().getAccountId(), accountId))
+            .findFirst()
+            .orElseThrow();
+        TournamentParticipation opponent = tournament.getParticipants().stream()
+            .filter(p -> p != winner)
+            .findFirst()
+            .orElseThrow();
+
+        Match finalMatch = new Match(winner, opponent, tournament);
+        tournament.getCurrentBracket().clear();
+        tournament.getCurrentBracket().add(finalMatch);
+
+        finalMatch.determineAutoWinner(winner);
+        tournament.finishTournament();
         lobby.setPhase(com.extracreditstudios.thelastsemester.shared.model.GamePhase.FINISHED);
         lobby.setDeadlineMillis(0L);
         return lobby;

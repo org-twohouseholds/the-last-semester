@@ -10,11 +10,7 @@ import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
-import com.extracreditstudios.thelastsemester.shared.model.Ability;
-import com.extracreditstudios.thelastsemester.shared.model.Lobby;
-import com.extracreditstudios.thelastsemester.shared.model.Match;
-import com.extracreditstudios.thelastsemester.shared.model.Player;
-import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
+import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import java.net.URI;
@@ -123,9 +119,20 @@ class SelectActionTest {
         lobby.addPlayer(bob);
 
         lobby.startTournament();
-        match = lobby.getTournament().getCurrentBracket().get(0);
-        aliceParticipation = match.getParticipantA().getPlayer().getAccountId().equals(aliceId)
-            ? match.getParticipantA() : match.getParticipantB();
+        Tournament tournament = lobby.getTournament();
+
+        aliceParticipation = tournament.getParticipants().stream()
+            .filter(p -> p.getPlayer() == alice)
+            .findFirst()
+            .orElseThrow();
+        TournamentParticipation bobParticipation = tournament.getParticipants().stream()
+            .filter(p -> p.getPlayer() == bob)
+            .findFirst()
+            .orElseThrow();
+
+        match = new Match(aliceParticipation, bobParticipation, tournament);
+        tournament.getCurrentBracket().clear();
+        tournament.getCurrentBracket().add(match);
         matchId = match.getMatchId();
         serverLobbies().add(lobby);
         serverPlayers().put(aliceId, alice);
