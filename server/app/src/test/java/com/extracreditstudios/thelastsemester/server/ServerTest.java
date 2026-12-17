@@ -240,7 +240,7 @@ class ServerTest {
             "{\"character_id\": null}",
             "{\"other\": 2}",
             "{\"character_id\": -1}", // not a selectable character
-            "{\"character_id\": 4}",
+            "{\"character_id\": 8}",
             "{\"character_id\": 2147483648}",
             "{\"character_id\": 2.5}", // not an integer
             "{\"character_id\": \"2\"}",
