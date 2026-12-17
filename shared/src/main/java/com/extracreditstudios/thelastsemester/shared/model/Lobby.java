@@ -18,7 +18,7 @@ public class Lobby {
 
     private final String lobbyID;
 
-    private final int maxPlayers = 2;
+    private final int maxPlayers = 8;
 
     private final List<Player> playerList;
 
