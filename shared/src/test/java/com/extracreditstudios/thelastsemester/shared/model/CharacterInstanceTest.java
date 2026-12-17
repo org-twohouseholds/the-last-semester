@@ -17,6 +17,7 @@ class CharacterInstanceTest {
     private final Ability attack = new Ability("Attack", 10, 0, 5, List.of(), "description", 2 );
     private final EffectRegistry registry = new EffectRegistry();
     private CharacterInstance instance;
+    private CharacterInstance attacker;
 
     @BeforeEach
     void setUp() {
@@ -36,11 +37,11 @@ class CharacterInstanceTest {
     // Schaden zieht HP ab. Bei zu viel Schaden bleibt es bei 0 (nie minus), dann ist er besiegt.
     @Test
     void damageReducesHpButNeverBelowZero() {
-        instance.takeDamage(30);
+        instance.takeDamage(30, attacker);
         assertEquals(70, instance.getCurrentHP());
 
         // Sonderfall: viel mehr Schaden als HP übrig
-        instance.takeDamage(500);
+        instance.takeDamage(500, attacker);
         assertEquals(0, instance.getCurrentHP());
         assertTrue(instance.isDefeated());
     }
@@ -48,7 +49,7 @@ class CharacterInstanceTest {
     // Heilung gibt HP zurück, aber nie mehr als die maximalen HP.
     @Test
     void healIsCappedAtMaxHp() {
-        instance.takeDamage(20);
+        instance.takeDamage(20, attacker);
         instance.flatHeal(5);
         assertEquals(85, instance.getCurrentHP());
 
@@ -60,7 +61,7 @@ class CharacterInstanceTest {
     // Ein toter Kämpfer bleibt tot, egal wie groß die Heilung ist.
     @Test
     void aDefeatedCharacterIsNotRevivedByHealing() {
-        instance.takeDamage(100);
+        instance.takeDamage(100, attacker);
 
         instance.flatHeal(10);
         assertTrue(instance.isDefeated());
