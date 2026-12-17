@@ -17,6 +17,7 @@ import com.badlogic.gdx.utils.Timer;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 
@@ -365,7 +366,8 @@ public class ShopScreen extends BaseScreen {
             GameCharacter enemy = GameCharacter.ALL.get(
                 (own.index + 1) % GameCharacter.ALL.size());
             game.goTo(
-                new BattleScreen(game, players, own, enemy));
+               // new BattleScreen(game, players, own, enemy));
+               new TournamentScreen(game, players));
         }
 
         if (timerLabel != null) {

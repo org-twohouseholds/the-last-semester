@@ -30,7 +30,7 @@ public class ChampionSelector extends Table {
     private static final float START_WIDTH = 280f;
     private static final float START_HEIGHT = 260f;
     private static final float ARROW_SIZE = 44f;
-    private static final float ARROW_DISTANCE = 2f; // Abstand zwischen Pfeil und Charakter
+    private static final float ARROW_DISTANCE = 12f; // Abstand zwischen Pfeil und Charakter
 
     /** Pfeil beim Drücken etwas dunkler, damit man den Klick sieht. */
     private static final Color ARROW_PRESSED_TINT = new Color(0.7f, 0.7f, 0.7f, 1f);

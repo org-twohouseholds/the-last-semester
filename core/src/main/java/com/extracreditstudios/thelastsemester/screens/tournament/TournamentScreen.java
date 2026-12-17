@@ -1,17 +1,17 @@
 package com.extracreditstudios.thelastsemester.screens.tournament;
 
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 
@@ -20,6 +20,7 @@ public class TournamentScreen extends BaseScreen {
     private final String[] players;
     private final DesignKit kit;
     private final boolean fillWithBots;
+    private int[] eliminateFirst; // null = normal, sonst erst ausgrauen
     private TournamentBracket bracket;
 
     public TournamentScreen(TheLastSemesterGame game) {
@@ -49,6 +50,12 @@ public class TournamentScreen extends BaseScreen {
         this.kit = new DesignKit();
     }
 
+    /** Nach Battle: zeigt alten Bracket, graut Verlierer aus, dann weiter zum neuen Bracket */
+    public TournamentScreen(TheLastSemesterGame game, String[] players, int[] eliminateFirst) {
+        this(game, players, false);
+        this.eliminateFirst = eliminateFirst;
+    }
+
     @Override
     protected void buildUi() {
         System.out.println("Spieler im TournamentScreen:");
@@ -59,13 +66,41 @@ public class TournamentScreen extends BaseScreen {
         stage.addActor(bracket.getScene());
         bracket.getScene().toBack();
 
-        // Dim-Overlay: graut den Bracket aus bis Titel weg ist
+        // Ausgrau-Modus: kein Titel, kein Countdown, direkt ausgrauen
+        if (eliminateFirst != null) {
+            root.add().grow().row();
+
+            // Quit-Button
+            Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
+            float btnW = stage.getWidth() * 0.55f;
+            float btnH = btnW * DesignKit.aspect(greenBtn) * 0.8f;
+            Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.8f, this::quitTournament);
+            root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
+
+            // Kurz warten, dann ausgrauen, dann weiter
+            bracket.getScene().addAction(Actions.sequence(
+                Actions.delay(1.0f),
+                Actions.run(() -> bracket.eliminatePlayers(eliminateFirst, () -> {
+                    String[] winners = new String[players.length / 2];
+                    for (int i = 0; i < winners.length; i++) {
+                        winners[i] = players[i * 2];
+                    }
+                    // Weiter zum neuen Bracket (normal)
+                    game.goTo(new TournamentScreen(game, winners, false));
+                }))
+            ));
+            return;
+        }
+
+        // --- Normaler Modus ---
+
+        // Dim-Overlay
         Image dim = new Image(kit.solidTexture(new com.badlogic.gdx.graphics.Color(0f, 0f, 0f, 0.55f)));
         dim.setSize(stage.getWidth(), stage.getHeight());
         dim.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
         stage.addActor(dim);
 
-        // Round-Titel als Einblendung
+        // Round-Titel
         String titleFile = players.length >= 8 ? "title_round1.png"
             : players.length >= 4 ? "title_semi.png"
             : "title_finale.png";
@@ -95,8 +130,8 @@ public class TournamentScreen extends BaseScreen {
 
         root.add().grow().row();
 
-        // Auto-Countdown nach Titel-Animation (4 Sekunden) — nicht im Finale
-        if (players.length > 2) {
+        // Countdown — nicht im Finale
+       // if (players.length > 2) {
             Label countdownLabel = kit.whiteLabel(
                 "4",
                 new com.badlogic.gdx.graphics.Color(50f / 255f, 56f / 255f, 34f / 255f, 1f),
@@ -109,7 +144,6 @@ public class TournamentScreen extends BaseScreen {
             countdownLabel.getColor().a = 0f;
             stage.addActor(countdownLabel);
 
-            // Titel-Animation dauert ~2.8s, danach Countdown starten
             float titleDuration = 2.8f;
 
             countdownLabel.addAction(Actions.sequence(
@@ -125,9 +159,9 @@ public class TournamentScreen extends BaseScreen {
                 Actions.delay(1f),
                 Actions.run(this::nextRound)
             ));
-        }
+        //}
 
-        // Grüner Quit-Button unten (wie in der Lobby)
+        // Quit-Button
         Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
         float btnW = stage.getWidth() * 0.55f;
         float btnH = btnW * DesignKit.aspect(greenBtn) * 0.8f;
@@ -136,28 +170,10 @@ public class TournamentScreen extends BaseScreen {
     }
 
     private void nextRound() {
-        if (players.length <= 2) {
-            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
-            return;
-        }
-
-        // Verlierer bestimmen (zweiter jedes Paares)
-        int[] losers = new int[players.length / 2];
-
-        for (int i = 0; i < losers.length; i++) {
-            losers[i] = i * 2 + 1;
-        }
-
-        // Erst ausgrauen, dann nächste Runde
-        bracket.eliminatePlayers(losers, () -> {
-            String[] winners = new String[players.length / 2];
-
-            for (int i = 0; i < winners.length; i++) {
-                winners[i] = players[i * 2];
-            }
-
-            game.goTo(new TournamentScreen(game, winners, false));
-        });
+        GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+        GameCharacter enemy = GameCharacter.ALL.get(
+            (own.index + 1) % GameCharacter.ALL.size());
+        game.goTo(new BattleScreen(game, players, own, enemy));
     }
 
     private void quitTournament() {
