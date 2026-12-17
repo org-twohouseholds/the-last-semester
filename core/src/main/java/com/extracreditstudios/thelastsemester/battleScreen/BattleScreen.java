@@ -327,9 +327,14 @@ public class BattleScreen extends ScreenAdapter {
         String ownName = m.self().characterName();
         GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
 
-        if (won) {
+
             // the winner sees the winner screen
-            game.goTo(new FinalWinner(game, own));
+          //  game.goTo(new FinalWinner(game, own));
+        if (won) {
+            int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                own, new int[]{myHp}, -1, players));
+
         } else {
             // the loser sees the "eliminated" result screen
             int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
