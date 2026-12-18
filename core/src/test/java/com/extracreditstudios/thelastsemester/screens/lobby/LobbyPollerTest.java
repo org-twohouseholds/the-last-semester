@@ -23,6 +23,10 @@ class LobbyPollerTest {
         events.add("update");
     }, () -> events.add("start"), code -> events.add("error " + code));
 
+    private boolean respond(int status, String body) {
+        return poller.handleResponse(status, body, 0L);
+    }
+
     @AfterEach
     void tearDown() {
         Session.end();
@@ -31,7 +35,7 @@ class LobbyPollerTest {
     @Test
     void mapsPlayersAndMarksCurrentUserButNotBots() {
         Session.start("token", "alice");
-        assertTrue(poller.handleResponse(200, """
+        assertTrue(respond(200, """
             {
               "stateVersion": 3,
               "phase": "LOBBY",
@@ -67,49 +71,89 @@ class LobbyPollerTest {
     }
 
     @Test
+    void countdownUsesServerTimeAndElapsedTimeSinceReceipt() {
+        assertTrue(poller.handleResponse(200, """
+            {"serverTimeMillis":1700000000000,"deadlineMillis":1700000003500}
+            """, 50_000));
+
+        assertEquals(4, poller.secondsRemaining(50_000));
+        assertEquals(3, poller.secondsRemaining(50_500));
+        assertEquals(1, poller.secondsRemaining(53_499));
+        assertEquals(0, poller.secondsRemaining(53_500));
+        assertEquals(0, poller.secondsRemaining(60_000));
+        assertEquals(List.of("update"), events);
+    }
+
+    @Test
+    void unchangedVersionResyncsCountdownWithoutRedrawingPlayers() {
+        assertTrue(poller.handleResponse(200, """
+            {"stateVersion":7,"serverTimeMillis":1000,"deadlineMillis":11000}
+            """, 500));
+        assertEquals(10, poller.secondsRemaining(500));
+
+        assertTrue(poller.handleResponse(200, """
+            {"stateVersion":7,"serverTimeMillis":4000,"deadlineMillis":11000}
+            """, 1_500));
+        assertEquals(7, poller.secondsRemaining(1_500));
+        assertTrue(poller.handleResponse(204, "", 2_500));
+        assertEquals(6, poller.secondsRemaining(2_500));
+        assertEquals(List.of("update"), events);
+    }
+
+    @Test
+    void hidesCountdownWithoutTimingDataAndClampsExpiredDeadlines() {
+        assertTrue(respond(200, "{\"serverTimeMillis\":2000,\"deadlineMillis\":1000}"));
+        assertEquals(0, poller.secondsRemaining(0));
+        assertTrue(respond(200, "{\"deadlineMillis\":1700000003500}"));
+        assertEquals(-1, poller.secondsRemaining(0));
+        assertTrue(respond(200, "{\"serverTimeMillis\":2000,\"deadlineMillis\":null}"));
+        assertEquals(-1, poller.secondsRemaining(0));
+    }
+
+    @Test
     void deduplicatesVersionsAndStartsGameAfterFinalRoster() {
         String v0 = "{\"stateVersion\":0,\"phase\":\"LOBBY\",\"players\":[{\"username\":\"Alice\"}]}";
         String v1 = "{\"stateVersion\":1,\"phase\":\"LOBBY\",\"players\":[{\"username\":\"Alice\"},{\"username\":\"Bob\"}]}";
         String shopSameVersion = "{\"stateVersion\":1,\"phase\":\"shop\",\"players\":[{\"username\":\"Alice\"},{\"username\":\"Bot 1\",\"bot\":true}]}";
 
-        assertTrue(poller.handleResponse(200, v0));
-        assertTrue(poller.handleResponse(200, v0));
-        assertTrue(poller.handleResponse(204, ""));
-        assertTrue(poller.handleResponse(200, v1));
+        assertTrue(respond(200, v0));
+        assertTrue(respond(200, v0));
+        assertTrue(respond(204, ""));
+        assertTrue(respond(200, v1));
         assertEquals(List.of("update", "update"), events);
         assertNull(updates.get(1).deadlineMillis());
         assertEquals(LobbyClassroom.SLOTS, updates.get(1).maxPlayers());
 
-        assertFalse(poller.handleResponse(200, shopSameVersion));
+        assertFalse(respond(200, shopSameVersion));
         assertEquals(List.of("update", "update", "update", "start"), events);
         assertEquals("Bot 1", updates.get(2).players().get(1).name);
     }
 
     @Test
     void finishedPhaseAlsoStartsGame() {
-        assertFalse(poller.handleResponse(200, "{\"phase\":\"FINISHED\",\"players\":[]}"));
+        assertFalse(respond(200, "{\"phase\":\"FINISHED\",\"players\":[]}"));
         assertEquals(List.of("update", "start"), events);
     }
 
     @Test
     void retriesOnBadAnswersAndStopsOnAuthLobbyOrVersionErrors() {
         for (String body : new String[] {"", "null", "{invalid", "[1,2,3]", null}) {
-            assertTrue(poller.handleResponse(200, body), String.valueOf(body));
+            assertTrue(respond(200, body), String.valueOf(body));
         }
-        assertTrue(poller.handleResponse(500, "<html>Bad Gateway</html>"));
+        assertTrue(respond(500, "<html>Bad Gateway</html>"));
         assertTrue(events.isEmpty());
 
         // falsche Typen dürfen nicht abstürzen: Zahl fehlt dann einfach
-        assertTrue(poller.handleResponse(200,
+        assertTrue(respond(200,
             "{\"stateVersion\":\"x\",\"deadlineMillis\":{},\"maxPlayers\":\"8\",\"players\":42}"));
         LobbyPoller.Snapshot s = updates.get(0);
         assertNull(s.deadlineMillis());
         assertEquals(LobbyClassroom.SLOTS, s.maxPlayers());
         assertTrue(s.players().isEmpty());
 
-        assertFalse(poller.handleResponse(401, null));
-        assertFalse(poller.handleResponse(409, ""));
-        assertFalse(poller.handleResponse(426, ""));
+        assertFalse(respond(401, null));
+        assertFalse(respond(409, ""));
+        assertFalse(respond(426, ""));
         assertEquals(List.of("update", "error 401", "error 409", "error 426"), events);
     }
 

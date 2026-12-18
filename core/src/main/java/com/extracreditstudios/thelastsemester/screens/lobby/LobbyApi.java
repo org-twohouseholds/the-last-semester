@@ -19,6 +19,7 @@ public final class LobbyApi {
 
     private static final String PROTOCOL_VERSION = "1.0.0";
 
+    static final int CONNECTION_LOST = -1;
     private static final int STATUS_OK = 204;
     private static final int STATUS_UNAUTHORIZED = 401;
     private static final int STATUS_CONFLICT = 409;
@@ -449,6 +450,7 @@ public final class LobbyApi {
     /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
     public static String errorMessage(int code) {
         return switch (code) {
+            case CONNECTION_LOST -> "Lost connection to the server.";
             case STATUS_UNAUTHORIZED -> "Please log in again.";
             case STATUS_CONFLICT -> "You are no longer in a lobby.";
             case STATUS_OUTDATED -> "Please update the game.";
