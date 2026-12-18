@@ -190,7 +190,7 @@ public class JoinLobbyScreen extends BaseScreen {
         }
     }
 
-    /** Nach einem Fehler gibt es auf dem Server nichts zu verlassen, sonst erst /api/lobby/quit. */
+    /** Wer beigetreten ist, verlässt die Lobby erst über /api/lobby/quit, auch nach einem Fehler. */
     private void leaveLobby() {
         if (left) {
             return;
@@ -201,7 +201,7 @@ public class JoinLobbyScreen extends BaseScreen {
         Gdx.app.log("Lobby", "Leave Lobby");
 
         Runnable goHome = () -> game.goTo(new HomeScreen(game));
-        if (inLobby && !showingError) {
+        if (inLobby) {
             LobbyApi.quit(goHome);
         } else {
             goHome.run();
