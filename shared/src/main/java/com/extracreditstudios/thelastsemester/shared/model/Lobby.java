@@ -18,7 +18,10 @@ public class Lobby {
 
     private final String lobbyID;
 
-    private final int maxPlayers = 2;
+    // Size of a normal lobby. Must be a power of 2, because of the tournament bracket.
+    public static final int DEFAULT_MAX_PLAYERS = 8;
+
+    private final int maxPlayers;
 
     private final List<Player> playerList;
 
@@ -37,7 +40,17 @@ public class Lobby {
     private final boolean isPrivate;
 
     public Lobby(String lobbyID, long startAfterMilis,boolean isPrivate) {
+        this(lobbyID, startAfterMilis, isPrivate, DEFAULT_MAX_PLAYERS);
+    }
+
+    // A smaller lobby (e.g. 2 players) is for tests that need one known 1v1 match.
+    public Lobby(String lobbyID, long startAfterMilis, boolean isPrivate, int maxPlayers) {
+        // same check as Kim's branch: only full knockout brackets
+        if (maxPlayers != 2 && maxPlayers != 4 && maxPlayers != 8) {
+            throw new IllegalArgumentException("Lobby size must be 2, 4 or 8");
+        }
         this.lobbyID = lobbyID;
+        this.maxPlayers = maxPlayers;
         playerList = new ArrayList<>();
         phase = GamePhase.LOBBY;
         deadlineMillis = System.currentTimeMillis() + startAfterMilis;
@@ -196,6 +209,8 @@ public class Lobby {
                     enterPhase(GamePhase.FINISHED, now + 60000L);
                 }
                 if (allDone && tournament.getCurrentBracket().size() > 1) {
+                    // TODO: A player who wins and then quits stays in the next round (random moves
+                    // after each turn timer) and can still win the tournament. Decision open with server team.
                     tournament.advanceRound(now);
                     // prepare new offers for next shop phase
                     enterShop(now);
