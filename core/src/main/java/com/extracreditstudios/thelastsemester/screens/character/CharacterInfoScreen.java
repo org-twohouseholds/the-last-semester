@@ -25,12 +25,12 @@ public class CharacterInfoScreen extends BaseScreen {
 
     private static final String TAG = "CharacterInfoScreen";
 
-    // Name sitzt höher als früher (496), damit der Passiv-Zettel über dem Choose-Button Platz hat
-    private static final float NAME_Y = 430f;
+    // Name sitzt höher als früher (496), damit auch ein langer Passiv-Zettel (Esoteric) über dem Choose-Button Platz hat
+    private static final float NAME_Y = 380f;
 
     // Passiv-Zettel rechts unter dem Namen: linke obere Ecke und Breite, Höhe ergibt sich aus dem Text
     private static final float PASSIVE_LEFT = 202f;
-    private static final float PASSIVE_TOP = 500f;
+    private static final float PASSIVE_TOP = 456f;
     private static final float PASSIVE_WIDTH = 192f;
     private static final Color PASSIVE_VALUE_COLOR = new Color(0.16f, 0.36f, 0.27f, 1f); // Tafelgrün
 

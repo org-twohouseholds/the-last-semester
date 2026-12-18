@@ -28,9 +28,9 @@ class EffectTextTest {
 
     @Test
     void multipliersAreShownAsPercent() {
-        assertEquals("+20% damage",
+        assertEquals("+20% damage for the rest of the fight",
             EffectText.value(effect(EffectType.DMG_AMPLIFICATION, EffectTiming.AFTER_ABILITY, 1.2)));
-        assertEquals("-15% damage taken",
+        assertEquals("-15% damage taken for the rest of the fight",
             EffectText.value(effect(EffectType.DMG_REDUCTION, EffectTiming.AFTER_ABILITY, 0.85)));
     }
 

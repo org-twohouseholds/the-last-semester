@@ -30,7 +30,7 @@ public final class CharacterApi {
         }
         Session.markCharacterSynced();
 
-        // Server zÃ¤hlt die Charaktere anders als GameCharacter -> ID aus GameContent nehmen
+        // Server zählt die Charaktere anders als GameCharacter -> ID aus GameContent nehmen
         int serverId = character.contentId();
         String jsonBody = "{\"character_id\":" + serverId + "}";
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()

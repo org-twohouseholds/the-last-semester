@@ -74,7 +74,7 @@ public class HomeScreen extends BaseScreen {
         // flexibler Platz schiebt die Buttons nach unten
         root.add().expandY().row();
 
-        // Characters und Attacks nebeneinander, zusammen so breit wie Join. Ohne LÃ¼cke, weil
+        // Characters und Attacks nebeneinander, zusammen so breit wie Join. Ohne Lücke, weil
         // Name und Punkte der Charakter-Auswahl hinter diesen Buttons liegen und sonst durchschauen.
         float halfWidth = BUTTON_WIDTH / 2f;
         Table infoButtons = new Table();

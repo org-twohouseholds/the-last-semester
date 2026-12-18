@@ -2,7 +2,7 @@ package com.extracreditstudios.thelastsemester.screens.character;
 
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
 
-// Kurzer Text mit dem Wert eines Effekts fÃ¼r die Info-Screens, z.B. "+1 energy every turn".
+// Kurzer Text mit dem Wert eines Effekts für die Info-Screens, z.B. "+1 energy every turn".
 // Die Werte kommen aus GameContent/BalanceConfig, damit der Text beim Balancing stimmt.
 public final class EffectText {
 
@@ -32,14 +32,24 @@ public final class EffectText {
         return Math.round(share * 100) + "%";
     }
 
-    // Passive laufen den ganzen Kampf, Effekte von Attacken greifen einmal nach dem Einsatz
+    // Passive laufen den ganzen Kampf, Effekte von Attacken greifen einmal nach dem Einsatz.
+    // Schaden-Boni und -Reduktion von Attacken halten aber bis Kampfende und stapeln sich.
+    // BEFORE_TURN löst die Kampflogik nie aus, der Bonus steckt im Startwert (GameContent.character).
     private static String when(Effect effect) {
         return switch (effect.timing()) {
-            case BEFORE_TURN, AFTER_TURN -> "every turn";
+            case BEFORE_TURN -> "";
+            case AFTER_TURN -> "every turn";
             case AFTER_ATTACK_USED -> "per attack";
             case AFTER_ATTACK_RECEIVED, AFTER_DMG_TAKEN -> "when you are hit";
             case AFTER_DMG_DELT -> "when you deal damage";
-            case BEFORE_ABILITY, AFTER_ABILITY -> "";
+            case BEFORE_ABILITY, AFTER_ABILITY -> isMultiplier(effect) ? "for the rest of the fight" : "";
+        };
+    }
+
+    private static boolean isMultiplier(Effect effect) {
+        return switch (effect.type()) {
+            case DMG_AMPLIFICATION, DMG_REDUCTION -> true;
+            default -> false;
         };
     }
 }

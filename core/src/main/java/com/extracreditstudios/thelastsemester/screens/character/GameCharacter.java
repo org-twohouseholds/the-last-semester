@@ -137,7 +137,12 @@ public class GameCharacter {
             case "The Hacker" -> GameContent.HACKER;
             case "The Bitter One" -> GameContent.BITTER_ONE;
             case "The Esoteric" -> GameContent.ESOTERIC;
-            default -> GameContent.ALCOHOLIC;
+            case "The Alcoholic" -> GameContent.ALCOHOLIC;
+            case "The Ghost" -> GameContent.GHOST;
+            case "The Sleeping Pill" -> GameContent.SLEEPING_PILL;
+            case "The Sweet Grandma" -> GameContent.SWEET_GRANDMA;
+            case "The Forever Student" -> GameContent.FOREVER_STUDENT;
+            default -> throw new IllegalStateException("No GameContent id for " + displayName);
         };
     }
 

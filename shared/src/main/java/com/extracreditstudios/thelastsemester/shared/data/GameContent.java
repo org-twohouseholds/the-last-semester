@@ -97,7 +97,7 @@ public final class GameContent {
     // Name, damage, energy cost, speed, effects, description, CP price.
     private static final List<Ability> PERKS = List.of(
         new Ability("Copy & Paste", 30, 4, 7, List.of(),
-            "Copy the answers from a LLM of your liking. Fast and cheap.", 25),
+            "Copy the answers from an LLM of your liking. Fast and cheap.", 25),
         new Ability("Deadline Panic", 50, 8, 8, List.of(),
             "Panic before the deadline unleashes a huge hit. Very fast, but very expensive.", 50),
         new Ability("Mensa Special", 15, 4, 3, List.of(EFFECT_MENSA_HEAL),
@@ -105,13 +105,14 @@ public final class GameContent {
         new Ability("All-Nighter", 45, 7, 4, List.of(),
             "Study through the night for a heavy hit. Strong, but slow.", 40),
         new Ability("Power Nap", 0, 4, 1, List.of(EFFECT_LIGHT_DMG_AMP, EFFECT_LIGHT_HEAL),
-            "You fell asleep in the middle of the day but you feel stronger and healthier then ever", 0),
+            "You fell asleep in the middle of the day but you feel stronger and healthier than ever", 0),
         new Ability( "Cheating a Test", 10, 2, 7, List.of(EFFECT_LIGHT_HEAL),
             "You copy the answers of your opponent, bringing him in danger and benefiting you", 0),
         new Ability("Devour Energy Drinks", 0, 0, 5, List.of(EFFECT_LIGHT_DMG_REDUCTION, EFFECT_SINGULAR_ENERGY_GAIN),
-            "You consume a high amount of Energydrinks, granting you extra energy and resistance", 0),
+            "You consume a high amount of energy drinks, granting you extra energy and resistance"
+            , 0),
         new Ability("Locking in", 0, 6, 10, List.of(EFFECT_HEAL_ON_DMG),
-            "You lock tf in. Every rock that gets thrown in your way only makes you stonger", 0)
+            "You lock in. Every rock that gets thrown in your way only makes you stronger", 0)
     );
 
     private GameContent() {
