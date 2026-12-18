@@ -5,9 +5,11 @@ import com.extracreditstudios.thelastsemester.shared.model.Character;
 import com.extracreditstudios.thelastsemester.shared.model.CharacterInstance;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectRegistry;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -95,7 +97,7 @@ public final class GameContent {
     // Name, damage, energy cost, speed, effects, description, CP price.
     private static final List<Ability> PERKS = List.of(
         new Ability("Copy & Paste", 30, 4, 7, List.of(),
-            "Copy the answers from a LLM of your liking. Fast and cheap.", 25),
+            "Copy the answers from an LLM of your liking. Fast and cheap.", 25),
         new Ability("Deadline Panic", 50, 8, 8, List.of(),
             "Panic before the deadline unleashes a huge hit. Very fast, but very expensive.", 50),
         new Ability("Mensa Special", 15, 4, 3, List.of(EFFECT_MENSA_HEAL),
@@ -103,13 +105,14 @@ public final class GameContent {
         new Ability("All-Nighter", 45, 7, 4, List.of(),
             "Study through the night for a heavy hit. Strong, but slow.", 40),
         new Ability("Power Nap", 0, 4, 1, List.of(EFFECT_LIGHT_DMG_AMP, EFFECT_LIGHT_HEAL),
-            "You fell asleep in the middle of the day but you feel stronger and healthier then ever", 0),
+            "You fell asleep in the middle of the day but you feel stronger and healthier than ever", 0),
         new Ability( "Cheating a Test", 10, 2, 7, List.of(EFFECT_LIGHT_HEAL),
             "You copy the answers of your opponent, bringing him in danger and benefiting you", 0),
         new Ability("Devour Energy Drinks", 0, 0, 5, List.of(EFFECT_LIGHT_DMG_REDUCTION, EFFECT_SINGULAR_ENERGY_GAIN),
-            "You consume a high amount of Energydrinks, granting you extra energy and resistance", 0),
+            "You consume a high amount of energy drinks, granting you extra energy and resistance"
+            , 0),
         new Ability("Locking in", 0, 6, 10, List.of(EFFECT_HEAL_ON_DMG),
-            "You lock tf in. Every rock that gets thrown in your way only makes you stonger", 0)
+            "You lock in. Every rock that gets thrown in your way only makes you stronger", 0)
     );
 
     private GameContent() {
@@ -232,6 +235,29 @@ public final class GameContent {
             instance.putActiveEffect(new ActiveEffect(s, WHOLE_FIGHT));
         }
         return instance;
+    }
+
+    /** The passive effects of a character with name, description and value, e.g. for the client. */
+    public static List<Effect> passiveEffects(int characterId) {
+        return lookUp(passiveOf(characterId));
+    }
+
+    /** The effects an ability triggers, with name, description and value, e.g. for the client. */
+    public static List<Effect> effectsOf(Ability ability) {
+        return lookUp(ability.effects());
+    }
+
+    private static List<Effect> lookUp(List<String> effectNames) {
+        EffectRegistry registry = createEffectSystem().getRegistry();
+        List<Effect> effects = new ArrayList<>();
+        for (String name : effectNames) {
+            Effect effect = registry.getEffect(name);
+            if (effect == null) {
+                throw new IllegalStateException("Effect is not registered: " + name);
+            }
+            effects.add(effect);
+        }
+        return effects;
     }
 
     /** The name of the passive effect of a character. Every new character gets its own case. */

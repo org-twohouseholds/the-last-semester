@@ -12,6 +12,7 @@ import com.extracreditstudios.thelastsemester.shared.model.Match;
 import com.extracreditstudios.thelastsemester.shared.model.Player;
 import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +35,33 @@ class GameContentTest {
             .filter(ability -> ability.name().equals(name))
             .findFirst()
             .orElseThrow();
+    }
+
+    @Test
+    void everyImplementedCharacterHasADescribedPassive() {
+        for (int id : GameContent.IMPLEMENTED_CHARACTERS) {
+            List<Effect> passive = GameContent.passiveEffects(id);
+            assertFalse(passive.isEmpty(), "no passive for character " + id);
+            for (Effect effect : passive) {
+                assertFalse(effect.description().isBlank(), "no description for " + effect.name());
+            }
+        }
+        assertEquals("Shortcuts", GameContent.passiveEffects(GameContent.HACKER).get(0).name());
+        assertEquals("Cynicism", GameContent.passiveEffects(GameContent.BITTER_ONE).get(0).name());
+    }
+
+    @Test
+    void everyEffectOfTheBasicAttackAndThePerksIsRegistered() {
+        assertTrue(GameContent.effectsOf(GameContent.basicAttack()).isEmpty());
+        for (Ability perk : GameContent.perkPool()) {
+            List<Effect> effects = GameContent.effectsOf(perk);
+            assertEquals(perk.effects().size(), effects.size(), perk.name());
+            for (Effect effect : effects) {
+                assertFalse(effect.description().isBlank(), "no description for " + effect.name());
+            }
+        }
+        assertEquals(List.of("Light-Damage Amplifier", "Light Heal"),
+            GameContent.effectsOf(perk("Power Nap")).stream().map(Effect::name).toList());
     }
 
     private static void playTurn(Match match, TournamentParticipation a, Ability choiceA,
