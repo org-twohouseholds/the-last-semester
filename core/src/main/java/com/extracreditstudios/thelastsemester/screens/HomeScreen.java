@@ -4,7 +4,10 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.character.ChampionSelector;
@@ -15,6 +18,9 @@ import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +29,7 @@ import java.util.List;
 public class HomeScreen extends BaseScreen {
 
     private final DesignKit kit = new DesignKit();
+    private static boolean firstVisit = true;
 
     public HomeScreen(TheLastSemesterGame game) {
         super(game);
@@ -41,7 +48,7 @@ public class HomeScreen extends BaseScreen {
         float titleWidth = stageW * 0.55f;
         float titleHeight = titleWidth * DesignKit.aspect(titleTexture);
 
-        // Kopf: Zahnrad und Titel, Fuß: zwei Buttons
+        // Kopf: Zahnrad und Titel, Fuss: zwei Buttons
         float headerHeight = 10 + 64 + 4 + titleHeight;
         float footerHeight = 2 * buttonHeight + 18 + 40;
 
@@ -53,30 +60,25 @@ public class HomeScreen extends BaseScreen {
         title.setScaling(Scaling.fit);
         root.add(title).width(titleWidth).height(titleHeight).padTop(4).row();
 
+        if (firstVisit) {
+            title.addAction(Actions.sequence(
+                Actions.delay(1.0f),
+                Actions.fadeOut(0.5f)
+            ));
+        } else {
+            title.getColor().a = 0f;
+        }
+
         // flexibler Platz schiebt die Buttons nach unten
         root.add().expandY().row();
 
-        root.add(kit.whiteImageButton("Character", greenTexture, 1.5f,
+        root.add(kit.whiteImageButton("See all Characters", greenTexture, 1.5f,
                 () -> game.goTo(new CharacterSelectionScreen(game))))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
-        root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> LobbyApi.join(new LobbyApi.JoinListener() {
-                    @Override
-                    public void joined() {
-                        game.goTo(new JoinLobbyScreen(game));
-                    }
-
-                    @Override
-                    public void failed(String message) {
-                        Gdx.app.log("HomeScreen", "Lobby-Beitritt fehlgeschlagen: " + message);
-                    }
-                })))
+        // Join oeffnet jetzt eine Auswahl: zufaellige Lobby, private Lobby erstellen oder per Code
+        root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f, this::showPlayPopup))
             .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();
-
-       /* root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f,
-                () -> game.goTo(new JoinLobbyScreen(game, "Lobby-123"))))
-            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(40).row();    */
 
         // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter
         addCarousel(stageW, stageH, stageH - headerHeight - footerHeight, footerHeight);
@@ -88,42 +90,12 @@ public class HomeScreen extends BaseScreen {
         background.toBack();
     }
 
-
-    /* private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
-
-        ChampionSelector selector = new ChampionSelector(kit, GameCharacter.ALL, kit.texture(DesignKit.ARROW), true);
-
-        float freeHeight = Math.max(150f, availableHeight);
-        float championHeight = freeHeight * 1.7f;
-        float championWidth = Math.min(stageW - 100, championHeight * 0.38f); // 100 = Platz für die Pfeile
-
-        selector.setChampionSize(championWidth, championHeight);
-        selector.setArrowTopPadding(Math.max(0f, 0.30f * championHeight - 22)); // Pfeile auf 30 % der Höhe
-        selector.pack();
-
-
-        float overhang = championHeight - freeHeight;
-        selector.setPosition((stageW - selector.getWidth()) / 2f, footerHeight - overhang + 50);
-
-        Group layer = new Group();
-        layer.setTouchable(Touchable.childrenOnly);
-        layer.setSize(stageW, stageH);
-        layer.addActor(selector);
-
-        stage.addActor(layer);
-        layer.toBack();
-    }
-
-     */
-
     private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
-        // MVP: nur die sichtbaren Charaktere im Karussell
         List<GameCharacter> shown = new ArrayList<>();
         for (int index : CharacterSelectionScreen.VISIBLE) {
             shown.add(GameCharacter.ALL.get(index));
         }
 
-        // ist mein Charakter nicht dabei, nehme ich den ersten sichtbaren
         int start = 0;
         boolean found = false;
         for (int i = 0; i < shown.size(); i++) {
@@ -141,21 +113,16 @@ public class HomeScreen extends BaseScreen {
 
         if (!Session.isCharacterSynced()) {
             GameCharacter defaultChar = GameCharacter.ALL.get(Session.getSelectedCharacterId());
-            Gdx.app.log("HomeScreen", "Champion gewählt (Default): " + defaultChar.displayName);
+            Gdx.app.log("HomeScreen", "Champion gewaehlt (Default): " + defaultChar.displayName);
             CharacterApi.select(defaultChar, null);
         }
 
-        selector.setSelectionListener(character -> {
-            Gdx.app.log("HomeScreen", "Champion gewählt: " + character.displayName);
-            CharacterApi.select(character, null);
-        });
-
         float freeHeight = Math.max(150f, availableHeight);
         float championHeight = freeHeight * 1.7f;
-        float championWidth = Math.min(stageW - 100, championHeight * 0.38f); // 100 = Platz für die Pfeile
+        float championWidth = Math.min(stageW - 180, championHeight * 0.38f);
 
         selector.setChampionSize(championWidth, championHeight);
-        selector.setArrowTopPadding(Math.max(0f, 0.30f * championHeight - 22)); // Pfeile auf 30 % der Höhe
+        selector.setArrowTopPadding(Math.max(0f, 0.30f * championHeight - 22));
         selector.pack();
 
         float overhang = championHeight - freeHeight;
@@ -168,6 +135,194 @@ public class HomeScreen extends BaseScreen {
 
         stage.addActor(layer);
         layer.toBack();
+
+        // --- Glow + Bubble nur beim allerersten Besuch ---
+        if (firstVisit) {
+            Actor leftArrow = selector.getCells().get(0).getActor();
+            Actor rightArrow = selector.getCells().get(2).getActor();
+
+            for (Actor arrow : new Actor[]{leftArrow, rightArrow}) {
+                com.badlogic.gdx.graphics.Pixmap pm = new com.badlogic.gdx.graphics.Pixmap(64, 64, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+                pm.setColor(1f, 1f, 0.8f, 1f);
+                pm.fillCircle(31, 31, 31);
+                Texture glowTex = new Texture(pm);
+                pm.dispose();
+
+                Image glow = new Image(glowTex);
+                glow.setTouchable(Touchable.disabled);
+                glow.setColor(1f, 1f, 0.8f, 0f);
+                float gw = arrow.getWidth() + 30f;
+                float gh = arrow.getHeight() + 30f;
+                float gx = arrow.getX() + selector.getX() - 15f;
+                float gy = arrow.getY() + selector.getY() - 15f;
+                glow.setBounds(gx, gy, gw, gh);
+                glow.addAction(Actions.sequence(
+                    Actions.delay(1.8f),
+                    Actions.alpha(0.4f, 0.8f), Actions.alpha(0f, 0.8f),
+                    Actions.alpha(0.4f, 0.8f), Actions.alpha(0f, 0.8f),
+                    Actions.alpha(0.4f, 0.8f), Actions.alpha(0f, 0.8f),
+                    Actions.removeActor()
+                ));
+                layer.addActor(glow);
+            }
+
+            // --- Sprechblase ---
+            Texture bubbleTex = kit.texture("finaldesign_data/bubble_bracket.png");
+            Image bubble = new Image(bubbleTex);
+            float bubbleW = 240f;
+            float bubbleH = bubbleW * DesignKit.aspect(bubbleTex);
+            float bubbleX = (stageW - bubbleW) / 2f + 10f;
+            float bubbleY = selector.getY() + selector.getHeight() - 120f;
+            bubble.setBounds(bubbleX, bubbleY, bubbleW, bubbleH);
+
+            Label hintText = kit.whiteLabel("You can also\nchoose your\ncharacter here!", Color.BLACK, 1.2f);
+            hintText.setAlignment(Align.center);
+            hintText.setBounds(bubbleX, bubbleY + bubbleH * 0.4f, bubbleW, bubbleH * 0.5f);
+            bubble.getColor().a = 0f;
+            hintText.getColor().a = 0f;
+
+            bubble.addAction(Actions.sequence(
+                Actions.delay(1.8f), Actions.fadeIn(0.3f),
+                Actions.delay(3.0f), Actions.fadeOut(0.8f), Actions.removeActor()
+            ));
+            hintText.addAction(Actions.sequence(
+                Actions.delay(1.8f), Actions.fadeIn(0.3f),
+                Actions.delay(3.0f), Actions.fadeOut(0.8f), Actions.removeActor()
+            ));
+
+            layer.addActor(bubble);
+            layer.addActor(hintText);
+
+            firstVisit = false;
+        }
+
+        // --- Ausgewaehlter Name ---
+        GameCharacter startChar = shown.get(start);
+        Label nameLabel = kit.whiteLabel(startChar.displayName, Color.WHITE, 1.1f);
+        nameLabel.setAlignment(Align.center);
+        float nameY = 155f;
+        nameLabel.setBounds(0, nameY, stageW, 30f);
+        layer.addActor(nameLabel);
+
+        // --- Dots ---
+        float dotSize = 12f;
+        float dotGap = 8f;
+        float dotsWidth = shown.size() * dotSize + (shown.size() - 1) * dotGap;
+        float dotsX = (stageW - dotsWidth) / 2f;
+        float dotsY = 135f;
+        Image[] dots = new Image[shown.size()];
+        for (int i = 0; i < shown.size(); i++) {
+            com.badlogic.gdx.graphics.Pixmap dp = new com.badlogic.gdx.graphics.Pixmap(32, 32, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+            dp.setColor(Color.WHITE);
+            dp.fillCircle(15, 15, 15);
+            dots[i] = new Image(new Texture(dp));
+            dp.dispose();
+            dots[i].setBounds(dotsX + i * (dotSize + dotGap), dotsY, dotSize, dotSize);
+            dots[i].setColor(1f, 1f, 1f, i == start ? 1f : 0.3f);
+            layer.addActor(dots[i]);
+        }
+
+        selector.setSelectionListener(character -> {
+            Gdx.app.log("HomeScreen", "Champion gewaehlt: " + character.displayName);
+            CharacterApi.select(character, null);
+            nameLabel.setText(character.displayName);
+            for (int i = 0; i < dots.length; i++) {
+                dots[i].setColor(1f, 1f, 1f, shown.get(i) == character ? 1f : 0.3f);
+            }
+        });
+    }
+
+    // ---------- Private Lobbys ----------
+
+    private DesignKit.Popup popup;
+    private TextField codeField;
+    private Label codeStatus;
+
+    /** Auswahl nach "Join": zufaellige Lobby, eigene private Lobby oder Lobby per Code. */
+    private void showPlayPopup() {
+        float screenW = stage.getWidth();
+        DesignKit.Popup p = kit.popup(screenW, stage.getHeight(), "Play",
+            "How do you want to play?", this::hidePopup);
+
+        Texture green = kit.texture(DesignKit.BUTTON_GREEN);
+        Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
+        float w = screenW * 0.62f;
+        float h = w * DesignKit.aspect(green);
+
+        p.addCenteredButton("Quick match", green, w, h, 0.40f,
+            () -> game.goTo(new JoinLobbyScreen(game)));
+        p.addCenteredButton("Create lobby", plate, w, h, 0.245f,
+            () -> game.goTo(new JoinLobbyScreen(game, LobbyApi::create)));
+        p.addCenteredButton("Join with code", plate, w, h, 0.09f, this::showCodePopup);
+
+        showPopup(p);
+    }
+
+    /** Textfeld fuer den Lobby-Code, den man von einem Freund bekommen hat. */
+    private void showCodePopup() {
+        float screenW = stage.getWidth();
+        DesignKit.Popup p = kit.popup(screenW, stage.getHeight(), "Join with code",
+            "Enter the lobby code from your friend.", this::hidePopup);
+
+        codeField = kit.textField(kit.texture(DesignKit.TEXT_FIELD), "Lobby code", false, 64);
+        float fieldWidth = screenW * 0.68f;
+        float fieldX = (screenW - fieldWidth) / 2f;
+        float fieldY = p.yOnNote(0.32f);
+        codeField.setBounds(fieldX, fieldY, fieldWidth, 62);
+        p.addActor(codeField);
+
+        // Fehlermeldung unter dem Feld
+        codeStatus = kit.whiteLabel("", Color.RED, 0.85f);
+        codeStatus.setBounds(fieldX + 10, fieldY - 24, fieldWidth - 20, 20);
+        codeStatus.setTouchable(Touchable.disabled);
+        p.addActor(codeStatus);
+
+        Texture green = kit.texture(DesignKit.BUTTON_GREEN);
+        Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
+        float gap = screenW * 0.025f;
+        float buttonWidth = (fieldWidth - gap) / 2f;
+        float buttonHeight = fieldWidth * DesignKit.aspect(green);
+        p.addButton("Cancel", plate, fieldX, 0.08f, buttonWidth, buttonHeight, this::hidePopup);
+        p.addButton("Join", green, fieldX + buttonWidth + gap, 0.08f, buttonWidth, buttonHeight,
+            this::submitCode);
+
+        showPopup(p);
+        stage.setKeyboardFocus(codeField);
+    }
+
+    private void submitCode() {
+        if (codeField == null) {
+            return;
+        }
+        String code = codeField.getText().trim();
+        if (code.isEmpty()) {
+            codeStatus.setText("Please enter a lobby code.");
+            return;
+        }
+        Gdx.input.setOnscreenKeyboardVisible(false);
+        game.goTo(new JoinLobbyScreen(game, listener -> LobbyApi.joinById(code, listener)));
+    }
+
+    private void showPopup(DesignKit.Popup newPopup) {
+        if (popup != null) {
+            popup.remove();
+        }
+        popup = newPopup;
+        stage.addActor(popup);
+    }
+
+    private void hidePopup() {
+        if (popup != null) {
+            popup.remove();
+            popup = null;
+        }
+        codeField = null;
+        codeStatus = null;
+    }
+
+    @Override
+    protected void onBack() {
+        hidePopup();
     }
 
     @Override

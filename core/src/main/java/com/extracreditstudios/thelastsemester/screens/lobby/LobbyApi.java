@@ -94,6 +94,106 @@ public final class LobbyApi {
         });
     }
 
+    // Private Lobbys: neue Lobby erstellen und einer Lobby per Code beitreten
+    private static final String CREATE_URL = BASE_URL + "/lobby/create";
+    private static final int STATUS_CREATED = 201;
+    private static final int STATUS_NOT_FOUND = 404;
+
+    /** Neue private Lobby erstellen. Der Server setzt einen dabei direkt in die Lobby (201). */
+    public static void create(JoinListener listener) {
+        String token = Session.getToken();
+        if (token == null) {
+            joinFailed(listener, "Please log in first.");
+            return;
+        }
+
+        Gdx.net.sendHttpRequest(buildRequest(CREATE_URL, token), new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                Gdx.app.log("LobbyApi", "Create Antwort-Code: " + code); // nur Code loggen
+
+                if (code == STATUS_CREATED) {
+                    joinSucceeded(listener);
+                } else if (code == STATUS_CONFLICT) {
+                    joinFailed(listener, "You are already in a lobby.");
+                } else {
+                    joinFailed(listener, errorMessage(code));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.error("LobbyApi", "Create: keine Verbindung", t);
+                joinFailed(listener, "No connection to the server.");
+            }
+
+            @Override
+            public void cancelled() {
+                joinFailed(listener, "Request cancelled.");
+            }
+        });
+    }
+
+    /** Einer bestimmten Lobby über ihren Code (die Lobby-ID) beitreten. */
+    public static void joinById(String lobbyId, JoinListener listener) {
+        String token = Session.getToken();
+        if (token == null) {
+            joinFailed(listener, "Please log in first.");
+            return;
+        }
+
+        // nur Buchstaben, Ziffern und "-" erlaubt, dann kann der Code direkt in die Adresse
+        String id = lobbyId == null ? "" : lobbyId.trim();
+        if (!id.matches("[A-Za-z0-9-]+")) {
+            joinFailed(listener, "Please enter a valid lobby code.");
+            return;
+        }
+
+        String url = BASE_URL + "/lobby/" + id + "/join";
+        Gdx.net.sendHttpRequest(buildRequest(url, token), new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                String answer = response.getResultAsString(); // Fehlertext vom Server, kein Token drin
+                Gdx.app.log("LobbyApi", "Join-by-ID Antwort-Code: " + code); // nur Code loggen
+
+                if (code == STATUS_OK) {
+                    joinSucceeded(listener);
+                } else if (code == STATUS_NOT_FOUND) {
+                    joinFailed(listener, "No lobby found with this code.");
+                } else if (code == STATUS_CONFLICT) {
+                    joinFailed(listener, conflictMessage(answer));
+                } else {
+                    joinFailed(listener, errorMessage(code));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.error("LobbyApi", "Join-by-ID: keine Verbindung", t);
+                joinFailed(listener, "No connection to the server.");
+            }
+
+            @Override
+            public void cancelled() {
+                joinFailed(listener, "Request cancelled.");
+            }
+        });
+    }
+
+    /** 409 hat beim Beitritt per Code drei Gründe, der Server schreibt ihn in die Antwort. */
+    static String conflictMessage(String answer) {
+        String text = answer == null ? "" : answer.toLowerCase(java.util.Locale.ROOT);
+        if (text.contains("full")) {
+            return "This lobby is already full.";
+        }
+        if (text.contains("started")) {
+            return "The game in this lobby has already started.";
+        }
+        return "You are already in a lobby.";
+    }
+
     /** Join geklappt... */
     private static void joinSucceeded(JoinListener listener) {
         Gdx.app.postRunnable(listener::joined); // zurück in den Haupt-Thread
@@ -290,6 +390,61 @@ public final class LobbyApi {
         });
     }
 
+
+    public interface TournamentEndListener {
+        void received(boolean tournamentFinished);
+        void failed(String message);
+    }
+
+    /**
+     * Asks the server if the tournament is over. The server sets the phase FINISHED
+     * in the same tick in which the final match ends.
+     */
+    public static void isTournamentFinished(TournamentEndListener listener) {
+        String token = Session.getToken();
+        if (token == null) {
+            Gdx.app.postRunnable(() -> listener.failed("Bitte zuerst einloggen"));
+            return;
+        }
+
+        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
+            .method(Net.HttpMethods.GET)
+            .url(GET_LOBBY_URL)
+            .header("protocol-version", PROTOCOL_VERSION)
+            .header("Authorization", "Bearer " + token)
+            .timeout(10000)
+            .build();
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                String body = response.getResultAsString();
+                if (code != 200) {
+                    Gdx.app.postRunnable(() -> listener.failed("Lobby-Fehler: " + code));
+                    return;
+                }
+                try {
+                    String phase = new JsonReader().parse(body).getString("phase", "");
+                    boolean finished = "FINISHED".equals(phase);
+                    Gdx.app.postRunnable(() -> listener.received(finished));
+                } catch (Exception e) {
+                    Gdx.app.error("LobbyApi", "Lobby-Antwort ungültig", e);
+                    Gdx.app.postRunnable(() -> listener.failed("Ungültige Lobby-Antwort"));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.postRunnable(() -> listener.failed("Keine Verbindung zum Server"));
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.postRunnable(() -> listener.failed("Abgebrochen"));
+            }
+        });
+    }
 
     /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
     public static String errorMessage(int code) {

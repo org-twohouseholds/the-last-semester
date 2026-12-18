@@ -27,6 +27,7 @@ public class AttackButtonsView {
     private static final float PAD_BOTTOM = 25f;
     //stores all attack buttons
     private final TextButton[] buttons;
+    private final Table table;
 
     // shadow for the selected button and for unaffordable attacks
     private static final Color COLOR_NORMAL = Color.WHITE;
@@ -86,6 +87,17 @@ public class AttackButtonsView {
             }
         }
         stage.addActor(table);
+        this.table = table;
+    }
+
+    // number of buttons, one per ability
+    public int size() {
+        return buttons.length;
+    }
+
+    // takes the buttons off the screen, e.g. to build them again with a new perk
+    public void remove() {
+        table.remove();
     }
 
     // updates attack button based on current battle state

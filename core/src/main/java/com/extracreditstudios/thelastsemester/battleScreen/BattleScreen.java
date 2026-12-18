@@ -4,9 +4,11 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -67,12 +69,23 @@ public class BattleScreen extends ScreenAdapter {
 
     private String lobbyId;
 
+    // next round: the match we just won, the server still sends it until the round is over
+    private final String finishedMatchId;
+    private static final String WAITING_TEXT = "Waiting for the next round...";
+
     public BattleScreen(TheLastSemesterGame game, String[] players, GameCharacter playerCharacter,
                         GameCharacter enemyCharacter) {
+        this(game, players, playerCharacter, enemyCharacter, null);
+    }
+
+    // finishedMatchId: snapshots of this match are ignored, the screen waits for the next one
+    public BattleScreen(TheLastSemesterGame game, String[] players, GameCharacter playerCharacter,
+                        GameCharacter enemyCharacter, String finishedMatchId) {
         this.game = game;
         this.players = players;
         this.playerCharacter = playerCharacter;
         this.enemyCharacter = enemyCharacter;
+        this.finishedMatchId = finishedMatchId;
     }
 
     @Override
@@ -149,6 +162,9 @@ public class BattleScreen extends ScreenAdapter {
 
         // draw nothing but black until the first snapshot has arrived
         if (snapshot == null) {
+            if (finishedMatchId != null) {
+                drawWaitingText();
+            }
             return;
         }
 
@@ -189,10 +205,33 @@ public class BattleScreen extends ScreenAdapter {
         });
     }
 
+    // shown between two rounds, while the other matches are still running
+    private void drawWaitingText() {
+        viewport.apply();
+        Batch batch = stage.getBatch();
+        batch.setProjectionMatrix(viewport.getCamera().combined);
+        batch.begin();
+        attackFont.draw(batch, WAITING_TEXT, 0f, viewport.getWorldHeight() / 2f,
+            viewport.getWorldWidth(), Align.center, false);
+        batch.end();
+    }
+
     // stores a new snapshot, ignores outdated ones
     private void applySnapshot(MatchDTO m) {
         if (m.myAbilities() == null) {
             return;
+        }
+        // the old match of the last round, the next match does not exist yet
+        if (m.matchId().equals(finishedMatchId)) {
+            return;
+        }
+        // a new perk from the shop: build the buttons again
+        if (attackButtonsView != null && attackButtonsView.size() != m.myAbilities().size()) {
+            attackButtonsView.remove();
+            attackButtonsView = new AttackButtonsView(
+                stage, attackButtonTexture, attackFont,
+                m.myAbilities(), this::onAttackClicked
+            );
         }
         if (snapshot != null && m.stateVersion() <= snapshot.stateVersion()) {
             return;
@@ -328,8 +367,25 @@ public class BattleScreen extends ScreenAdapter {
         GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
 
         if (won) {
-            // the winner sees the winner screen
-            game.goTo(new FinalWinner(game, own));
+            // winner screen only after the final, otherwise wait for the next round
+            String wonMatchId = m.matchId();
+            LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
+                @Override
+                public void received(boolean tournamentFinished) {
+                    if (tournamentFinished) {
+                        game.goTo(new FinalWinner(game, own));
+                    } else {
+                        game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
+                    }
+                }
+
+                @Override
+                public void failed(String message) {
+                    // no lobby anymore: the tournament is over
+                    Gdx.app.error("BattleScreen", message);
+                    game.goTo(new FinalWinner(game, own));
+                }
+            });
         } else {
             // the loser sees the "eliminated" result screen
             int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());

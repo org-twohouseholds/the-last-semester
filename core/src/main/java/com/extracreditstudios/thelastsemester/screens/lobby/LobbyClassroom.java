@@ -20,7 +20,7 @@ import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
 public class LobbyClassroom extends SceneView {
 
     // MVP: nur 2 Tische. Für die volle Lobby mit 8 Tischen auf false setzen.
-    public static final boolean MVP_TWO_PLAYERS = true;
+    public static final boolean MVP_TWO_PLAYERS = false;
     public static final int SLOTS = MVP_TWO_PLAYERS ? 2 : 8;
 
     // MVP: eigener Hintergrund (Holzboden) und die 2 Tische nebeneinander auf dem Boden.
