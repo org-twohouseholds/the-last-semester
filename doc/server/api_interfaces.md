@@ -70,6 +70,8 @@
   - `GET /api/lobby`
   - input: header w/ protocol version & session token
   - output: JSON response
+  - Each snapshot includes the current `serverTimeMillis`, even when `stateVersion` is unchanged.
+    For the countdown, subtract it from `deadlineMillis` and use a monotonic clock between polls.
 
 Example response:
 
@@ -78,6 +80,7 @@ Example response:
   "lobbyId": "0",
   "stateVersion": 1,
   "phase": "LOBBY",
+  "serverTimeMillis": 1796761496165,
   "deadlineMillis": 1796761506165,
   "maxPlayers": 2,
   "players": [
