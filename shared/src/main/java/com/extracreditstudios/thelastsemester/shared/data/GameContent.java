@@ -5,9 +5,11 @@ import com.extracreditstudios.thelastsemester.shared.model.Character;
 import com.extracreditstudios.thelastsemester.shared.model.CharacterInstance;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectRegistry;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -232,6 +234,29 @@ public final class GameContent {
             instance.putActiveEffect(new ActiveEffect(s, WHOLE_FIGHT));
         }
         return instance;
+    }
+
+    /** The passive effects of a character with name, description and value, e.g. for the client. */
+    public static List<Effect> passiveEffects(int characterId) {
+        return lookUp(passiveOf(characterId));
+    }
+
+    /** The effects an ability triggers, with name, description and value, e.g. for the client. */
+    public static List<Effect> effectsOf(Ability ability) {
+        return lookUp(ability.effects());
+    }
+
+    private static List<Effect> lookUp(List<String> effectNames) {
+        EffectRegistry registry = createEffectSystem().getRegistry();
+        List<Effect> effects = new ArrayList<>();
+        for (String name : effectNames) {
+            Effect effect = registry.getEffect(name);
+            if (effect == null) {
+                throw new IllegalStateException("Effect is not registered: " + name);
+            }
+            effects.add(effect);
+        }
+        return effects;
     }
 
     /** The name of the passive effect of a character. Every new character gets its own case. */

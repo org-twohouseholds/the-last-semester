@@ -12,14 +12,27 @@ import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.*;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
+import java.util.List;
 
-// Charakter-Info: großer Charakter links, Sprechblase mit Beschreibung, schräger Name.
-// Charakter, Blase, Text und Name liegen in einer SceneView (Design-Rahmen 400 x 800),
+// Charakter-Info: großer Charakter links, Sprechblase mit Beschreibung, schräger Name,
+// darunter ein angepinnter Zettel mit dem Passiv des Charakters.
+// Charakter, Blase, Text, Name und Zettel liegen in einer SceneView (Design-Rahmen 400 x 800),
 // Back-Pfeil und Choose-Button im Overlay am Bildschirmrand.
 // Positionen sind Mittelpunkte, von oben gemessen.
 public class CharacterInfoScreen extends BaseScreen {
 
     private static final String TAG = "CharacterInfoScreen";
+
+    // Name sitzt höher als früher (496), damit der Passiv-Zettel über dem Choose-Button Platz hat
+    private static final float NAME_Y = 430f;
+
+    // Passiv-Zettel rechts unter dem Namen: linke obere Ecke und Breite, Höhe ergibt sich aus dem Text
+    private static final float PASSIVE_LEFT = 202f;
+    private static final float PASSIVE_TOP = 500f;
+    private static final float PASSIVE_WIDTH = 192f;
+    private static final Color PASSIVE_VALUE_COLOR = new Color(0.16f, 0.36f, 0.27f, 1f); // Tafelgrün
 
     private final DesignKit kit = new DesignKit();
     private final GameCharacter character;
@@ -38,6 +51,7 @@ public class CharacterInfoScreen extends BaseScreen {
         addSpeechBubble(scene);
         addDescription(scene);
         addNameTag(scene);
+        addPassiveNote(scene);
 
         stage.addActor(scene);
         scene.toBack();
@@ -93,7 +107,26 @@ public class CharacterInfoScreen extends BaseScreen {
         tag.setRotation(3f);
 
         scene.add(tag);
-        scene.placeCentered(tag, character.infoNameX, 496);
+        scene.placeCentered(tag, character.infoNameX, NAME_Y);
+    }
+
+    // Zettel mit Stecknadel: "Passive: <Name>", Wert (z.B. "+1 energy every turn") und Beschreibung.
+    // Die Texte kommen aus GameContent, also dieselben wie in der Spiellogik.
+    private void addPassiveNote(SceneView scene) {
+        List<Effect> passive = GameContent.passiveEffects(character.contentId());
+        if (passive.isEmpty()) {
+            return;
+        }
+
+        Table note = PinnedNote.create(kit, PASSIVE_WIDTH);
+        for (Effect effect : passive) {
+            PinnedNote.addText(note, kit.label("Passive: " + effect.name(), DesignKit.TEXT_DARK, 0.86f), 0);
+            PinnedNote.addText(note, kit.whiteLabel(EffectText.value(effect), PASSIVE_VALUE_COLOR, 0.74f), 2);
+            PinnedNote.addText(note, kit.label(effect.description(), DesignKit.TEXT_DARK, 0.68f), 4);
+        }
+
+        scene.add(note);
+        scene.placeTopLeft(note, PASSIVE_LEFT, PASSIVE_TOP, PASSIVE_WIDTH, note.getPrefHeight());
     }
 
     // Back-Pfeil oben links, Choose-Button unten, beide am Rand

@@ -6,10 +6,12 @@ import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.screens.character.AttacksScreen;
 import com.extracreditstudios.thelastsemester.screens.character.ChampionSelector;
 import com.extracreditstudios.thelastsemester.screens.character.CharacterApi;
 import com.extracreditstudios.thelastsemester.screens.character.CharacterSelectionScreen;
@@ -72,9 +74,17 @@ public class HomeScreen extends BaseScreen {
         // flexibler Platz schiebt die Buttons nach unten
         root.add().expandY().row();
 
-        root.add(kit.whiteImageButton("See all Characters", greenTexture, 1.5f,
+        // Characters und Attacks nebeneinander, zusammen so breit wie Join. Ohne LÃ¼cke, weil
+        // Name und Punkte der Charakter-Auswahl hinter diesen Buttons liegen und sonst durchschauen.
+        float halfWidth = BUTTON_WIDTH / 2f;
+        Table infoButtons = new Table();
+        infoButtons.add(kit.whiteImageButton("Characters", greenTexture, 1.25f,
                 () -> game.goTo(new CharacterSelectionScreen(game))))
-            .width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
+            .width(halfWidth).height(buttonHeight);
+        infoButtons.add(kit.whiteImageButton("Attacks", greenTexture, 1.25f,
+                () -> game.goTo(new AttacksScreen(game))))
+            .width(halfWidth).height(buttonHeight);
+        root.add(infoButtons).width(BUTTON_WIDTH).height(buttonHeight).padBottom(18).row();
 
         // Join oeffnet jetzt eine Auswahl: zufaellige Lobby, private Lobby erstellen oder per Code
         root.add(kit.imageButton("Join", yellowTexture, DesignKit.TEXT_DARK, 1.5f, this::showPlayPopup))

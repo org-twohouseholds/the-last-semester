@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.screens.character;
 
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -128,6 +129,16 @@ public class GameCharacter {
 
     public String imagePath() {
         return DesignKit.CHAMPION_IMAGES[index];
+    }
+
+    /** Id dieses Charakters in GameContent (Server und Spiellogik zählen anders als index). */
+    public int contentId() {
+        return switch (displayName) {
+            case "The Hacker" -> GameContent.HACKER;
+            case "The Bitter One" -> GameContent.BITTER_ONE;
+            case "The Esoteric" -> GameContent.ESOTERIC;
+            default -> GameContent.ALCOHOLIC;
+        };
     }
 
     public static GameCharacter byName(String name) {
