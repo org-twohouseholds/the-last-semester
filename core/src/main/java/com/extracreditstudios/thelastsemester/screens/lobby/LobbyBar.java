@@ -1,11 +1,13 @@
 package com.extracreditstudios.thelastsemester.screens.lobby;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Align;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 
 
@@ -18,6 +20,8 @@ public class LobbyBar extends Table {
 
     private final Label joinedLabel;
     private final Label timerLabel;
+    private final Label codeLabel;
+    private String lobbyCode;
 
     public LobbyBar(DesignKit kit, Runnable onQuit) {
         Texture barTexture = kit.texture(DesignKit.BANNER_Y);
@@ -46,6 +50,16 @@ public class LobbyBar extends Table {
         bottom();
         // add(bar).width(WIDTH).height(barH).padBottom(Math.max(24f, 88f - barH));
         float lift = LobbyClassroom.MVP_TWO_PLAYERS ? MVP_LIFT : 0f;
+
+        // Code der privaten Lobby über der Leiste, Antippen kopiert ihn
+        codeLabel = kit.label("", "small");
+        codeLabel.setAlignment(Align.center);
+        codeLabel.setWrap(true);       // darf in zwei Zeilen umbrechen
+        codeLabel.setFontScale(0.85f); // etwas kleiner, damit die lange ID passt
+        codeLabel.setVisible(false);
+        DesignKit.onClick(codeLabel, this::copyLobbyCode);
+        add(codeLabel).width(WIDTH).padBottom(8).row();
+
         add(bar).width(WIDTH).height(barH).padBottom(Math.max(24f, 88f - barH) + lift);
     }
 
@@ -55,6 +69,20 @@ public class LobbyBar extends Table {
 
     public void setSeconds(int seconds) {
         timerLabel.setText(seconds + "s");
+    }
+
+    /** Code der privaten Lobby anzeigen (null = ausblenden). */
+    public void setLobbyCode(String code) {
+        lobbyCode = code;
+        codeLabel.setVisible(code != null);
+        codeLabel.setText(code == null ? "" : "Lobby code (tap to copy):\n" + code);
+    }
+
+    private void copyLobbyCode() {
+        if (lobbyCode != null) {
+            Gdx.app.getClipboard().setContents(lobbyCode);
+            codeLabel.setText("Copied!\n" + lobbyCode);
+        }
     }
 
     public void clearSeconds() {

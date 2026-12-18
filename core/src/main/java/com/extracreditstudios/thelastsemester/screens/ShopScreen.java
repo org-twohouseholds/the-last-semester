@@ -1,9 +1,8 @@
-/*package com.extracreditstudios.thelastsemester.screens;
+package com.extracreditstudios.thelastsemester.screens;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -12,84 +11,68 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Timer;
 
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.battleScreen.Attack;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
+import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 public class ShopScreen extends BaseScreen {
 
     private Texture backgroundTexture;
     private Texture buttonTexture;
-    private Texture cpBarTexture;
 
     private final String[] players;
-    private Attack selectedPerk = null;
-    private TextButton selectedButton = null;
+    private TextButton.TextButtonStyle buttonStyle;
 
     private Label timerLabel;
+    private Label title;
+    private Table buttonTable;
 
     private float timeLeft = 15f;
-    private boolean selectionMade = false;
+    private boolean selectionMade = false; // shop is over, battle starts
+    private boolean picked = false;        // an offer was chosen, buttons are locked
+    private boolean disposed = false;
 
-    // UI positions
-    private static final float TIMER_X = 15f;
-    private static final float TIMER_Y = 750f;
+    // server connection (see ShopApi)
+    private static final int MAX_LOAD_TRIES = 3;
+    private static final float AUTO_PICK_SECONDS = 1f; // pick before the server deadline
+    private static final float CHECK_INTERVAL_SECONDS = 1f;
+    private int loadTries = 0;
+    private boolean autoPickDone = false;
+    private float checkTimer = 0f;
+    private boolean checkRunning = false;
+    private boolean closedByServer = false; // server ended the shop early (everyone picked)
+    private String lobbyId;
+    private Label errorLabel; // shown instead of the offers if the shop could not be loaded
+    private long stateVersion;
+    private Long deadlineMillis;
 
-    private static final float BUTTON_X = 110f;
-    private static final float BUTTON_Y = 240f;
+    // UI positions as a share of the screen height (0 = bottom, 1 = top).
+    // They match the shop background: chalkboard and pinboard.
+    private static final float TITLE_Y = 0.91f;
+    private static final float TIMER_Y = 0.845f;
+    private static final float BUTTONS_Y = 0.47f;
 
-    private static final float CP_X = 115f;
-    private static final float CP_Y = 610f;
-
-    // Available perks
-    private static final Attack[] ALL_PERKS = {
-        new Attack("Coffee Rush", 60, 30),
-        new Attack("All-Nighter", 75, 70),
-        new Attack("Copy & Paste", 50, 15),
-        new Attack("Group Project", 45, 10),
-        new Attack("Deadline Panic", 60, 40),
-        new Attack("Office Hours", 80, 80),
-        new Attack("Mensa Special", 70, 50),
-        new Attack("Plagiarism", 65, 50)
-    };
-
-    private final List<Attack> offers = new ArrayList<>();
+    private final List<AbilityDTO> offers = new ArrayList<>();
 
     public ShopScreen(TheLastSemesterGame game, String[] players) {
         super(game);
         this.players = players;
-
-        // randomly selects two perks
-        offers.addAll(Arrays.asList(ALL_PERKS));
-        Collections.shuffle(offers);
-
-
-        //removes any you already have
-        for(int i=0; i<2&&i<offers.size();){
-            if (game.doYouHaveThisAttack(offers.get(i))){
-                offers.remove(i);
-            } else {
-                i++;
-            }
-        }
-
-        while (offers.size() > 2) {
-            offers.remove(offers.size() - 1);
-        }
     }
 
     @Override
     protected void buildUi() {
 
-        backgroundTexture = new Texture(
-            Gdx.files.internal("finaldesign_data/setting_background.png")
-        );
+        // background is drawn in code, see ShopBackground
+        backgroundTexture = ShopBackground.create();
 
         Image background = new Image(backgroundTexture);
         background.setFillParent(true);
@@ -104,62 +87,30 @@ public class ShopScreen extends BaseScreen {
         Label.LabelStyle titleStyle =
             new Label.LabelStyle(skin.get(Label.LabelStyle.class));
 
-        titleStyle.fontColor = Color.BLACK;
+        // white "chalk" text on the chalkboard
+        titleStyle.fontColor = Color.WHITE;
 
-        Label title = new Label("Choose Your Attack", titleStyle);
-        title.setFontScale(2.5f);
+        title = new Label("Choose Your Attack", titleStyle);
+        title.setFontScale(1.9f); // fits on the chalkboard
         title.pack();
-
-        title.setPosition((WORLD_WIDTH - title.getWidth()) / 2, 810);
         stage.addActor(title);
 
         // countdown timer
         Label.LabelStyle timerStyle =
             new Label.LabelStyle(skin.get(Label.LabelStyle.class));
 
-        timerStyle.fontColor = Color.RED;
+        // light red, so it is readable on the dark chalkboard
+        timerStyle.fontColor = new Color(1f, 0.45f, 0.45f, 1f);
 
         timerLabel = new Label("15", timerStyle);
-        timerLabel.setFontScale(3.0f);
+        timerLabel.setFontScale(2.6f);
         timerLabel.pack();
-
-        timerLabel.setPosition((WORLD_WIDTH - timerLabel.getWidth()) / 2 + TIMER_X, TIMER_Y);
+        // keeps the number centred when it goes from "10" to "9"
+        timerLabel.setAlignment(Align.center);
         stage.addActor(timerLabel);
 
-        // create CP background, hide "settings"
-        Pixmap pixmap = new Pixmap(
-            1, 1, Pixmap.Format.RGBA8888);
-
-        pixmap.setColor(
-            new Color(0.25f, 0.39f, 0.32f, 1f));
-        pixmap.fill();
-
-        cpBarTexture = new Texture(pixmap);
-        pixmap.dispose();
-
-        // CP display
-        Label.LabelStyle cpStyle =
-            new Label.LabelStyle(skin.get(Label.LabelStyle.class));
-
-        cpStyle.fontColor = Color.WHITE;
-
-        Label cpLabel = new Label("CP: " + game.getCP(), cpStyle);
-        cpLabel.setFontScale(1.8f);
-
-        Table cpTable = new Table();
-
-        cpTable.setBackground(
-            new TextureRegionDrawable(new TextureRegion(cpBarTexture)));
-
-        cpTable.add(cpLabel).expand().center();
-
-        cpTable.setSize(160, 50);
-        cpTable.setPosition(CP_X, CP_Y);
-
-        stage.addActor(cpTable);
-
         // Button style
-        TextButton.TextButtonStyle buttonStyle =
+        buttonStyle =
             new TextButton.TextButtonStyle(skin.get(TextButton.TextButtonStyle.class));
 
         TextureRegionDrawable yellowButton =
@@ -173,15 +124,76 @@ public class ShopScreen extends BaseScreen {
         buttonStyle.downFontColor = Color.BLACK;
         buttonStyle.overFontColor = Color.BLACK;
 
-        // Create perk buttons
-        Table buttonTable = new Table();
+        // perk buttons are added when the offers are known (server or local)
+        buttonTable = new Table();
+        stage.addActor(buttonTable);
 
-        for (Attack perk : offers) {
+        layoutUi();
+        loadOffers();
+    }
+
+    // ---------- offers ----------
+
+    // asks the server for this player's offers; shows an error message if that fails
+    private void loadOffers() {
+        loadTries++;
+        ShopApi.load(new ShopApi.LoadListener() {
+            @Override
+            public void loaded(ShopDTO shop) {
+                if (disposed || selectionMade) {
+                    return;
+                }
+                if (shop.offers().isEmpty()) {
+                    showError("The server sent no offers.");
+                    return;
+                }
+                lobbyId = shop.lobbyId();
+                stateVersion = shop.stateVersion();
+                deadlineMillis = shop.deadlineMillis();
+                showOffers(shop.offers());
+
+                // already picked earlier in this shop phase (e.g. screen opened again)
+                Integer selected = shop.selectedOfferIndex();
+                if (selected != null && selected >= 0 && selected < buttonTable.getChildren().size) {
+                    markPicked((TextButton) buttonTable.getChildren().get(selected));
+                }
+            }
+
+            @Override
+            public void failed(int code, String message) {
+                if (disposed || selectionMade) {
+                    return;
+                }
+                // 409 right at the start: the server may not have opened the shop yet -> try again
+                if (code == 409 && loadTries < MAX_LOAD_TRIES) {
+                    Timer.schedule(new Timer.Task() {
+                        @Override
+                        public void run() {
+                            if (!disposed && !selectionMade) {
+                                loadOffers();
+                            }
+                        }
+                    }, 1f);
+                    return;
+                }
+                showError(message);
+            }
+        });
+    }
+
+    // creates one button per offer with damage, energy and speed
+    private void showOffers(List<AbilityDTO> newOffers) {
+        offers.clear();
+        offers.addAll(newOffers);
+        buttonTable.clearChildren();
+
+        for (AbilityDTO perk : offers) {
 
             String text =
-                perk.name
-                    + "\nDamage: " + perk.damage
-                    + "     Energy: " + perk.energyCost;
+                perk.name()
+                    + "\nDamage: " + perk.baseDamage()
+                    + "   Energy: " + perk.energyCost()
+                    + "\nSpeed: " + perk.speed();
 
             TextButton perkButton = new TextButton(text, buttonStyle);
 
@@ -191,25 +203,7 @@ public class ShopScreen extends BaseScreen {
 
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
-
-                    if (selectionMade) {
-                        return;
-                    }
-
-                    // reset previous selection
-                    if (selectedButton != null) {
-                        selectedButton.setColor(
-                            1f, 1f, 1f, 1f
-                        );
-                    }
-                    // save new selection
-                    selectedPerk = perk;
-                    selectedButton = perkButton;
-
-                    // highlight selected button
-                    selectedButton.setColor(
-                        0.55f, 0.55f, 0.55f, 1f
-                    );
+                    pick(perk, perkButton);
                 }
             });
 
@@ -221,10 +215,114 @@ public class ShopScreen extends BaseScreen {
         }
 
         buttonTable.pack();
+        layoutUi();
+    }
 
-        buttonTable.setPosition(
-            BUTTON_X, BUTTON_Y);
-        stage.addActor(buttonTable);
+    // shown on the pinboard instead of the offers when the shop could not be loaded
+    private void showError(String message) {
+        Gdx.app.error("ShopScreen", "Shop could not be loaded: " + message);
+        offers.clear();
+        buttonTable.clearChildren();
+
+        if (errorLabel == null) {
+            Label.LabelStyle errorStyle = new Label.LabelStyle(skin.get(Label.LabelStyle.class));
+            errorStyle.fontColor = Color.BLACK;
+            errorLabel = new Label("", errorStyle);
+            errorLabel.setFontScale(1.3f);
+            errorLabel.setWrap(true);
+            errorLabel.setAlignment(Align.center);
+            errorLabel.setWidth(280);
+            stage.addActor(errorLabel);
+        }
+        errorLabel.setText("Shop could not be loaded.\n" + message);
+        errorLabel.setHeight(errorLabel.getPrefHeight());
+        layoutUi();
+    }
+
+    // a tap picks the offer; the server only accepts one pick per shop phase
+    private void pick(AbilityDTO perk, TextButton button) {
+        if (picked || selectionMade) {
+            return;
+        }
+        markPicked(button);
+
+        ShopApi.select(lobbyId, stateVersion, offers.indexOf(perk), new ShopApi.SelectListener() {
+            @Override
+            public void selected() {
+                Gdx.app.log("ShopScreen", "Server accepted pick: " + perk.name());
+            }
+
+            @Override
+            public void failed(int code, String message) {
+                Gdx.app.error("ShopScreen", "Pick not accepted: " + message);
+                // no connection -> let the player try again; 409 -> shop is over or already picked
+                if (code == 0 && !disposed && !selectionMade) {
+                    unmarkPicked();
+                }
+            }
+        });
+    }
+
+    // the server closes the shop early when everyone picked; then GET /api/shop answers 409
+    private void checkShopStillOpen() {
+        checkRunning = true;
+        ShopApi.load(new ShopApi.LoadListener() {
+            @Override
+            public void loaded(ShopDTO shop) {
+                checkRunning = false; // still open, keep waiting
+            }
+
+            @Override
+            public void failed(int code, String message) {
+                checkRunning = false;
+                if (code == 409) {
+                    closedByServer = true; // shop is over -> battle starts in render()
+                }
+            }
+        });
+    }
+
+    // greys out the picked button and locks the others
+    private void markPicked(TextButton button) {
+        picked = true;
+        for (Actor child : buttonTable.getChildren()) {
+            if (child == button) {
+                child.setColor(0.55f, 0.55f, 0.55f, 1f); // picked: grey
+            } else {
+                child.setColor(1f, 1f, 1f, 0.6f);         // not picked: faded
+            }
+        }
+    }
+
+    private void unmarkPicked() {
+        picked = false;
+        for (Actor child : buttonTable.getChildren()) {
+            child.setColor(1f, 1f, 1f, 1f);
+        }
+    }
+
+    // the screen height is only known after resize, so positions are set here
+    @Override
+    public void resize(int width, int height) {
+        super.resize(width, height);
+        layoutUi();
+    }
+
+    // places title, timer and the offers on the matching parts of the background
+    private void layoutUi() {
+        if (title == null) {
+            return;
+        }
+
+        float w = stage.getViewport().getWorldWidth();
+        float h = stage.getViewport().getWorldHeight();
+
+        title.setPosition((w - title.getWidth()) / 2, h * TITLE_Y - title.getHeight() / 2);
+        timerLabel.setPosition((w - timerLabel.getWidth()) / 2, h * TIMER_Y - timerLabel.getHeight() / 2);
+        buttonTable.setPosition((w - buttonTable.getWidth()) / 2, h * BUTTONS_Y - buttonTable.getHeight() / 2);
+        if (errorLabel != null) {
+            errorLabel.setPosition((w - errorLabel.getWidth()) / 2, h * BUTTONS_Y - errorLabel.getHeight() / 2);
+        }
     }
 
     // countdown and screen transition
@@ -237,21 +335,39 @@ public class ShopScreen extends BaseScreen {
             return;
         }
 
-        timeLeft -= delta;
+        // count down to the server's deadline (15 local seconds until the offers are loaded)
+        if (deadlineMillis != null) {
+            timeLeft = Math.max(0f, (deadlineMillis - System.currentTimeMillis()) / 1000f);
+        } else {
+            timeLeft -= delta;
+        }
 
-        if (timeLeft <= 0) {
-            timeLeft = 0;
+        // nothing picked shortly before the end -> take the first offer once (sent before the deadline)
+        if (!picked && !autoPickDone && !offers.isEmpty() && timeLeft <= AUTO_PICK_SECONDS) {
+            autoPickDone = true;
+            pick(offers.get(0), (TextButton) buttonTable.getChildren().get(0));
+        }
 
-            // Select first perk if none was chosen
-            if (selectedPerk == null) {
-                selectedPerk = offers.get(0);
+        // after picking, ask the server once per second if the shop is still open
+        if (picked && !checkRunning) {
+            checkTimer += delta;
+            if (checkTimer >= CHECK_INTERVAL_SECONDS) {
+                checkTimer = 0f;
+                checkShopStillOpen();
             }
+        }
 
+        if (timeLeft <= 0 || closedByServer) {
+            timeLeft = 0;
             selectionMade = true;
-            game.addAttack(selectedPerk);
 
+            // own character and a placeholder enemy; the battle screen replaces them with the server's characters
+            GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+            GameCharacter enemy = GameCharacter.ALL.get(
+                (own.index + 1) % GameCharacter.ALL.size());
             game.goTo(
-                new BattleScreen(game, players));
+               // new BattleScreen(game, players, own, enemy));
+               new TournamentScreen(game, players));
         }
 
         if (timerLabel != null) {
@@ -262,6 +378,7 @@ public class ShopScreen extends BaseScreen {
     @Override
     public void dispose() {
 
+        disposed = true;
         super.dispose();
 
         if (backgroundTexture != null) {
@@ -271,10 +388,5 @@ public class ShopScreen extends BaseScreen {
         if (buttonTexture != null) {
             buttonTexture.dispose();
         }
-
-        if (cpBarTexture != null) {
-            cpBarTexture.dispose();
-        }
     }
-} */
-
+}

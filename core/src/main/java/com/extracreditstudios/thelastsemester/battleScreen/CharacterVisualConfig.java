@@ -22,7 +22,7 @@ public final class CharacterVisualConfig {
 
         // Per character: heightScale (1.00 = default size), offsetX (sideways), offsetY (up/down)
         return switch (character.index) {
-            case 0 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Bitter One
+            case 0 -> new CharacterVisualConfig(1.05f, 0f, 0f); // The Bitter One
             case 1 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Esoteric
             case 2 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Hacker
             case 3 -> new CharacterVisualConfig(1.00f, 0f, 0f); // The Alcoholic
@@ -37,14 +37,14 @@ public final class CharacterVisualConfig {
 
     public static String imagePathFor(GameCharacter character) {
         return switch (character.index) {
-            case 0 -> "champions_resized/bitter_one.png";
-            case 1 -> "champions_resized/esoteric_girl.png";
-            case 2 -> "champions_resized/hacker.png";
-            case 3 -> "champions_resized/alcoholic.png";
-            case 4 -> "champions_resized/forever_student.png";
-            case 5 -> "champions_resized/ghost.png";
-            case 6 -> "champions_resized/sleeping_pill.png";
-            case 7 -> "champions_resized/sweet_grandma.png";
+            case 0 -> "champions_cropped/bitter_one.png";
+            case 1 -> "champions_cropped/esoteric_girl.png";
+            case 2 -> "champions_cropped/hacker.png";
+            case 3 -> "champions_cropped/alcoholic.png";
+            case 4 -> "champions_cropped/forever_student.png";
+            case 5 -> "champions_cropped/ghost.png";
+            case 6 -> "champions_cropped/sleeping_pill.png";
+            case 7 -> "champions_cropped/sweet_grandma.png";
             default ->
                 throw new IllegalArgumentException("Unknown character index: " + character.index);
         };

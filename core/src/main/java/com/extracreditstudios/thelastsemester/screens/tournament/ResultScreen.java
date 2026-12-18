@@ -351,19 +351,15 @@ public class ResultScreen extends BaseScreen {
             return;
         }
 
-        String[] winners = new String[players.length / 2];
-
-        for (int i = 0; i < winners.length; i++) {
-            winners[i] = players[i * 2];
+        // Verlierer = ungerade Indizes
+        int[] losers = new int[players.length / 2];
+        for (int i = 0; i < losers.length; i++) {
+            losers[i] = i * 2 + 1;
         }
-        //zum Testen - später umändern
-        GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
-        GameCharacter enemy = GameCharacter.ALL.get(
-            (own.index + 1) % GameCharacter.ALL.size());
 
-        game.goTo(new BattleScreen(game, winners, own, enemy));
+        // Alten Bracket zeigen, Verlierer ausgrauen, dann automatisch weiter
+        game.goTo(new TournamentScreen(game, players, losers));
     }
-
     // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)
     private void onPlayAgain() {
         LobbyApi.quit(() -> game.goTo(new JoinLobbyScreen(game)));
