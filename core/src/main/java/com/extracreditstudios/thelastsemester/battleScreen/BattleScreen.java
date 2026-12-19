@@ -215,7 +215,7 @@ public class BattleScreen extends ScreenAdapter {
                     @Override
                     public void received(boolean tournamentFinished) {
                         boolean wonFinal = tournamentFinished
-                            && last.self().currentHP() > last.opponent().currentHP();
+                            && String.valueOf(last.winnerId()).equals(last.self().combatantId());
                         if (wonFinal) {
                             game.goTo(new FinalWinner(game, own));
                         } else {
