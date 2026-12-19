@@ -8,6 +8,15 @@ public final class Session {
 
     private static String token;
     private static String lobbyId;
+    private static String finishedMatchId; // zuletzt gewonnenes Match, wird im nächsten Battle ignoriert
+
+    public static String getFinishedMatchId() {
+        return finishedMatchId;
+    }
+
+    public static void setFinishedMatchId(String id) {
+        finishedMatchId = id;
+    }
 
      private static String selectedCharacter;
 
@@ -93,6 +102,7 @@ public final class Session {
     public static void end() {
         token = null;
         lobbyId = null;
+        finishedMatchId = null;
         username = null;
         selectedCharacterId = 0;
         characterSynced = false;

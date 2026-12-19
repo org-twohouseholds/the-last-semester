@@ -61,12 +61,25 @@ public class ShopScreen extends BaseScreen {
     private static final float TIMER_Y = 0.845f;
     private static final float BUTTONS_Y = 0.47f;
 
-    private final List<AbilityDTO> offers = new ArrayList<>();
+    private final int[] losers; // null = erster Shop nach dem Intro
 
     public ShopScreen(TheLastSemesterGame game, String[] players) {
+        this(game, players, null);
+    }
+
+    public ShopScreen(TheLastSemesterGame game, String[] players, int[] losers) {
         super(game);
         this.players = players;
+        this.losers = losers;
     }
+
+    private final List<AbilityDTO> offers = new ArrayList<>();
+
+   /*public ShopScreen(TheLastSemesterGame game, String[] players) {
+
+        super(game);
+        this.players = players;
+    }  */
 
     @Override
     protected void buildUi() {
@@ -131,6 +144,8 @@ public class ShopScreen extends BaseScreen {
         layoutUi();
         loadOffers();
     }
+
+
 
     // ---------- offers ----------
 
@@ -367,7 +382,10 @@ public class ShopScreen extends BaseScreen {
                 (own.index + 1) % GameCharacter.ALL.size());
             game.goTo(
                // new BattleScreen(game, players, own, enemy));
-               new TournamentScreen(game, players));
+               //new TournamentScreen(game, players));
+                losers == null
+                    ? new TournamentScreen(game, players)            // 1. Runde: normaler Tree
+                    : new TournamentScreen(game, players, losers));  // später: grau, dann normal
         }
 
         if (timerLabel != null) {

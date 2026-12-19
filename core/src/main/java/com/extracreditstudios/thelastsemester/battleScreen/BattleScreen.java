@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
@@ -375,7 +376,11 @@ public class BattleScreen extends ScreenAdapter {
                     if (tournamentFinished) {
                         game.goTo(new FinalWinner(game, own));
                     } else {
-                        game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
+                       // game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
+                        Session.setFinishedMatchId(wonMatchId);
+                        int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                            own, new int[]{myHp}, -1, players));
                     }
                 }
 
