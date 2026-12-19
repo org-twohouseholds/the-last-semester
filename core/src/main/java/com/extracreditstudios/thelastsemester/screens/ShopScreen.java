@@ -30,6 +30,7 @@ public class ShopScreen extends BaseScreen {
     private Texture buttonTexture;
 
     private final String[] players;
+    private final int[] losers; // nur zwischen den Runden gesetzt, sonst null
     private TextButton.TextButtonStyle buttonStyle;
 
     private Label timerLabel;
@@ -61,26 +62,18 @@ public class ShopScreen extends BaseScreen {
     private static final float TIMER_Y = 0.845f;
     private static final float BUTTONS_Y = 0.47f;
 
-    private final int[] losers; // null = erster Shop nach dem Intro
+    private final List<AbilityDTO> offers = new ArrayList<>();
 
     public ShopScreen(TheLastSemesterGame game, String[] players) {
         this(game, players, null);
     }
 
+    // zwischen den Runden: der Baum danach zeigt die Verlierer ausgegraut
     public ShopScreen(TheLastSemesterGame game, String[] players, int[] losers) {
         super(game);
         this.players = players;
         this.losers = losers;
     }
-
-    private final List<AbilityDTO> offers = new ArrayList<>();
-
-   /*public ShopScreen(TheLastSemesterGame game, String[] players) {
-
-        super(game);
-        this.players = players;
-    }  */
-
     @Override
     protected void buildUi() {
 
@@ -141,11 +134,21 @@ public class ShopScreen extends BaseScreen {
         buttonTable = new Table();
         stage.addActor(buttonTable);
 
+        // between rounds the shop opens only after all matches are done -> tell the player we are waiting
+        if (losers != null) {
+            Label.LabelStyle waitStyle = new Label.LabelStyle(skin.get(Label.LabelStyle.class));
+            waitStyle.fontColor = Color.BLACK;
+            Label waiting = new Label("Waiting for other matches...", waitStyle);
+            waiting.setFontScale(1.3f);
+            waiting.setWrap(true);
+            waiting.setAlignment(Align.center);
+            buttonTable.add(waiting).width(250);
+            buttonTable.pack();
+        }
+
         layoutUi();
         loadOffers();
     }
-
-
 
     // ---------- offers ----------
 
@@ -180,7 +183,9 @@ public class ShopScreen extends BaseScreen {
                     return;
                 }
                 // 409 right at the start: the server may not have opened the shop yet -> try again
-                if (code == 409 && loadTries < MAX_LOAD_TRIES) {
+                // between rounds the shop opens only after all matches of the round are done -> wait up to ~3 minutes
+                int maxTries = (losers != null) ? 180 : MAX_LOAD_TRIES;
+                if (code == 409 && loadTries < maxTries) {
                     Timer.schedule(new Timer.Task() {
                         @Override
                         public void run() {
@@ -353,7 +358,8 @@ public class ShopScreen extends BaseScreen {
         // count down to the server's deadline (15 local seconds until the offers are loaded)
         if (deadlineMillis != null) {
             timeLeft = Math.max(0f, (deadlineMillis - System.currentTimeMillis()) / 1000f);
-        } else {
+        } else if (losers == null || errorLabel != null) {
+            // between rounds: do not count down while we wait for the server to open the shop
             timeLeft -= delta;
         }
 
@@ -380,12 +386,12 @@ public class ShopScreen extends BaseScreen {
             GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
             GameCharacter enemy = GameCharacter.ALL.get(
                 (own.index + 1) % GameCharacter.ALL.size());
-            game.goTo(
-               // new BattleScreen(game, players, own, enemy));
-               //new TournamentScreen(game, players));
-                losers == null
-                    ? new TournamentScreen(game, players)            // 1. Runde: normaler Tree
-                    : new TournamentScreen(game, players, losers));  // später: grau, dann normal
+            if (losers != null) {
+                // zwischen den Runden: alten Baum mit ausgegrauten Verlierern zeigen
+                game.goTo(new TournamentScreen(game, players, losers));
+            } else {
+                game.goTo(new TournamentScreen(game, players));
+            }
         }
 
         if (timerLabel != null) {

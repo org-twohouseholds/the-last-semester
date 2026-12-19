@@ -21,9 +21,6 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
-import com.extracreditstudios.thelastsemester.screens.ShopApi;
-import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
-
 
 public class ResultScreen extends BaseScreen {
 
@@ -36,12 +33,6 @@ public class ResultScreen extends BaseScreen {
     private static final String STAMP_A = FOLDER + "stamp_a.png";
     private static final String STAMP_FAILED = FOLDER + "stamp_failed.png";
     private static final String STARS_EMPTY = FOLDER + "stars_lose.png";
-    private static final float AUTO_CONTINUE_SECONDS = 3f; // danach automatisch weiter
-    private boolean continued = false; // verhindert doppeltes Weitergehen
-
-    private static final float WAIT_POLL_SECONDS = 1f; // so oft beim Server nachfragen
-    private Label waitingLabel;
-    private boolean checkingShop = false;
 
     // Reihenfolge: links, Mitte, rechts
     private static final String[] GOLD_STARS = {
@@ -163,12 +154,6 @@ public class ResultScreen extends BaseScreen {
         }
 
         animate();
-        if (type == ResultType.ROUND_WON) {
-            stage.addAction(Actions.sequence(
-                Actions.delay(AUTO_CONTINUE_SECONDS),
-                Actions.run(this::waitForShop)      // vorher: this::onContinue
-            ));
-        }
     }
 
     // ist die Überschrift zu breit, wird die Schrift kleiner (aber nicht unter HEADLINE_MIN_SCALE)
@@ -253,7 +238,9 @@ public class ResultScreen extends BaseScreen {
 
     // Text der Überschrift
     private String message() {
-        String round = RoundsTable.ROUND_NAMES[hpPerRound.length - 1];
+        // Runde aus der Spielerzahl: 8 = Viertelfinale, 4 = Halbfinale, 2 = Finale
+        int roundIndex = players.length >= 8 ? 0 : (players.length >= 4 ? 1 : 2);
+        String round = RoundsTable.ROUND_NAMES[Math.min(roundIndex, RoundsTable.ROUND_NAMES.length - 1)];
 
         if (type == ResultType.ROUND_WON) {
             return "You passed the " + round + "!";
@@ -313,12 +300,10 @@ public class ResultScreen extends BaseScreen {
         Table t = new Table();
 
         if (type == ResultType.ROUND_WON) {
-            waitingLabel = kit.whiteLabel("Waiting for other players...", ExamPaper.INK, 1.1f);
-            waitingLabel.setVisible(false);
-            t.add(waitingLabel).padBottom(line * 0.4f).row();
-
-            t.add(kit.imageButton("Quit", plate, Color.BLACK, 1.3f, this::showLeavePopup))
-                .width(buttonW).height(buttonH);
+            t.add(kit.imageButton("Continue", yellow, DesignKit.TEXT_DARK, 1.3f, this::onContinue))
+                .width(buttonW).height(buttonH).row();
+            t.add(kit.imageButton("Leave", plate, Color.BLACK, 1.3f, this::showLeavePopup))
+                .width(buttonW).height(buttonH).padTop(line * 0.4f);
         } else {
             t.add(kit.imageButton("Play again", yellow, DesignKit.TEXT_DARK, 1.3f, this::onPlayAgain))
                 .width(buttonW).height(buttonH).row();
@@ -348,7 +333,6 @@ public class ResultScreen extends BaseScreen {
         );
         popup.addCenteredButton("Cancel", plate, w, h, 0.28f, this::hidePopup);
         popup.addCenteredButton("Leave", green, w, h, 0.12f, () -> {
-            continued = true;
             hidePopup();
             onMainMenu();
         });
@@ -363,66 +347,8 @@ public class ResultScreen extends BaseScreen {
         }
     }
 
-    // erst weiter, wenn der Server den Shop geöffnet hat (andere Kämpfe können noch laufen)
-    private void waitForShop() {
-        if (continued || checkingShop) {
-            return;
-        }
-        checkingShop = true;
-
-        ShopApi.load(new ShopApi.LoadListener() {
-            @Override
-            public void loaded(ShopDTO shop) {
-                checkingShop = false;
-                onContinue();                       // Shop ist offen -> weiter
-            }
-
-            @Override
-            public void failed(int code, String message) {
-                checkingShop = false;
-                if (continued) {
-                    return;                         // inzwischen Quit gedrückt
-                }
-                if (code == 401 || code == 426) {   // nicht eingeloggt / veraltet: Warten bringt nichts
-                    waitingLabel.setText(message);
-                    waitingLabel.setVisible(true);
-                    return;
-                }
-                // 409 = Shop noch nicht offen, 0 = kurz keine Verbindung -> gleich nochmal
-                waitingLabel.setVisible(true);
-                LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
-                    @Override
-                    public void received(boolean finished) {
-                        if (continued) return;
-                        if (finished) {
-                            continued = true;
-                            game.goTo(new FinalWinner(game, character));
-                        } else {
-                            stage.addAction(Actions.sequence(
-                                Actions.delay(WAIT_POLL_SECONDS),
-                                Actions.run(ResultScreen.this::waitForShop)));
-                        }
-                    }
-
-                    @Override
-                    public void failed(String message) {
-                        if (continued) return;
-                        continued = true;              // keine Lobby mehr -> Turnier ist vorbei
-                        game.goTo(new FinalWinner(game, character));
-                    }
-                });          // Ende isTournamentFinished
-            }                // Ende failed(...)
-        });                  // Ende ShopApi.load
-    }                        // Ende waitForShop()
-
     // Turnier vorbei -> Gewinner-Screen, sonst direkt der nächste Kampf mit der halben Spielerzahl
     private void onContinue() {
-        if (continued) {
-            return;
-        }
-        continued = true;
-        hidePopup();
-
         if (players.length <= 2) {
             game.goTo(new FinalWinner(game));
             return;
@@ -434,10 +360,8 @@ public class ResultScreen extends BaseScreen {
             losers[i] = i * 2 + 1;
         }
 
-        // Alten Bracket zeigen, Verlierer ausgrauen, dann automatisch weiter
-       // game.goTo(new TournamentScreen(game, players, losers));
+        // erst der Shop (neue Attacke wählen), danach der Baum mit ausgegrauten Verlierern
         game.goTo(new ShopScreen(game, players, losers));
-
     }
     // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)
     private void onPlayAgain() {
@@ -454,8 +378,7 @@ public class ResultScreen extends BaseScreen {
         if (popup != null) {
             hidePopup();
         } else if (type == ResultType.ROUND_WON) {
-            //onContinue();
-            showLeavePopup();
+            onContinue();
         } else {
             onMainMenu();
         }
