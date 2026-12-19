@@ -16,6 +16,7 @@ import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
@@ -237,7 +238,9 @@ public class ResultScreen extends BaseScreen {
 
     // Text der Überschrift
     private String message() {
-        String round = RoundsTable.ROUND_NAMES[hpPerRound.length - 1];
+        // Runde aus der Spielerzahl: 8 = Viertelfinale, 4 = Halbfinale, 2 = Finale
+        int roundIndex = players.length >= 8 ? 0 : (players.length >= 4 ? 1 : 2);
+        String round = RoundsTable.ROUND_NAMES[Math.min(roundIndex, RoundsTable.ROUND_NAMES.length - 1)];
 
         if (type == ResultType.ROUND_WON) {
             return "You passed the " + round + "!";
@@ -357,8 +360,8 @@ public class ResultScreen extends BaseScreen {
             losers[i] = i * 2 + 1;
         }
 
-        // Alten Bracket zeigen, Verlierer ausgrauen, dann automatisch weiter
-        game.goTo(new TournamentScreen(game, players, losers));
+        // erst der Shop (neue Attacke wählen), danach der Baum mit ausgegrauten Verlierern
+        game.goTo(new ShopScreen(game, players, losers));
     }
     // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)
     private void onPlayAgain() {

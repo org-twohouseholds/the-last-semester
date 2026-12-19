@@ -24,9 +24,10 @@ public class AttackButtonsView {
     private static final float BUTTON_W = 165f;
     private static final float BUTTON_H = 85f;
     private static final float BUTTON_PAD = 6f;
-    private static final float PAD_BOTTOM = 25f;
+    private static final float PAD_BOTTOM = 0f;
     //stores all attack buttons
     private final TextButton[] buttons;
+    private final Table table;
 
     // shadow for the selected button and for unaffordable attacks
     private static final Color COLOR_NORMAL = Color.WHITE;
@@ -57,7 +58,9 @@ public class AttackButtonsView {
 
         Table table = new Table();
         table.setFillParent(true);
-        table.bottom().padBottom(PAD_BOTTOM);
+        // oben verankert: Platz für 2 Reihen bis zum unteren Rand, die erste Reihe bleibt immer stehen
+        float rowH = BUTTON_H + 2 * BUTTON_PAD;
+        table.top().padTop(stage.getHeight() - PAD_BOTTOM - 2 * rowH);
 
         buttons = new TextButton[abilities.size()];
 
@@ -86,6 +89,7 @@ public class AttackButtonsView {
             }
         }
         stage.addActor(table);
+        this.table = table;
     }
 
     // updates attack button based on current battle state
@@ -119,6 +123,16 @@ public class AttackButtonsView {
             }
         }
     }
+
+    // number of buttons, one per ability
+    public int size() {
+        return buttons.length;
+    }
+
+    // takes the buttons off the screen, e.g. to build them again with a new perk
+    public void remove() {
+        table.remove();
+        }
 }
 
 
