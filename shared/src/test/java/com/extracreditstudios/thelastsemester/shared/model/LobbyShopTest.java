@@ -14,7 +14,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LobbyShopTest {
-    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L, false);
+    // 2 places: the tests need one 1v1 match between alice and bob
+    private final Lobby lobby = new Lobby("SHOP_TEST", 60000L, false, 2);
     private final Player alice = player("Alice");
     private final Player bob = player("Bob");
 

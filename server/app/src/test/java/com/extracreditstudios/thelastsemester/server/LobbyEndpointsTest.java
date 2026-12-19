@@ -317,7 +317,7 @@ class LobbyEndpointsTest {
         assertEquals(1, lobbies().size());
     }
 
-// endregion
+    // endregion
 
     // region JoinLobbyViaId
 
@@ -491,7 +491,7 @@ class LobbyEndpointsTest {
         assertEquals(2, publicLobby.getPlayerList().size());
     }
 
-// endregion
+    // endregion
 
     // region QuitLobby
 
@@ -550,6 +550,20 @@ class LobbyEndpointsTest {
     @Test
     void lobbyPollWithoutLobbyReturns409() throws Exception {
         assertConflict(get(LOBBY, token), "Not in a lobby");
+    }
+
+    @Test
+    void pollingIncludesServerTimeEvenWhenTheLobbyHasNotChanged() throws Exception {
+        assertEquals(204, post(JOIN, token).statusCode());
+        LobbyDTO first = pollLobby(token);
+
+        long before = System.currentTimeMillis();
+        LobbyDTO second = pollLobby(token);
+
+        assertEquals(first.stateVersion(), second.stateVersion());
+        assertEquals(onlyLobby().getDeadlineMillis(), second.deadlineMillis());
+        assertTrue(second.serverTimeMillis() >= before);
+        assertTrue(second.serverTimeMillis() <= System.currentTimeMillis());
     }
 
     @Test
