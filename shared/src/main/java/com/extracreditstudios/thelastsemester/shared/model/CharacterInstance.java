@@ -58,6 +58,10 @@ public class CharacterInstance {
     }
 
     public void resetStats(){
+        // back to the start values, so a passive like the Grandma's (+1 max HP per hit)
+        // does not carry over into the next round
+        maxHP = character.baseHealth();
+        maxEnergy = character.baseEnergy();
         currentHP = maxHP;
         currentEnergy = maxEnergy;
         dmgAmplification = 1.0;

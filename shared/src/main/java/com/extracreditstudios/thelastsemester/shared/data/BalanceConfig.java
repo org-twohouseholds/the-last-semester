@@ -66,6 +66,9 @@ public final class BalanceConfig {
     /** Length of the fight phase in milliseconds. */
     public static final long FIGHT_MILLIS = 150000L;
 
+    /** Wait after the last fight of a round, so every client can see how its own fight ended. */
+    public static final long ROUND_END_PAUSE_MILLIS = 3000L;
+
     /** Length of one turn in milliseconds. */
     public static final long TURN_MILLIS = 12000L;
 
