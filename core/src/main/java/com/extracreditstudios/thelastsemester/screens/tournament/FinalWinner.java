@@ -7,6 +7,8 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.Align;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
@@ -64,6 +66,7 @@ public class FinalWinner extends BaseScreen {
         stage.addActor(scene);
 
         rainConfetti();
+        showTrophyReward(scene);
 
         buttons = buttons();
         stage.addActor(buttons);
@@ -110,6 +113,29 @@ public class FinalWinner extends BaseScreen {
 
             stage.addActor(piece);
         }
+    }
+
+    // "+1 Trophy" auf dem Rednerpult
+    private void showTrophyReward(SceneView scene) {
+        Image icon = new Image(kit.texture(DesignKit.TROPHY));
+        icon.setScaling(Scaling.fit);
+        Label text = kit.whiteLabel("+1 Trophy", DesignKit.TEXT_LIGHT, 1.6f);
+
+        Table reward = new Table();
+        reward.add(icon).size(56).padRight(10);
+        reward.add(text);
+        reward.pack();
+        reward.setTouchable(Touchable.disabled);
+
+        // Mitte x = 215, Mitte y = 640 von oben (im 430 x 932-Raster des Bildes)
+        scene.placeCentered(reward, 215f, 640f);
+
+        reward.getColor().a = 0f;
+        reward.addAction(Actions.sequence(
+            Actions.delay(CONFETTI_START + 0.8f),
+            Actions.fadeIn(0.5f)
+        ));
+        scene.add(reward);
     }
 
     // "Play again" und "Main Menu", gleich groß, unten in der Mitte
