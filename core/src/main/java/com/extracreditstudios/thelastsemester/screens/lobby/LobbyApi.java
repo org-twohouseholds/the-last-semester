@@ -391,7 +391,6 @@ public final class LobbyApi {
         });
     }
 
-
     public interface TournamentEndListener {
         void received(boolean tournamentFinished);
         void failed(String message);
@@ -446,6 +445,7 @@ public final class LobbyApi {
             }
         });
     }
+
 
     /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
     public static String errorMessage(int code) {
