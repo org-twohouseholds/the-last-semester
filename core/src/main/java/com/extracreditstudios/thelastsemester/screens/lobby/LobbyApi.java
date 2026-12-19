@@ -446,17 +446,6 @@ public final class LobbyApi {
         });
     }
 
-            @Override
-            public void failed(Throwable t) {
-                Gdx.app.postRunnable(() -> listener.failed("Keine Verbindung zum Server"));
-            }
-
-            @Override
-            public void cancelled() {
-                Gdx.app.postRunnable(() -> listener.failed("Abgebrochen"));
-            }
-        });
-    }
 
     /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
     public static String errorMessage(int code) {
