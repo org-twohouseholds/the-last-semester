@@ -174,8 +174,32 @@ class ShopEndpointsTest {
         SelectShopAbility.Request staleRequest = new SelectShopAbility.Request(
             lobbyId, shop.stateVersion() - 1, 0);
 
-        assertEquals(409, buyShopOffer(token, staleRequest).statusCode());
+        HttpResponse<String> response = buyShopOffer(token, staleRequest);
+        assertEquals(409, response.statusCode());
+        assertTrue(response.body().contains("The shop selection can no longer be applied"));
         assertNull(JSON.readValue(getShop(token).body(), ShopDTO.class).selectedOfferIndex());
+    }
+
+    @Test
+    void negativeOfferIndexIsRejected() throws Exception {
+        ShopDTO shop = JSON.readValue(getShop(token).body(), ShopDTO.class);
+        HttpResponse<String> response = buyShopOffer(token,
+            new SelectShopAbility.Request(lobbyId, shop.stateVersion(), -1));
+
+        assertEquals(400, response.statusCode());
+        assertTrue(response.body().contains("Invalid offer index"));
+        assertNull(JSON.readValue(getShop(token).body(), ShopDTO.class).selectedOfferIndex());
+    }
+
+    @Test
+    void lastAvailableOfferCanBeSelected() throws Exception {
+        ShopDTO shop = JSON.readValue(getShop(token).body(), ShopDTO.class);
+        int lastIndex = shop.offers().size() - 1;
+        HttpResponse<String> response = buyShopOffer(token,
+            new SelectShopAbility.Request(lobbyId, shop.stateVersion(), lastIndex));
+
+        assertEquals(204, response.statusCode());
+        assertEquals(lastIndex, JSON.readValue(getShop(token).body(), ShopDTO.class).selectedOfferIndex());
     }
 
     @Test
@@ -184,7 +208,9 @@ class ShopEndpointsTest {
         SelectShopAbility.Request invalidRequest = new SelectShopAbility.Request(
             lobbyId, shop.stateVersion(), shop.offers().size());
 
-        assertEquals(409, buyShopOffer(token, invalidRequest).statusCode());
+        HttpResponse<String> response = buyShopOffer(token, invalidRequest);
+        assertEquals(409, response.statusCode());
+        assertTrue(response.body().contains("Invalid offer index"));
         assertNull(JSON.readValue(getShop(token).body(), ShopDTO.class).selectedOfferIndex());
     }
 

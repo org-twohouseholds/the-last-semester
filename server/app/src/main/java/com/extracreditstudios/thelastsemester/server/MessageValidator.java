@@ -31,15 +31,22 @@ public class MessageValidator {
     }
 
     public static ChangePassword.Request validateChangePasswordRequest(Context ctx) {
-        return ctx.bodyValidator(ChangePassword.Request.class)
-            .check(r -> r.old_password() != null
-                    && !r.old_password().isEmpty(),
-                "Old password is required")
-            .check(r -> r.new_password() != null
-                    && r.new_password().length() >= 15
-                    && r.new_password().length() <= 128,
-                "New password must be 15-128 characters long")
-            .get();
+        ChangePassword.Request request;
+        try {
+            request = REQUEST_BODY_READER.forType(ChangePassword.Request.class).readValue(ctx.body());
+        } catch (JsonProcessingException ignored) {
+            throw new BadRequestResponse("Invalid password change request");
+        }
+        if (request == null || request.old_password() == null || request.old_password().isEmpty()) {
+            throw new BadRequestResponse("Old password is required");
+        }
+        if (request.new_password() == null || request.new_password().isEmpty()) {
+            throw new BadRequestResponse("New password is required");
+        }
+        if (!validatePassword(request.new_password())) {
+            throw new BadRequestResponse("New password must be 15-128 characters long");
+        }
+        return request;
     }
 
     private static final ObjectReader REQUEST_BODY_READER = new ObjectMapper()
@@ -50,7 +57,7 @@ public class MessageValidator {
         try {
             JsonNode body = REQUEST_BODY_READER.readValue(ctx.body());
             JsonNode password = body.path("password");
-            if (body.isObject() && password.isTextual() && !password.textValue().isEmpty()) {
+            if (body.isObject() && password.isTextual() && validatePassword(password.textValue())) {
                 return body;
             }
         } catch (JsonProcessingException ignored) {
@@ -123,7 +130,7 @@ public class MessageValidator {
         return ctx.bodyValidator(SelectShopAbility.Request.class)
             .check(r -> r.lobbyId() != null && !r.lobbyId().isBlank(), "Lobby ID is required")
             .check(r -> r.stateVersion() >= 0, "State version must be non-negative")
-            .check(r -> r.offerIndex() >= 0, "Offer index must be non-negative")
+            .check(r -> r.offerIndex() >= 0, "Invalid offer index")
             .get();
     }
 

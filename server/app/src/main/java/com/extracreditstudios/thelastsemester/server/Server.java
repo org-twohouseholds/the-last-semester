@@ -272,7 +272,7 @@ public class Server {
                 Player player = account2Player.get(account.id());
                 Lobby lobby = checkAndGetLobby(player);
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
-                    throw new NotFoundResponse("Match not found");
+                    throw new NotFoundResponse("Lobby not found");
                 }
                 match = findMatch(lobby, account.id())
                     .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
@@ -334,8 +334,16 @@ public class Server {
                     throw new ConflictResponse(
                         "The lobby ID in the request does not match the player's current lobby");
                 }
-                if (!lobby.selectShopAbility(
-                    player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
+                long now = System.currentTimeMillis();
+                if (!lobby.selectShopAbility(player, request.stateVersion(), request.offerIndex(), now)) {
+                    if (lobby.getPhase() == GamePhase.SHOP && lobby.getDeadlineMillis() != null
+                            && now < lobby.getDeadlineMillis()) {
+                        ShopDTO shop = lobby.getShopState(player);
+                        if (request.stateVersion() == shop.stateVersion() && shop.selectedOfferIndex() == null
+                                && request.offerIndex() >= shop.offers().size()) {
+                            throw new ConflictResponse("Invalid offer index");
+                        }
+                    }
                     throw new ConflictResponse("The shop selection can no longer be applied");
                 }
             }

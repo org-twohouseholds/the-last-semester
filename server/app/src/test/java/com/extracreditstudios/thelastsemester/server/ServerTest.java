@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -170,6 +171,51 @@ class ServerTest {
     }
 
     @Test
+    void changePasswordWithoutOldPasswordIsBadRequest() throws Exception {
+        assertChangePasswordError("""
+                {"new_password":"NewPassword12345"}
+                """, "Old password is required");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            {"old_password":"OldPassword12345"}
+            """,
+            """
+            {"old_password":"OldPassword12345","new_password":null}
+            """,
+            """
+            {"old_password":"OldPassword12345","new_password":""}
+            """
+    })
+    void changePasswordWithoutNewPasswordIsBadRequest(String body) throws Exception {
+        assertChangePasswordError(body, "New password is required");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {14, 129})
+    void changePasswordWithInvalidNewPasswordLengthIsBadRequest(int length) throws Exception {
+        assertChangePasswordError("""
+                {"old_password":"OldPassword12345","new_password":"%s"}
+                """.formatted("NewPassword" + "x".repeat(length - 11)),
+                "New password must be 15-128 characters long");
+    }
+
+    private static void assertChangePasswordError(String body, String message) throws Exception {
+        HttpResponse<String> response = send(request("PUT", "/api/account/password")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Authorization", "Bearer " + SessionTokens.newToken())
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(body)));
+
+        assertEquals(400, response.statusCode());
+        assertTrue(response.body().contains(message));
+        assertFalse(response.body().contains("OldPassword"));
+        assertFalse(response.body().contains("NewPassword"));
+    }
+
+    @Test
     void deleteAccountWithoutSessionTokenIsUnauthorized() throws Exception {
         HttpRequest.Builder request = request("POST", "/api/account/delete")
                 .header("protocol-version", Protocol.VERSION)
@@ -190,6 +236,24 @@ class ServerTest {
                         "{\"password\":\"OldPassword12345\"}"));
 
         assertEquals(401, send(request).statusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {14, 129})
+    void invalidDeletePasswordLengthReturnsBadRequest(int length) throws Exception {
+        String password = "x".repeat(length);
+        for (String path : new String[]{"/api/account/delete", "/api/account/delete-with-credentials"}) {
+            String username = path.endsWith("credentials") ? "\"username\":\"alice\"," : "";
+            HttpResponse<String> response = send(request("POST", path)
+                    .header("protocol-version", Protocol.VERSION)
+                    .header("Authorization", "Bearer " + SessionTokens.newToken())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                            "{" + username + "\"password\":\"" + password + "\"}")));
+
+            assertEquals(400, response.statusCode(), path);
+            assertTrue(!response.body().contains(password), path);
+        }
     }
 
     @Test
