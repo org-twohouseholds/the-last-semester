@@ -58,6 +58,13 @@ public class HomeScreen extends BaseScreen {
         Image gear = kit.imageOnly(kit.texture(DesignKit.GEAR), () -> game.goTo(new SettingsScreen(game)));
         root.add(gear).size(64).expandX().right().padTop(10).padRight(12).row();
 
+        // Trophäen links oben
+        Table trophyLayer = new Table();
+        trophyLayer.setFillParent(true);
+        trophyLayer.top().left().pad(22, 12, 0, 0); // oben, links, unten, rechts
+        trophyLayer.add(TrophyApi.createBadge(kit));
+        stage.addActor(trophyLayer);
+
         Image title = new Image(titleTexture);
         title.setScaling(Scaling.fit);
         root.add(title).width(titleWidth).height(titleHeight).padTop(4).row();
