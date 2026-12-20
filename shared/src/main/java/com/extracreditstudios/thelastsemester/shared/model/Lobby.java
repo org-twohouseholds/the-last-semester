@@ -5,6 +5,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
 
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
+import com.extracreditstudios.thelastsemester.shared.data.BotNames;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
@@ -149,9 +150,10 @@ public class Lobby {
     }
 
     public void startTournament() {
-        int botNumber = 1;
         while (playerList.size() < maxPlayers) {
-            Player bot = Player.bot(botNumber++, this);
+            // a random name nobody in the lobby has, so bots look like real players
+            List<String> taken = playerList.stream().map(Player::getUsername).toList();
+            Player bot = Player.bot(BotNames.pick(taken), this);
             // Bots get a random character.
             List<Integer> characters = GameContent.IMPLEMENTED_CHARACTERS;
             int characterId = characters.get((int) (Math.random() * characters.size()));
