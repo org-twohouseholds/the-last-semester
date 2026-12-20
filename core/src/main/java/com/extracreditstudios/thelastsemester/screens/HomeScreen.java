@@ -61,7 +61,7 @@ public class HomeScreen extends BaseScreen {
         // Trophäen links oben
         Table trophyLayer = new Table();
         trophyLayer.setFillParent(true);
-        trophyLayer.top().left().pad(22, 12, 0, 0); // oben, links, unten, rechts
+        trophyLayer.top().left().pad(10, 12, 0, 0); // oben, links, unten, rechts
         trophyLayer.add(TrophyApi.createBadge(kit));
         stage.addActor(trophyLayer);
 
