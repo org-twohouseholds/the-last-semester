@@ -45,6 +45,10 @@ public class Match {
 
     /** Called by the server game loop through Lobby.tick(). Bots need no extra server call. */
     public synchronized void tick(long currentTime) {
+        if (this.status == MatchStatus.IN_PROGRESS && bothAreBots()) {
+            fightBotsAtOnce(currentTime);
+            return;
+        }
         if(this.status == MatchStatus.IN_PROGRESS){
             submitBotAction(participantA, currentTime);
             submitBotAction(participantB, currentTime);
@@ -52,6 +56,23 @@ public class Match {
                 resolveTurn(currentTime);
             }
         }
+    }
+
+    // Nobody watches two bots, so their whole fight is computed in one tick and the round never waits for it.
+    // After BOT_MATCH_MAX_TURNS turns the bot with more HP wins, so a fight nobody can win still ends.
+    private void fightBotsAtOnce(long currentTime) {
+        while (status == MatchStatus.IN_PROGRESS && turnNumber <= BalanceConfig.BOT_MATCH_MAX_TURNS) {
+            submitBotAction(participantA, currentTime);
+            submitBotAction(participantB, currentTime);
+            resolveTurn(currentTime);
+        }
+        if (status == MatchStatus.IN_PROGRESS) {
+            finishByTimeout();
+        }
+    }
+
+    private boolean bothAreBots() {
+        return participantA.getPlayer().isBot() && participantB.getPlayer().isBot();
     }
 
     // Against a human, a bot chooses after a random thinking time, like a real player.
