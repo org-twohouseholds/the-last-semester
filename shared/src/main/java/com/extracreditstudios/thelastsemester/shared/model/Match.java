@@ -48,6 +48,12 @@ public class Match {
         }
     }
 
+    // The matches of the next round already exist while the shop is open. No action counts before the fight starts.
+    private boolean shopIsOpen() {
+        return tournament != null && tournament.getLobby() != null
+            && tournament.getLobby().getPhase() == GamePhase.SHOP;
+    }
+
     // A bot chooses right away, so the player does not have to wait for the turn timer.
     // On later ticks of the same turn submitAbility() rejects the new choice.
     private void submitBotAction(TournamentParticipation participant) {
@@ -59,6 +65,7 @@ public class Match {
     /** Stores the secret choice of a combatant. Returns false if the action is not allowed. */
     public synchronized boolean submitAbility(TournamentParticipation participant, Ability ability) {
         boolean allowed = status == MatchStatus.IN_PROGRESS
+            && !shopIsOpen()
             && isParticipant(participant)
             && !pendingActions.containsKey(participant)
             && participant.getCharacterInstance().canUse(ability);
