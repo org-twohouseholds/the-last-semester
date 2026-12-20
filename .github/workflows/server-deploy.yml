@@ -1,0 +1,53 @@
+name: Server Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: self-hosted
+    concurrency:
+      group: server-deploy
+      cancel-in-progress: false
+    env:
+      SERVER_DEPLOY_DIR: ${{ vars.SERVER_DEPLOY_DIR }}
+
+    steps:
+      - name: Check deployment directory before cleaning the runner checkout
+        shell: bash
+        run: |
+          [[ "$SERVER_DEPLOY_DIR" == /* && -d "$SERVER_DEPLOY_DIR" ]] || {
+            echo "::error::Set SERVER_DEPLOY_DIR to the existing server directory on the deployment host."
+            exit 1
+          }
+          live=$(realpath "$SERVER_DEPLOY_DIR")/
+          workspace=$(realpath -m "$GITHUB_WORKSPACE")/
+          if [[ "$live" == "$workspace"* || "$workspace" == "$live"* ]]; then
+            echo "::error::The runner checkout and the deployment directory must be separate."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build server distribution
+        run: ./gradlew :server:app:installDist
+
+      - name: Deploy and verify server
+        run: bash .github/scripts/server-deploy.sh
