@@ -29,6 +29,8 @@ public class Lobby {
 
     private volatile GamePhase phase;
 
+    private volatile GamePhase nextPhase;
+
     private long stateVersion = 0;
 
     private volatile Long deadlineMillis;
@@ -73,8 +75,13 @@ public class Lobby {
         return playerList;
     }
 
+    /** For tests only: forces a phase without running the normal transitions. */
     public void setPhase(GamePhase phase) {
         this.phase = phase;
+        if(phase == GamePhase.LOBBY || phase == GamePhase.FIGHT)
+            nextPhase = GamePhase.SHOP;
+        else if(phase == GamePhase.SHOP)
+            nextPhase = GamePhase.FIGHT;
     }
 
     public GamePhase getPhase() {
@@ -184,8 +191,7 @@ public class Lobby {
                         break;
                     }
                     startTournament();
-                    // lets players choose a perk before the first fight
-                    enterShop(now);
+                    enterAnimation(GamePhase.SHOP, now, BalanceConfig.ANIMATION_TO_SHOP_MILLIS);
                 } // else wird vom Server Player hinzugefügt oder entfernt
                 break;
 
@@ -212,8 +218,7 @@ public class Lobby {
                     // TODO: A player who wins and then quits stays in the next round (random moves
                     // after each turn timer) and can still win the tournament. Decision open with server team.
                     tournament.advanceRound(now);
-                    // prepare new offers for next shop phase
-                    enterShop(now);
+                    enterAnimation(GamePhase.SHOP, now, BalanceConfig.ANIMATION_TO_SHOP_MILLIS);
                 }
                 break;
 
@@ -226,8 +231,16 @@ public class Lobby {
                 if (allSelected || now >= deadlineMillis) {
                     // Randomly assign an offer if the player has not selected one.
                     tournament.getParticipants().forEach(this::selectRandomOffer);
-
-                    enterFight(now);
+                    enterAnimation(GamePhase.FIGHT, now, BalanceConfig.ANIMATION_TO_FIGHT_MILLIS);
+                }
+                break;
+            case ANIMATION:
+                if(now >= deadlineMillis) {
+                    switch(nextPhase){
+                        case SHOP -> enterShop(now);
+                        case FIGHT -> enterFight(now);
+                        default -> throw new IllegalStateException("Unexpected next game phase " + nextPhase);
+                    }
                 }
                 break;
             case FINISHED:
@@ -236,6 +249,11 @@ public class Lobby {
                     finished = true;
                 }
         }
+    }
+
+    private void enterAnimation(GamePhase targetPhase, long now, long animationDurationMillis) {
+        this.nextPhase = targetPhase;
+        enterPhase(GamePhase.ANIMATION, now + animationDurationMillis);
     }
 
     // creates each participant offers once when entering the shop

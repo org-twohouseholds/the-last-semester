@@ -69,6 +69,12 @@ public final class BalanceConfig {
     /** Length of one turn in milliseconds. */
     public static final long TURN_MILLIS = 12000L;
 
+    /** Length of animation on switching to the shop in milliseconds*/
+    public static final long ANIMATION_TO_SHOP_MILLIS = 4500L;
+
+    /** Length of animation on switching to the fight in milliseconds*/
+    public static final long ANIMATION_TO_FIGHT_MILLIS = 9500L;
+
     private BalanceConfig() {
     }
 }
