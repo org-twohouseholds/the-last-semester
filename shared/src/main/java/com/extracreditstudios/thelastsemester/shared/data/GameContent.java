@@ -108,8 +108,9 @@ public final class GameContent {
             "You fell asleep in the middle of the day but you feel stronger and healthier than ever", 0),
         new Ability( "Cheating a Test", 10, 2, 7, List.of(EFFECT_LIGHT_HEAL),
             "You copy the answers of your opponent, bringing him in danger and benefiting you", 0),
-        new Ability("Devour Energy Drinks", 0, 0, 5, List.of(EFFECT_LIGHT_DMG_REDUCTION, EFFECT_SINGULAR_ENERGY_GAIN),
-            "You consume a high amount of energy drinks, granting you extra energy and resistance"
+        // no damage reduction for now: it stacked with every use, damage fell to 0 and fights never ended
+        new Ability("Devour Energy Drinks", 0, 0, 5, List.of(EFFECT_SINGULAR_ENERGY_GAIN),
+            "You consume a high amount of energy drinks, granting you extra energy"
             , 0),
         new Ability("Locking in", 0, 6, 10, List.of(EFFECT_HEAL_ON_DMG),
             "You lock in. Every rock that gets thrown in your way only makes you stronger", 0)
