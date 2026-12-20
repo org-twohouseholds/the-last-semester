@@ -247,22 +247,11 @@
             submitBtn.textContent = "Deleting…";
 
             try {
-                const configResponse = await fetch("/protocol-version", {
-                    cache: "no-store",
-                    redirect: "error"
-                });
-                if (!configResponse.ok) {
-                    showError("Could not load the server settings. Please try again.");
-                    return;
-                }
-                const { protocolVersion } = await configResponse.json();
-
                 const response = await fetch(ENDPOINT, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
                         "Accept": "application/json",
-                        "protocol-version": protocolVersion
                     },
                     // The server rejects any extra fields: exactly username + password.
                     body: JSON.stringify({ username: username, password: password }),
