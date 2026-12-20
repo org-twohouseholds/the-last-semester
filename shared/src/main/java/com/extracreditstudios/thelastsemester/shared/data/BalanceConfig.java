@@ -69,6 +69,10 @@ public final class BalanceConfig {
     /** Wait after the last fight of a round, so every client can see how its own fight ended. */
     public static final long ROUND_END_PAUSE_MILLIS = 4500L;
 
+    /** A bot against a human waits a random time in this range before it chooses, like a person thinking. */
+    public static final long BOT_THINK_MIN_MILLIS = 2000L;
+    public static final long BOT_THINK_MAX_MILLIS = 7000L;
+
     /** Length of one turn in milliseconds. */
     public static final long TURN_MILLIS = 12000L;
 
