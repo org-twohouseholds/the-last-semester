@@ -72,6 +72,12 @@ public final class BalanceConfig {
     /** Most turns of a fight between two bots. Then the bot with more HP wins. */
     public static final int BOT_MATCH_MAX_TURNS = 100;
 
+    /** Share of turns in which a bot plays sensibly; in the other turns it picks at random. */
+    public static final double BOT_SENSIBLE_CHANCE = 0.7;
+
+    /** Below this share of its max HP (in percent) a bot heals, if it can. */
+    public static final int BOT_LOW_HP_PERCENT = 35;
+
     /** A bot against a human waits a random time in this range before it chooses, like a person thinking. */
     public static final long BOT_THINK_MIN_MILLIS = 2000L;
     public static final long BOT_THINK_MAX_MILLIS = 7000L;

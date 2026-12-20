@@ -92,7 +92,7 @@ public class Match {
         if (!opponent.getPlayer().isBot() && currentTime < botChoiceTime()) {
             return;
         }
-        submitAbility(participant, getValidRandomAbility(participant.getCharacterInstance()));
+        submitAbility(participant, BotChoice.pick(participant.getCharacterInstance(), opponent.getCharacterInstance()));
     }
 
     // a new thinking time every turn; the turn started TURN_DURATION_MILLIS before its deadline
