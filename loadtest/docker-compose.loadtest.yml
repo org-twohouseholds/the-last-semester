@@ -1,0 +1,10 @@
+# Local load test setup: adds to server/docker-compose.yml.
+# Publishes the game server on localhost:7070, so the test talks to it directly
+# without Caddy (Caddy would try to get a real certificate for the domain).
+#
+# Start only db and app:
+#   docker compose -f server/docker-compose.yml -f loadtest/docker-compose.loadtest.yml up -d --build db app
+services:
+  app:
+    ports:
+      - "127.0.0.1:7070:7070"
