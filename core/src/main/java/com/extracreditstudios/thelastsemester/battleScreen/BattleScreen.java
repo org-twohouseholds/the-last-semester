@@ -55,6 +55,7 @@ public class BattleScreen extends ScreenAdapter {
     private AttackButtonsView attackButtonsView;
     private PerkAnimation perkAnimation;
     private PassiveAnimation passiveAnimation;
+    private TurnLabel turnLabel;
 
     // server state
     private MatchDTO snapshot;
@@ -282,6 +283,10 @@ public class BattleScreen extends ScreenAdapter {
         }
         if (snapshot != null && m.turnNumber() != snapshot.turnNumber()) {
             actionPending = false;
+            // a new turn started: show which attack we picked in the turn that just ended
+            if (snapshot.mySubmittedAbility() != null && turnLabel != null) {
+                turnLabel.show("You attacked with " + snapshot.mySubmittedAbility().name(), 2f);
+            }
         }
         if (m.mySubmittedAbility() != null) {
             actionPending = false;
@@ -307,6 +312,8 @@ public class BattleScreen extends ScreenAdapter {
             );
 
             sceneView.setArena(m.matchId());
+
+            turnLabel = new TurnLabel(stage, attackFont);
 
             if (!m.self().characterName().isEmpty()
                 && !m.opponent().characterName().isEmpty()) {

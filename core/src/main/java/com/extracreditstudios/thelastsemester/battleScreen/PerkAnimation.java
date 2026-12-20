@@ -23,9 +23,6 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
-
-import javax.imageio.metadata.IIOMetadata;
-
 public class PerkAnimation implements Disposable {
 
     private static final Color HIT_COLOR = new Color(1f, 0.4f, 0.4f, 1f);
@@ -61,8 +58,6 @@ public class PerkAnimation implements Disposable {
             case "Group Project":
                 groupProject(attacker, target, damage);
                 break;
-            // TODO: All-Nighter, Deadline Panic,
-            //       Office Hours, Mensa Special, Plagiarism
             default:
                 basicAttack(attacker, target, damage);
                 break;
