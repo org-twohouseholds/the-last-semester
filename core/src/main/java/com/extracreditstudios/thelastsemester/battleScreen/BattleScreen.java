@@ -27,6 +27,10 @@ public class BattleScreen extends ScreenAdapter {
     // minimum visible world size. ExtendViewport grows the world beyond this size.
     private static final float WORLD_W = 400f;
     private static final float WORLD_H = 700f;
+    // the world never gets wider than this (0 = no limit for the height). On wider screens
+    // (tablets) the battle is shown in the middle with bars on the sides, so the arena and
+    // the characters look the same as on a phone.
+    private static final float MAX_WORLD_W = WORLD_W;
 
     private static final String FONT_PATH = "finaldesign_data/PatrickHand-Regular.fnt";
     private static final String BUTTON_PATH = "finaldesign_data/button_yellow.png";
@@ -93,7 +97,7 @@ public class BattleScreen extends ScreenAdapter {
     @Override
     public void show() {
 
-        viewport = new ExtendViewport(WORLD_W, WORLD_H);
+        viewport = new ExtendViewport(WORLD_W, WORLD_H, MAX_WORLD_W, 0);
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory();
         loadResources();

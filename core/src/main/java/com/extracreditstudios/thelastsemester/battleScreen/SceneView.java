@@ -1,4 +1,3 @@
-
 package com.extracreditstudios.thelastsemester.battleScreen;
 
 import com.badlogic.gdx.Gdx;
@@ -81,9 +80,15 @@ public class SceneView {
     public void layout(float worldWidth, float worldHeight) {
         background.setBounds(0, 0, worldWidth, worldHeight);
 
-        float baseHeight = worldHeight * 0.52f;
-        float playerGroundY = worldHeight * 0.22f;
-        float enemyGroundY = worldHeight * 0.22f;
+        // characters stand at 22 % of the height, but always above the attack buttons
+        // (on shorter screens like 9:16 phones 22 % would be behind the buttons).
+        // If the feet have to move up, the characters get smaller by the same amount,
+        // so their heads stay where they were and don't reach the HP bars.
+        float defaultGroundY = worldHeight * 0.22f;
+        float groundY = Math.max(defaultGroundY, AttackButtonsView.AREA_HEIGHT);
+        float baseHeight = worldHeight * 0.52f - (groundY - defaultGroundY);
+        float playerGroundY = groundY;
+        float enemyGroundY = groundY;
         float margin = worldWidth * 0.04f;
 
         // Player: left. Height = base height * relative size of the character * correction value.
@@ -132,4 +137,3 @@ public class SceneView {
         characterRenderer.dispose();
     }
 }
-
