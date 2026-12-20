@@ -8,7 +8,7 @@
 //   BASE_URL          server address              (default http://localhost:7070)
 //   PROTOCOL_VERSION  value of the protocol header (default 1.0.0)
 //   PROFILE           smoke | load | stress | login (default smoke)
-//   PLAYERS           concurrent players for load, maximum for stress (default 50)
+//   PLAYERS           concurrent players for load, maximum for stress (default 100)
 //   DURATION          how long load keeps PLAYERS busy                 (default 10m)
 //   USER_PREFIX       prefix of the test accounts                      (default lt)
 
@@ -20,7 +20,7 @@ import exec from 'k6/execution';
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:7070';
 const PROTOCOL_VERSION = __ENV.PROTOCOL_VERSION || '1.0.0';
 const PROFILE = __ENV.PROFILE || 'smoke';
-const PLAYERS = parseInt(__ENV.PLAYERS || '50', 10);
+const PLAYERS = parseInt(__ENV.PLAYERS || '100', 10);
 const DURATION = __ENV.DURATION || '10m';
 const USER_PREFIX = __ENV.USER_PREFIX || 'lt';
 const PASSWORD = 'load-test-password-123'; // 15+ characters, like the server requires
@@ -87,7 +87,7 @@ export const options = {
   scenarios: profiles[PROFILE],
   setupTimeout: '15m', // registering many accounts takes a while (password hashing)
   thresholds: {
-    // Adjust once the team has agreed on targets.
+    // Targets agreed by the team.
     http_req_failed: ['rate<0.01'],
     'http_req_duration{kind:poll}': ['p(95)<300'],
     'http_req_duration{kind:action}': ['p(95)<500'],

@@ -85,9 +85,9 @@ On Windows, run the commands in Git Bash.
 
 ```sh
 k6 run loadtest/game.js                                   # smoke: 2 players, 1 game
-k6 run -e PROFILE=load -e PLAYERS=50 loadtest/game.js     # 50 players for 10 minutes
+k6 run -e PROFILE=load loadtest/game.js                   # 100 players for 10 minutes
 k6 run -e PROFILE=stress -e PLAYERS=200 loadtest/game.js  # 25 % → 50 % → 100 % of 200
-k6 run -e PROFILE=login -e PLAYERS=50 loadtest/game.js    # 50 logins at the same moment
+k6 run -e PROFILE=login loadtest/game.js                  # 100 logins at the same moment
 ```
 
 With Docker instead of an installed k6 (Linux):
@@ -101,14 +101,19 @@ On macOS and Windows, replace `--network host` with `-e BASE_URL=http://host.doc
 | Variable | Default | Meaning |
 |---|---|---|
 | `PROFILE` | `smoke` | `smoke`, `load`, `stress` or `login` |
-| `PLAYERS` | `50` | concurrent players (`load`), maximum (`stress`), logins (`login`) |
+| `PLAYERS` | `100` | concurrent players (`load`), maximum (`stress`), logins (`login`) |
 | `DURATION` | `10m` | how long `load` keeps all players busy |
 | `BASE_URL` | `http://localhost:7070` | server address |
 | `PROTOCOL_VERSION` | `1.0.0` | must match `Protocol.VERSION` |
 | `USER_PREFIX` | `lt` | prefix of the test accounts |
 
-The thresholds in `game.js` (`p(95)` below 300 ms for polling and 500 ms for actions,
-less than 1 % failed requests) are placeholders until the team has agreed on targets.
+Targets agreed by the team, checked as thresholds in `game.js`:
+
+- **100 concurrent players** (default of `PLAYERS`)
+- `p(95)` of polling requests (lobby, fight, shop) below **300 ms**
+- `p(95)` of actions (join, buy, select, quit) below **500 ms**
+- less than **1 %** failed requests
+
 k6 exits with an error if one of them is missed.
 
 ### 4. Watch the server while the test runs
