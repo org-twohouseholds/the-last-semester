@@ -35,6 +35,9 @@ public class Lobby {
 
     private volatile Long deadlineMillis;
 
+    // end of the pause after the last fight of a round, null while fights are still running
+    private Long roundEndMillis;
+
     public static final EffectSystem effectSystem = GameContent.createEffectSystem();
 
     private boolean finished = false;
@@ -215,10 +218,18 @@ public class Lobby {
                     enterPhase(GamePhase.FINISHED, now + 60000L);
                 }
                 if (allDone && tournament.getCurrentBracket().size() > 1) {
-                    // TODO: A player who wins and then quits stays in the next round (random moves
-                    // after each turn timer) and can still win the tournament. Decision open with server team.
-                    tournament.advanceRound(now);
-                    enterAnimation(GamePhase.SHOP, now, BalanceConfig.ANIMATION_TO_SHOP_MILLIS);
+                    // Without the pause the next round would start in the same tick: the clients
+                    // would never see their own fight as finished and stay in the battle screen.
+                    if (roundEndMillis == null) {
+                        roundEndMillis = now + BalanceConfig.ROUND_END_PAUSE_MILLIS;
+                    } else if (now >= roundEndMillis) {
+                        roundEndMillis = null;
+                        // TODO: A player who wins and then quits stays in the next round (random moves
+                        // after each turn timer) and can still win the tournament. Decision open with server team.
+                        tournament.advanceRound(now);
+                        // prepare new offers for next shop phase
+                        enterAnimation(GamePhase.SHOP, now, BalanceConfig.ANIMATION_TO_SHOP_MILLIS);
+                    }
                 }
                 break;
 
