@@ -422,15 +422,16 @@ public class BattleScreen extends ScreenAdapter {
         GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
 
         if (won) {
-            // winner screen only after the final, otherwise wait for the next round
-            String wonMatchId = m.matchId();
+            // winner screen only after the final, otherwise the result screen of the won round
             LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
                 @Override
                 public void received(boolean tournamentFinished) {
                     if (tournamentFinished) {
                         game.goTo(new FinalWinner(game, own));
                     } else {
-                        game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
+                        int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                            own, new int[]{myHp}, -1, players));
                     }
                 }
 
