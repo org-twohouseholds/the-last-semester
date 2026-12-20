@@ -8,8 +8,10 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.Timer;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
@@ -71,6 +73,9 @@ public class BattleScreen extends ScreenAdapter {
     private static String lastFinishedMatchId = null;
 
     private String lobbyId;
+
+    private KnockoutAnimation knockoutAnimation;
+    private boolean knockoutStarted = false;
 
     // next round: the match we just won, the server still sends it until the round is over
     private final String finishedMatchId;
@@ -199,7 +204,7 @@ public class BattleScreen extends ScreenAdapter {
             @Override
             public void onNoMatch() {
                 // no next match: we lost, or the tournament is over
-                if (snapshot == null || battleFinished) {
+                if (snapshot == null || battleFinished || knockoutStarted) {
                     return;
                 }
                 battleFinished = true;
@@ -218,10 +223,10 @@ public class BattleScreen extends ScreenAdapter {
                         boolean wonFinal = tournamentFinished
                             && String.valueOf(last.winnerId()).equals(last.self().combatantId());
                         if (wonFinal) {
-                            game.goTo(new FinalWinner(game, own));
+                            knockoutThen(true, () -> game.goTo(new FinalWinner(game, own)));
                         } else {
-                            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ELIMINATED,
-                                own, new int[]{myHp}, enemyHp, players));
+                            knockoutThen(false, () -> game.goTo(new ResultScreen(game,
+                                ResultScreen.ResultType.ELIMINATED, own, new int[]{myHp}, enemyHp, players)));
                         }
                     }
 
@@ -268,13 +273,18 @@ public class BattleScreen extends ScreenAdapter {
 
         // a new match appears: we won the old one, the server already prepared the next round
         if (snapshot != null && !m.matchId().equals(snapshot.matchId())) {
+            if (knockoutStarted) {
+                return; // the K.O. is already running, the rest is handled there
+            }
             battleFinished = true;
             MatchDTO last = snapshot;
             String ownName = last.self().characterName();
             GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
             int myHp = last.self().currentHP() * 100 / Math.max(1, last.self().maxHP());
-            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
-                own, new int[]{myHp}, -1, players));
+
+            // we won: K.O. first, then the result screen
+            knockoutThen(true, () -> game.goTo(new ResultScreen(game,
+                ResultScreen.ResultType.ROUND_WON, own, new int[]{myHp}, -1, players)));
             return;
         }
 
@@ -283,10 +293,6 @@ public class BattleScreen extends ScreenAdapter {
         }
         if (snapshot != null && m.turnNumber() != snapshot.turnNumber()) {
             actionPending = false;
-            // a new turn started: show which attack we picked in the turn that just ended
-            if (snapshot.mySubmittedAbility() != null && turnLabel != null) {
-                turnLabel.show("You attacked with " + snapshot.mySubmittedAbility().name(), 2f);
-            }
         }
         if (m.mySubmittedAbility() != null) {
             actionPending = false;
@@ -312,8 +318,15 @@ public class BattleScreen extends ScreenAdapter {
             );
 
             sceneView.setArena(m.matchId());
-
             turnLabel = new TurnLabel(stage, attackFont);
+
+            if (perkAnimation == null) {
+                perkAnimation = new PerkAnimation(stage, attackFont);
+            }
+
+            if (knockoutAnimation == null) {
+                knockoutAnimation = new KnockoutAnimation(stage, attackFont);
+            }
 
             if (!m.self().characterName().isEmpty()
                 && !m.opponent().characterName().isEmpty()) {
@@ -380,6 +393,11 @@ public class BattleScreen extends ScreenAdapter {
         }
 
         actionPending = true;
+        // TEMPORARY TEST: plays the animation of the clicked attack (remove before push)
+        if (perkAnimation != null) {
+            perkAnimation.play(sceneView.getPlayer(), sceneView.getEnemy(),
+                ability.name(), ability.baseDamage());
+        }
 
         FightApi.selectAction(
             lobbyId,
@@ -410,12 +428,43 @@ public class BattleScreen extends ScreenAdapter {
         );
     }
 
+    // plays the K.O. animation, then runs "then" (e.g. opens the next screen)
+    private void knockoutThen(boolean playerWon, Runnable then) {
+        if (knockoutAnimation == null) {
+            then.run();
+            return;
+        }
+        knockoutStarted = true;
+        Image loser = playerWon ? sceneView.getEnemy() : sceneView.getPlayer();
+        Image winner = playerWon ? sceneView.getPlayer() : sceneView.getEnemy();
+        knockoutAnimation.play(loser, winner, playerWon);
+        Timer.schedule(new Timer.Task() {
+            @Override
+            public void run() {
+                then.run();
+            }
+        }, KnockoutAnimation.TOTAL_DURATION);
+    }
+
+
     // Waits after the match ends so the last hit stays visible,
     // then switches to the end screen with the winner
     private void checkBattleEnd(float delta) {
         if (battleFinished || snapshot == null || snapshot.status() != MatchStatus.FINISHED) {
             return;
         }
+        // start the K.O. animation once and wait for it before leaving the screen
+        if (!knockoutStarted && knockoutAnimation != null) {
+            knockoutStarted = true;
+            MatchDTO end = snapshot;
+            boolean playerWon = end.winnerId() != null
+                && end.winnerId().equals(end.self().combatantId());
+            Image loser = playerWon ? sceneView.getEnemy() : sceneView.getPlayer();
+            Image winner = playerWon ? sceneView.getPlayer() : sceneView.getEnemy();
+            knockoutAnimation.play(loser, winner, playerWon);
+            finishDelay = KnockoutAnimation.TOTAL_DURATION;
+        }
+
         finishDelay -= delta;
         if (finishDelay > 0f) {
             return;
@@ -430,15 +479,15 @@ public class BattleScreen extends ScreenAdapter {
 
         if (won) {
             // winner screen only after the final, otherwise wait for the next round
-            String wonMatchId = m.matchId();
             LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
                 @Override
                 public void received(boolean tournamentFinished) {
                     if (tournamentFinished) {
                         game.goTo(new FinalWinner(game, own));
                     } else {
-                        game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
-                    }
+                        int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                            own, new int[]{myHp}, -1, players));                    }
                 }
 
                 @Override
@@ -481,6 +530,8 @@ public class BattleScreen extends ScreenAdapter {
         if (sceneView != null) sceneView.dispose();
         if (drawables != null) drawables.dispose();
         if (perkAnimation != null) perkAnimation.dispose();
+        if (knockoutAnimation != null) knockoutAnimation.dispose();
+        if (turnLabel != null) turnLabel.remove();
         if (passiveAnimation != null) passiveAnimation.dispose();
         if (attackFont != null) attackFont.dispose();
         if (attackButtonTexture != null) attackButtonTexture.dispose();
