@@ -29,7 +29,7 @@ public final class TrophyApi {
     private static final int STATUS_UNAUTHORIZED = 401;
     private static final int STATUS_OUTDATED = 426;
 
-    private static final float ICON_SIZE = 40f;
+    private static final float ICON_SIZE = 64f;
     private static final float COUNT_SCALE = 1.3f;
     private static final String NO_VALUE = "-";
 
