@@ -156,20 +156,20 @@ public class Lobby {
             playerList.add(bot);
         }
         List<TournamentParticipation> participants = this.playerList.stream()
-                .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
+            .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
         this.tournament = new Tournament(participants, this);
         this.tournament.start();
     }
 
     /** Only call while the lock on `Server.lobbies` is held. */
     public LobbyDTO toLobbyDto() {
-        return new LobbyDTO(lobbyID, stateVersion, phase,
-                deadlineMillis, maxPlayers, isPrivate, playerList
-                        .stream()
-                        .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(),
-                                p.isBot()))
-                        .toList(),
-                tournament == null ? null : tournament.getBracketDTO()
+        return new LobbyDTO(lobbyID, stateVersion, phase, System.currentTimeMillis(),
+            deadlineMillis, maxPlayers, isPrivate, playerList
+            .stream()
+            .map(p -> new LobbyPlayerDTO(p.getUsername(), p.getCharacterInstance().getCharacter().name(),
+                p.isBot()))
+            .toList(),
+            tournament == null ? null : tournament.getBracketDTO()
         );
     }
 
@@ -201,7 +201,7 @@ public class Lobby {
                 // Einfach Turn abbrechen/nicht ausführen?
                 if (now >= deadlineMillis) {
                     tournament.getCurrentBracket().stream().filter((Match) -> Match.getStatus() == MatchStatus.IN_PROGRESS)
-                            .toList().forEach(Match::finishByTimeout);
+                        .toList().forEach(Match::finishByTimeout);
                     allDone = true;
                 }
                 if (allDone && tournament.getCurrentBracket().size() == 1) {
@@ -220,9 +220,9 @@ public class Lobby {
             case SHOP:
                 // Skip the remaining wait once every active participant is ready.
                 boolean allSelected = tournament.getParticipants().stream()
-                        .filter(participant -> !participant.isEliminated())
-                        .allMatch(participant -> participant.getSelectedOfferIndex() != null
-                                || participant.getShopOffers().isEmpty());
+                    .filter(participant -> !participant.isEliminated())
+                    .allMatch(participant -> participant.getSelectedOfferIndex() != null
+                        || participant.getShopOffers().isEmpty());
                 if (allSelected || now >= deadlineMillis) {
                     // Randomly assign an offer if the player has not selected one.
                     tournament.getParticipants().forEach(this::selectRandomOffer);
@@ -258,7 +258,7 @@ public class Lobby {
         List<Ability> offers = participant.getShopOffers();
         if (!offers.isEmpty()) {
             participant.selectShopAbility(participant.getShopStateVersion(),
-                    ThreadLocalRandom.current().nextInt(offers.size()));
+                ThreadLocalRandom.current().nextInt(offers.size()));
         }
     }
 
@@ -287,9 +287,9 @@ public class Lobby {
         }
 
         return tournament.getParticipants().stream()
-                .filter(participant -> participant.getPlayer() == player)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Player is not in this tournament"));
+            .filter(participant -> participant.getPlayer() == player)
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Player is not in this tournament"));
     }
 
     // Returns this player's stored shop offers.
@@ -299,24 +299,24 @@ public class Lobby {
         }
 
         return findShopParticipant(player)
-                .getShopState(lobbyID, deadlineMillis);
+            .getShopState(lobbyID, deadlineMillis);
     }
 
     // Accepts a selection only while the shop is open.
     public synchronized boolean selectShopAbility(
-            Player player,
-            long expectedVersion,
-            int offerIndex,
-            long now) {
+        Player player,
+        long expectedVersion,
+        int offerIndex,
+        long now) {
 
         if (phase != GamePhase.SHOP
-                || deadlineMillis == null
-                || now >= deadlineMillis) {
+            || deadlineMillis == null
+            || now >= deadlineMillis) {
             return false;
         }
 
         boolean accepted = findShopParticipant(player)
-                .selectShopAbility(expectedVersion, offerIndex);
+            .selectShopAbility(expectedVersion, offerIndex);
 
         if (accepted) {
             stateVersion++;

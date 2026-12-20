@@ -10,6 +10,7 @@ public record LobbyDTO(
     String lobbyId,
     long stateVersion,
     GamePhase phase,
+    long serverTimeMillis,
     Long deadlineMillis,
     int maxPlayers,
     boolean isPrivate,

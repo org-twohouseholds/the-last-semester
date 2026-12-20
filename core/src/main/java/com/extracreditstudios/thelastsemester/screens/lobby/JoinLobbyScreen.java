@@ -22,7 +22,6 @@ public class JoinLobbyScreen extends BaseScreen {
 
     private List<LobbyPlayer> players = List.of();
     private int maxPlayers = LobbyClassroom.SLOTS;
-    private Long deadlineMillis = null;
     private int lastSecond = -1;
     private boolean inLobby = false;
     private boolean showingError = false;
@@ -93,7 +92,6 @@ public class JoinLobbyScreen extends BaseScreen {
     private void onSnapshot(LobbyPoller.Snapshot snapshot) {
         players = snapshot.players();
         maxPlayers = snapshot.maxPlayers();
-        deadlineMillis = snapshot.deadlineMillis();
         if (bar != null && snapshot.isPrivate()) {
             bar.setLobbyCode(snapshot.lobbyId()); // Code anzeigen, damit man ihn Freunden geben kann
         }
@@ -121,19 +119,14 @@ public class JoinLobbyScreen extends BaseScreen {
             return;
         }
 
-        if (deadlineMillis == null) {
-            if (lastSecond != -1) {
-                lastSecond = -1;
-                bar.clearSeconds();
-            }
+        int second = poller.secondsRemaining();
+        if (second == lastSecond) {
             return;
         }
-
-        long remainingMs = Math.max(0L, deadlineMillis - System.currentTimeMillis());
-        int second = (int) Math.ceil(remainingMs / 1000.0);
-
-        if (second != lastSecond) {
-            lastSecond = second;
+        lastSecond = second;
+        if (second < 0) {
+            bar.clearSeconds();
+        } else {
             bar.setSeconds(second);
         }
     }
@@ -146,9 +139,9 @@ public class JoinLobbyScreen extends BaseScreen {
         poller.stop();
         hidePopup();
 
-       String[] playerNames = players.stream().map(p -> p.name).toArray(String[]::new);
-       //game.goTo(new TournamentScreen(game, playerNames));
-      //  game.goTo(new TournamentIntroScreen(game));
+        String[] playerNames = players.stream().map(p -> p.name).toArray(String[]::new);
+        //game.goTo(new TournamentScreen(game, playerNames));
+        //  game.goTo(new TournamentIntroScreen(game));
         game.goTo(new TournamentIntroScreen(game, playerNames));
     }
 
@@ -197,7 +190,7 @@ public class JoinLobbyScreen extends BaseScreen {
         }
     }
 
-    /** Nach einem Fehler gibt es auf dem Server nichts zu verlassen, sonst erst /api/lobby/quit. */
+    /** Wer beigetreten ist, verlässt die Lobby erst über /api/lobby/quit, auch nach einem Fehler. */
     private void leaveLobby() {
         if (left) {
             return;
@@ -208,7 +201,7 @@ public class JoinLobbyScreen extends BaseScreen {
         Gdx.app.log("Lobby", "Leave Lobby");
 
         Runnable goHome = () -> game.goTo(new HomeScreen(game));
-        if (inLobby && !showingError) {
+        if (inLobby) {
             LobbyApi.quit(goHome);
         } else {
             goHome.run();
