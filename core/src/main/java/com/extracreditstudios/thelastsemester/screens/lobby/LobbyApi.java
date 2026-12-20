@@ -447,6 +447,97 @@ public final class LobbyApi {
         });
     }
 
+
+    // Für Baum:
+    /** Ein Match im Turnierbaum, so wie der Server es schickt. */
+    public record BracketMatch(String playerA, String playerB, String status, String winner) {}
+
+    /** Alle Runden des Turniers plus die Figur jedes Spielers (Name -> characterName). */
+    public record BracketInfo(int currentRound, List<List<BracketMatch>> rounds,
+                              java.util.Map<String, String> characters) {}
+
+    public interface BracketListener {
+        void received(BracketInfo info);
+        void failed(String message);
+    }
+
+    /** Holt den echten Turnierbaum vom Server (GET /api/lobby -> "bracket"). */
+    public static void getBracket(BracketListener listener) {
+        String token = Session.getToken();
+        if (token == null) {
+            Gdx.app.postRunnable(() -> listener.failed("Bitte zuerst einloggen"));
+            return;
+        }
+
+        Net.HttpRequest request = new HttpRequestBuilder().newRequest()
+            .method(Net.HttpMethods.GET)
+            .url(GET_LOBBY_URL)
+            .header("protocol-version", PROTOCOL_VERSION)
+            .header("Authorization", "Bearer " + token)
+            .timeout(10000)
+            .build();
+
+        Gdx.net.sendHttpRequest(request, new Net.HttpResponseListener() {
+            @Override
+            public void handleHttpResponse(Net.HttpResponse response) {
+                int code = response.getStatus().getStatusCode();
+                String body = response.getResultAsString();
+                if (code != 200) {
+                    Gdx.app.postRunnable(() -> listener.failed("Lobby-Fehler: " + code));
+                    return;
+                }
+                try {
+                    JsonValue root = new JsonReader().parse(body);
+
+                    java.util.Map<String, String> characters = new java.util.HashMap<>();
+                    JsonValue players = root.get("players");
+                    if (players != null) {
+                        for (JsonValue p = players.child; p != null; p = p.next) {
+                            characters.put(p.getString("username", ""), p.getString("characterName", ""));
+                        }
+                    }
+
+                    int currentRound = 0;
+                    List<List<BracketMatch>> rounds = new ArrayList<>();
+                    JsonValue bracket = root.get("bracket");
+                    if (bracket != null && bracket.isObject()) {
+                        currentRound = bracket.getInt("currentRound", 0);
+                        JsonValue rs = bracket.get("rounds");
+                        if (rs != null) {
+                            for (JsonValue r = rs.child; r != null; r = r.next) {
+                                List<BracketMatch> round = new ArrayList<>();
+                                for (JsonValue m = r.child; m != null; m = m.next) {
+                                    round.add(new BracketMatch(
+                                        m.getString("playerAName", ""),
+                                        m.getString("playerBName", ""),
+                                        m.getString("status", ""),
+                                        m.getString("winnerName", null)));
+                                }
+                                rounds.add(round);
+                            }
+                        }
+                    }
+
+                    BracketInfo info = new BracketInfo(currentRound, rounds, characters);
+                    Gdx.app.postRunnable(() -> listener.received(info));
+                } catch (Exception e) {
+                    Gdx.app.error("LobbyApi", "Bracket ungültig", e);
+                    Gdx.app.postRunnable(() -> listener.failed("Ungültige Lobby-Antwort"));
+                }
+            }
+
+            @Override
+            public void failed(Throwable t) {
+                Gdx.app.postRunnable(() -> listener.failed("Keine Verbindung zum Server"));
+            }
+
+            @Override
+            public void cancelled() {
+                Gdx.app.postRunnable(() -> listener.failed("Abgebrochen"));
+            }
+        });
+    }
+
     /** Meldung für einen Fehler-Code der Lobby-Endpunkte (409 beim Polling: nicht mehr in einer Lobby). */
     public static String errorMessage(int code) {
         return switch (code) {

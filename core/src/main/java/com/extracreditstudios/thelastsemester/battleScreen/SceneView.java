@@ -6,12 +6,19 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 
 public class SceneView {
 
-    private static final String BACKGROUND_PATH = "backgrounds/lecture_hall.png";
+    private static final String[] BACKGROUNDS = {
+        "backgrounds/elevator.png",
+        "backgrounds/campus_2.png",
+        "backgrounds/lecture_hall.png",
+        "backgrounds/party_kitchen.png"
+    };
     private final Stage stage;
-    private final Texture backgroundTexture;
+    private Texture backgroundTexture;
     private final Image background;
     private final CharacterRenderer characterRenderer;
     private Image player;
@@ -26,7 +33,7 @@ public class SceneView {
     ) {
         this.stage = stage;
         // load the background image and put it on the lowest layer of the stage
-        backgroundTexture = new Texture(Gdx.files.internal(BACKGROUND_PATH));
+        backgroundTexture = new Texture(Gdx.files.internal(BACKGROUNDS[0]));
         background = new Image(backgroundTexture);
         stage.addActor(background);
 
@@ -59,6 +66,15 @@ public class SceneView {
         stage.addActor(player);
         stage.addActor(enemy);
 
+    }
+
+    // Chooses the arena from the match ID, so both players see the same one
+    public void setArena(String matchId) {
+        int index = Math.floorMod(matchId.hashCode(), BACKGROUNDS.length);
+        Texture newTexture = new Texture(Gdx.files.internal(BACKGROUNDS[index]));
+        background.setDrawable(new TextureRegionDrawable(new TextureRegion(newTexture)));
+        backgroundTexture.dispose();
+        backgroundTexture = newTexture;
     }
 
     // Positions the background and the characters to fit the screen size

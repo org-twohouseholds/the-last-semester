@@ -12,19 +12,20 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 
 public class StatusBarsView {
 
     // dimensions and maximum value of the status bars
     private static final float BAR_WIDTH = 160f;
-    private static final float BAR_HEIGHT = 12f;
+    private static final float BAR_HEIGHT = 25;
     private static final float BAR_MAX = 100f;
 
     // positioning and spacing of the status bars
     private static final float PAD_TOP = 200f;    // bigger = closer to character
     private static final float PAD_SIDE = 20f;
-    private static final float GAP_HP = 5f;
-    private static final float GAP_ENERGY = 4f;
+    private static final float GAP_HP = 10f;
+    private static final float GAP_ENERGY = 10f;
 
     // colors used for backgrounds and status bars
     private static final Color BG_COLOR = new Color(0.20f, 0.20f, 0.20f, 0.85f);
@@ -39,6 +40,12 @@ public class StatusBarsView {
 
     private final Label playerLabel;
     private final Label enemyLabel;
+
+    private final Label playerHpText;
+    private final Label enemyHpText;
+    private final Label playerEnergyText;
+    private final Label enemyEnergyText;
+    private static final float BAR_TEXT_SCALE = 0.9f;
 
     private final Table table;
 
@@ -71,20 +78,36 @@ public class StatusBarsView {
         enemyLabel.setAlignment(Align.right);
         enemyLabel.setFontScale(LABEL_FONT_SCALE);
 
+        playerHpText = new Label("100 / 100", labelStyle);
+        playerHpText.setAlignment(Align.center);
+        playerHpText.setFontScale(BAR_TEXT_SCALE);
+
+        enemyHpText = new Label("100 / 100", labelStyle);
+        enemyHpText.setAlignment(Align.center);
+        enemyHpText.setFontScale(BAR_TEXT_SCALE);
+
+        playerEnergyText = new Label("10 / 10", labelStyle);
+        playerEnergyText.setAlignment(Align.center);
+        playerEnergyText.setFontScale(BAR_TEXT_SCALE);
+
+        enemyEnergyText = new Label("10 / 10", labelStyle);
+        enemyEnergyText.setAlignment(Align.center);
+        enemyEnergyText.setFontScale(BAR_TEXT_SCALE);
+
         // arranges the players label and status bars
         Table playerTable = new Table();
         playerTable.add(playerLabel).width(BAR_WIDTH).left().row();
-        playerTable.add(playerHpBar)
+        playerTable.add(new Stack(playerHpBar, playerHpText))
             .width(BAR_WIDTH).height(BAR_HEIGHT).left().padTop(GAP_HP).row();
-        playerTable.add(playerEnergyBar)
+        playerTable.add(new Stack(playerEnergyBar, playerEnergyText))
             .width(BAR_WIDTH).height(BAR_HEIGHT).left().padTop(GAP_ENERGY);
 
         // arranges the enemies label and status bars
         Table enemyTable = new Table();
         enemyTable.add(enemyLabel).width(BAR_WIDTH).right().row();
-        enemyTable.add(enemyHpBar)
+        enemyTable.add(new Stack(enemyHpBar, enemyHpText))
             .width(BAR_WIDTH).height(BAR_HEIGHT).right().padTop(GAP_HP).row();
-        enemyTable.add(enemyEnergyBar)
+        enemyTable.add(new Stack(enemyEnergyBar, enemyEnergyText))
             .width(BAR_WIDTH).height(BAR_HEIGHT).right().padTop(GAP_ENERGY);
 
         // positions both status bar groups at the top of the screen
@@ -126,7 +149,7 @@ public class StatusBarsView {
 
     // Puts the bars at a common height, just above the head of the taller character
     public void layout(float worldHeight, float figuresTop) {
-        float gap = worldHeight * 0.06f;
+        float gap = worldHeight * 0.05f;
         table.pack();
         float blockHeight = table.getPrefHeight() - table.getPadTop();
         float padTop = worldHeight - figuresTop - gap - blockHeight;
@@ -145,6 +168,17 @@ public class StatusBarsView {
         // The enemy bars fill from the right, so the value is inverted
         enemyHpBar.setValue(BAR_MAX - percent(opp.currentHP(), opp.maxHP()));
         enemyEnergyBar.setValue(BAR_MAX - percent(opp.currentEnergy(), opp.maxEnergy()));
+
+        String playerHp = self.currentHP() + " / " + self.maxHP();
+        if (!playerHp.contentEquals(playerHpText.getText())) playerHpText.setText(playerHp);
+        String enemyHp = opp.currentHP() + " / " + opp.maxHP();
+        if (!enemyHp.contentEquals(enemyHpText.getText())) enemyHpText.setText(enemyHp);
+
+        String playerEnergy = self.currentEnergy() + " / " + self.maxEnergy();
+        if (!playerEnergy.contentEquals(playerEnergyText.getText())) playerEnergyText.setText(playerEnergy);
+
+        String enemyEnergy = opp.currentEnergy() + " / " + opp.maxEnergy();
+        if (!enemyEnergy.contentEquals(enemyEnergyText.getText())) enemyEnergyText.setText(enemyEnergy);
 
         if (!self.name().contentEquals(playerLabel.getText())) playerLabel.setText(self.name());
         if (!opp.name().contentEquals(enemyLabel.getText())) enemyLabel.setText(opp.name());
