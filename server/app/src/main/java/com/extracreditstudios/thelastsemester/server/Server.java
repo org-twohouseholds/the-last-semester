@@ -41,6 +41,7 @@ import javax.sql.DataSource;
 
 public class Server {
 
+    private static final String DELETE_WITH_CREDENTIALS_PATH = "/api/account/delete-with-credentials";
     private static final ScheduledExecutorService scheduler =
         Executors.newSingleThreadScheduledExecutor();
     private static final ScheduledExecutorService trophyAwardExecutor =
@@ -108,6 +109,9 @@ public class Server {
     }
 
     private static void checkProtocolVersion(Context ctx) {
+        if(ctx.path().equals(DELETE_WITH_CREDENTIALS_PATH)) {
+            return;
+        }
         String protocolVersion = ctx.header("protocol-version");
         if (protocolVersion == null || !protocolVersion.equals(Protocol.VERSION)) {
             throw new HttpResponseException(426, "Please update your game");
