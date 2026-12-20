@@ -58,6 +58,12 @@ public class Match {
         }
     }
 
+    // The matches of the next round already exist while the shop is open. No action counts before the fight starts.
+    private boolean shopIsOpen() {
+        return tournament != null && tournament.getLobby() != null
+            && tournament.getLobby().getPhase() == GamePhase.SHOP;
+    }
+
     // Nobody watches two bots, so their whole fight is computed in one tick and the round never waits for it.
     // After BOT_MATCH_MAX_TURNS turns the bot with more HP wins, so a fight nobody can win still ends.
     private void fightBotsAtOnce(long currentTime) {
@@ -102,6 +108,7 @@ public class Match {
     /** Stores the secret choice of a combatant. Returns false if the action is not allowed. */
     public synchronized boolean submitAbility(TournamentParticipation participant, Ability ability) {
         boolean allowed = status == MatchStatus.IN_PROGRESS
+            && !shopIsOpen()
             && isParticipant(participant)
             && !pendingActions.containsKey(participant)
             && participant.getCharacterInstance().canUse(ability);
