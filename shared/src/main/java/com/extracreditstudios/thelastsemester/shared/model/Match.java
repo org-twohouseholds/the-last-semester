@@ -7,6 +7,8 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.BracketMatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +24,7 @@ public class Match {
     private final TournamentParticipation participantA;
     private final TournamentParticipation participantB;
     private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<>();
+    private final List<TurnEventDTO> lastTurnEvents = new ArrayList<>();
     private int turnNumber = 1;
     private volatile MatchStatus status = MatchStatus.IN_PROGRESS;
 
@@ -137,18 +140,19 @@ public class Match {
             }
         }
 
+        lastTurnEvents.clear();
         TournamentParticipation first = findFasterCombatant();
         TournamentParticipation second = first == participantA ? participantB : participantA;
 
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
         Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
         executeAction(first, second);
-        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
+        applyAfterAbilityEffects(first, second);
 
         if (!second.getCharacterInstance().isDefeated()) {
             Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
             executeAction(second, first);
-            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
+            applyAfterAbilityEffects(second, first);
         }
         pendingActions.clear();
 
@@ -245,11 +249,67 @@ public class Match {
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
         if(ability.baseDamage() != 0) {
-            target.getCharacterInstance().takeDamage(calculateDamage(actor.getCharacterInstance(), target.getCharacterInstance(), ability.baseDamage()), actor.getCharacterInstance());
+            CharacterInstance defender = target.getCharacterInstance();
+            int damage = calculateDamage(actor.getCharacterInstance(), defender, ability.baseDamage());
+            int hpLost = Math.min(damage, defender.getCurrentHP());
+
+            defender.takeDamage(damage, actor.getCharacterInstance());
+
+            lastTurnEvents.add(new TurnEventDTO(
+                lastTurnEvents.size(),
+                EventType.DAMAGE,
+                actor.getPlayer().getPlayerId().toString(),
+                target.getPlayer().getPlayerId().toString(),
+                ability.name(),
+                hpLost,
+                defender.getCurrentHP(),
+                defender.getCurrentEnergy()
+            ));
             Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
             Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
         }
     }
+
+    /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
+    private void applyAfterAbilityEffects(TournamentParticipation actor,
+                                            TournamentParticipation opponent) {
+        CharacterInstance source = actor.getCharacterInstance();
+        CharacterInstance target = opponent.getCharacterInstance();
+        if (source.isDefeated() || target.isDefeated()) {
+            return;
+        }
+
+        Ability ability = pendingActions.get(actor);
+        int hpBefore = source.getCurrentHP();
+        int energyBefore = source.getCurrentEnergy();
+
+        Lobby.effectSystem.applyEffects(source, target, EffectTiming.AFTER_ABILITY);
+
+        String actorId = actor.getPlayer().getPlayerId().toString();
+        for (String effectName : ability.effects()) {
+            Effect effect = Lobby.effectSystem.getRegistry().getEffect(effectName);
+            if (effect.timing() != EffectTiming.AFTER_ABILITY) {
+                continue;
+            }
+
+            EventType type;
+            int amount;
+            if (effect.type() == EffectType.HEAL) {
+                type = EventType.HEAL;
+                amount = source.getCurrentHP() - hpBefore;
+            } else if (effect.type() == EffectType.ENERGY_GAIN) {
+                type = EventType.ENERGY_GAIN;
+                amount = source.getCurrentEnergy() - energyBefore;
+            } else {
+                continue;
+            }
+
+            lastTurnEvents.add(new TurnEventDTO(
+                lastTurnEvents.size(), type, actorId, actorId, ability.name(),
+                amount, source.getCurrentHP(), source.getCurrentEnergy()
+            ));
+        }
+}
 
     public static int calculateDamage(CharacterInstance actor, CharacterInstance target, double value) {
         return (int) (actor.getDmgAmplification() * target.getDmgReduction() * value);
@@ -264,7 +324,7 @@ public class Match {
         return stateVersion;
     }
 
-    /**
+    /**lastTurn Events, winnerId
      * Snapshot for one participant. The server must synchronize this read with combat changes.
      * Timers and turn-event generation are not implemented yet.
      */
@@ -285,7 +345,7 @@ public class Match {
         return new MatchDTO(matchId, stateVersion, status, turnNumber, System.currentTimeMillis(),
             turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent), myAbilities,
             mySelection == null ? null : mySelection.toDTO(), pendingActions.containsKey(opponent),
-            List.of(), winnerId);
+            lastTurnEvents, winnerId);
     }
 
     private CombatantDTO toCombatantDTO(TournamentParticipation participant) {
