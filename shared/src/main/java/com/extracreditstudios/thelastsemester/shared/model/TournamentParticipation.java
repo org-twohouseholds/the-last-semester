@@ -10,7 +10,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 /** One participant of one tournament. */
 public class TournamentParticipation {
 
-    private final Player player;
+    private Player player; // not final: a player who leaves the running tournament is replaced by a bot
     private final CharacterInstance character;
     private boolean eliminated;
 
@@ -88,6 +88,11 @@ public class TournamentParticipation {
 
     public Player getPlayer() {
         return player;
+    }
+
+    /** The player left the running tournament: a bot plays on in their place. */
+    public void replacePlayer(Player newPlayer) {
+        this.player = newPlayer;
     }
 
     public void eliminate() {
