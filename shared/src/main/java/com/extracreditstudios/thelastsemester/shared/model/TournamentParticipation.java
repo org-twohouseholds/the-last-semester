@@ -49,7 +49,22 @@ public class TournamentParticipation {
         Collections.shuffle(available);
         // Offer less abilities when the pool is nearly empty
         int offerCount = Math.min(2, available.size());
-        shopOffers = List.copyOf(available.subList(0, offerCount));
+        List<Ability> chosen = new ArrayList<>();
+        // First shop: guarantee one damaging ability if one is available
+        if (previouslyOfferedAbilities.isEmpty()) {
+            for (Ability ability : available) {
+                if (ability.baseDamage() > 0) {
+                    chosen.add(ability);
+                    available.remove(ability);
+                    break;
+                }
+            }
+        }
+        while (chosen.size() < offerCount) {
+            chosen.add(available.remove(0));
+        }
+        Collections.shuffle(chosen);
+        shopOffers = List.copyOf(chosen);
         // Unselected Offers must not appear again
         previouslyOfferedAbilities.addAll(shopOffers);
         selectedOfferIndex = null;
