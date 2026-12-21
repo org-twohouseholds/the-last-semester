@@ -1,5 +1,6 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.*;
 
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** One 1v1 fight. Both sides choose in secret, then the turn is resolved. */
 public class Match {
@@ -29,6 +31,10 @@ public class Match {
     private volatile Long turnDeadlineMillis;
     public static final long TURN_DURATION_MILLIS = 12000L;
 
+    // thinking time of a bot against a human, chosen again every turn
+    private int botThinkTurn = 0;
+    private long botThinkMillis;
+
 
     public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, Tournament tournament) {
         this.participantA = combatantA;
@@ -39,9 +45,13 @@ public class Match {
 
     /** Called by the server game loop through Lobby.tick(). Bots need no extra server call. */
     public synchronized void tick(long currentTime) {
+        if (this.status == MatchStatus.IN_PROGRESS && bothAreBots()) {
+            fightBotsAtOnce(currentTime);
+            return;
+        }
         if(this.status == MatchStatus.IN_PROGRESS){
-            submitBotAction(participantA);
-            submitBotAction(participantB);
+            submitBotAction(participantA, currentTime);
+            submitBotAction(participantB, currentTime);
             if(bothSubmitted() || this.turnDeadlineMillis < currentTime){
                 resolveTurn(currentTime);
             }
@@ -54,12 +64,45 @@ public class Match {
             && tournament.getLobby().getPhase() == GamePhase.SHOP;
     }
 
-    // A bot chooses right away, so the player does not have to wait for the turn timer.
-    // On later ticks of the same turn submitAbility() rejects the new choice.
-    private void submitBotAction(TournamentParticipation participant) {
-        if (participant.getPlayer().isBot()) {
-            submitAbility(participant, getValidRandomAbility(participant.getCharacterInstance()));
+    // Nobody watches two bots, so their whole fight is computed in one tick and the round never waits for it.
+    // After BOT_MATCH_MAX_TURNS turns the bot with more HP wins, so a fight nobody can win still ends.
+    private void fightBotsAtOnce(long currentTime) {
+        while (status == MatchStatus.IN_PROGRESS && turnNumber <= BalanceConfig.BOT_MATCH_MAX_TURNS) {
+            submitBotAction(participantA, currentTime);
+            submitBotAction(participantB, currentTime);
+            resolveTurn(currentTime);
         }
+        if (status == MatchStatus.IN_PROGRESS) {
+            finishByTimeout();
+        }
+    }
+
+    private boolean bothAreBots() {
+        return participantA.getPlayer().isBot() && participantB.getPlayer().isBot();
+    }
+
+    // Against a human, a bot chooses after a random thinking time, like a real player.
+    // Against another bot it chooses right away. On later ticks of the same turn
+    // submitAbility() rejects the new choice.
+    private void submitBotAction(TournamentParticipation participant, long currentTime) {
+        if (!participant.getPlayer().isBot()) {
+            return;
+        }
+        TournamentParticipation opponent = participant == participantA ? participantB : participantA;
+        if (!opponent.getPlayer().isBot() && currentTime < botChoiceTime()) {
+            return;
+        }
+        submitAbility(participant, BotChoice.pick(participant.getCharacterInstance(), opponent.getCharacterInstance()));
+    }
+
+    // a new thinking time every turn; the turn started TURN_DURATION_MILLIS before its deadline
+    private long botChoiceTime() {
+        if (botThinkTurn != turnNumber) {
+            botThinkTurn = turnNumber;
+            botThinkMillis = ThreadLocalRandom.current()
+                .nextLong(BalanceConfig.BOT_THINK_MIN_MILLIS, BalanceConfig.BOT_THINK_MAX_MILLIS + 1);
+        }
+        return turnDeadlineMillis - TURN_DURATION_MILLIS + botThinkMillis;
     }
 
     /** Stores the secret choice of a combatant. Returns false if the action is not allowed. */
