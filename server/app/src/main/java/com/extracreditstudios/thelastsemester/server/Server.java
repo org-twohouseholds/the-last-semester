@@ -341,7 +341,7 @@ public class Server {
                         ShopDTO shop = lobby.getShopState(player);
                         if (request.stateVersion() == shop.stateVersion() && shop.selectedOfferIndex() == null
                                 && request.offerIndex() >= shop.offers().size()) {
-                            throw new ConflictResponse("Invalid offer index");
+                            throw new BadRequestResponse("Invalid offer index");
                         }
                     }
                     throw new ConflictResponse("The shop selection can no longer be applied");

@@ -171,6 +171,11 @@ class ServerTest {
     }
 
     @Test
+    void changePasswordWithNullBodyIsBadRequest() throws Exception {
+        assertChangePasswordError("null", "A JSON body with two passwords is required");
+    }
+
+    @Test
     void changePasswordWithoutOldPasswordIsBadRequest() throws Exception {
         assertChangePasswordError("""
                 {"new_password":"NewPassword12345"}

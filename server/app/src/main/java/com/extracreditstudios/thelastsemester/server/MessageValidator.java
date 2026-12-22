@@ -37,7 +37,10 @@ public class MessageValidator {
         } catch (JsonProcessingException ignored) {
             throw new BadRequestResponse("Invalid password change request");
         }
-        if (request == null || request.old_password() == null || request.old_password().isEmpty()) {
+        if (request == null) {
+            throw new BadRequestResponse("A JSON body with two passwords is required");
+        }
+        if (request.old_password() == null || request.old_password().isEmpty()) {
             throw new BadRequestResponse("Old password is required");
         }
         if (request.new_password() == null || request.new_password().isEmpty()) {

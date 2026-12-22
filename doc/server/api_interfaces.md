@@ -199,6 +199,7 @@ Example response:
   - `409` account changed before deletion
 - change password
   - `204` password changed
+  - `400` JSON body is `null` (`A JSON body with two passwords is required`)
   - `400` missing, null or empty password (`Old password is required` or `New password is required`)
   - `400` non-empty new password outside the allowed length (`New password must be 15-128 characters long`)
   - `400` malformed request (`Invalid password change request`)
@@ -236,7 +237,7 @@ Example response:
   - `204` perk selected
   - `400` invalid request, including a negative `offerIndex` (`Invalid offer index`)
   - `401` missing or invalid session token
-  - `409` `Invalid offer index` if the zero-based index is at least the number of offers in the current open shop
+  - `400` `Invalid offer index` if the zero-based index is at least the number of offers in the current open shop
   - `409` `The shop selection can no longer be applied` for a closed shop, stale version or completed selection
   - `409` player is not in a lobby or the lobby ID does not match
 - all API endpoints

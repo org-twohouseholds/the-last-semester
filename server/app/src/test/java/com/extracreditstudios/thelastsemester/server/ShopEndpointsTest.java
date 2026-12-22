@@ -209,7 +209,7 @@ class ShopEndpointsTest {
             lobbyId, shop.stateVersion(), shop.offers().size());
 
         HttpResponse<String> response = buyShopOffer(token, invalidRequest);
-        assertEquals(409, response.statusCode());
+        assertEquals(400, response.statusCode());
         assertTrue(response.body().contains("Invalid offer index"));
         assertNull(JSON.readValue(getShop(token).body(), ShopDTO.class).selectedOfferIndex());
     }
