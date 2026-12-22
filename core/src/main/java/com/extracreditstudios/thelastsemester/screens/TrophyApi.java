@@ -68,6 +68,7 @@ public final class TrophyApi {
             @Override
             public void failed(int code, String message) {
                 // the old value (or "-") stays; nothing to show the player
+                count.setText(NO_VALUE);
                 Gdx.app.log(TAG, "Trophies not loaded: " + message);
             }
         });
@@ -146,14 +147,11 @@ public final class TrophyApi {
     }
 
     public static String errorMessage(int code) {
-        switch (code) {
-            case STATUS_UNAUTHORIZED:
-                return "Session expired. Please log in again.";
-            case STATUS_OUTDATED:
-                return "Please update your game.";
-            default:
-                return "Server error " + code + ".";
-        }
+        return switch (code) {
+            case STATUS_UNAUTHORIZED -> "Session expired. Please log in again.";
+            case STATUS_OUTDATED -> "Please update your game.";
+            default -> "Server error " + code + ".";
+        };
     }
 
     // Own name, because failed() of the HTTP listener would hide it inside the anonymous class
