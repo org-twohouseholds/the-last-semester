@@ -42,6 +42,7 @@ public class Lobby {
     public static final EffectSystem effectSystem = GameContent.createEffectSystem();
 
     private boolean finished = false;
+    private boolean trophyAwardClaimed;
 
     private final boolean isPrivate;
 
@@ -142,6 +143,15 @@ public class Lobby {
 
     public synchronized boolean isFinished() {
         return finished;
+    }
+
+    public synchronized Optional<Long> claimTrophyAward() {
+        if (trophyAwardClaimed || tournament == null || tournament.getStatus() != TournamentStatus.FINISHED) {
+            return Optional.empty();
+        }
+        Optional<Long> winner = getTournamentWinnerAccountId();
+        trophyAwardClaimed = true;
+        return winner;
     }
 
     public synchronized void removePlayer(Player player) {
