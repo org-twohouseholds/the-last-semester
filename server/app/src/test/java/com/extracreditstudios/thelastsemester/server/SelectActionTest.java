@@ -6,15 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.extracreditstudios.thelastsemester.server.db.AccountStore;
 import com.extracreditstudios.thelastsemester.server.db.Account;
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
-import com.extracreditstudios.thelastsemester.shared.model.Ability;
-import com.extracreditstudios.thelastsemester.shared.model.Lobby;
-import com.extracreditstudios.thelastsemester.shared.model.Match;
-import com.extracreditstudios.thelastsemester.shared.model.Player;
-import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
+import com.extracreditstudios.thelastsemester.shared.model.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import java.net.URI;
@@ -124,6 +121,7 @@ class SelectActionTest {
         lobby.addPlayer(bob);
 
         lobby.startTournament();
+        lobby.setPhase(GamePhase.FIGHT);
         match = lobby.getTournament().getCurrentBracket().get(0);
         aliceParticipation = match.getParticipantA().getPlayer().getAccountId().equals(aliceId)
             ? match.getParticipantA() : match.getParticipantB();
@@ -144,6 +142,29 @@ class SelectActionTest {
         if (bobId != null) {
             serverPlayers().remove(bobId);
         }
+    }
+
+    @Test
+    void phasesRunThroughAnimationBetweenLobbyShopAndFight() {
+        Lobby lobby = new Lobby("id", 0, false, 2);
+        lobby.addPlayer(alice);
+        lobby.addPlayer(bob);
+        long now = System.currentTimeMillis();
+
+        lobby.tick(now);                                   // full lobby starts
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+
+        now += BalanceConfig.ANIMATION_TO_SHOP_MILLIS;
+        lobby.tick(now);
+        assertEquals(GamePhase.SHOP, lobby.getPhase());
+
+        now += BalanceConfig.SHOP_MILLIS;                  // shop times out
+        lobby.tick(now);
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+
+        now += BalanceConfig.ANIMATION_TO_FIGHT_MILLIS;
+        lobby.tick(now);
+        assertEquals(GamePhase.FIGHT, lobby.getPhase());
     }
 
     @Test
@@ -181,6 +202,16 @@ class SelectActionTest {
 
         assertEquals(400, response.statusCode());
         assertEquals(0, match.getStateVersion());
+    }
+
+    @Test
+    void submittingOutsideFightPhaseIsConflict() throws Exception {
+        lobby.setPhase(GamePhase.ANIMATION);
+
+        HttpResponse<String> response = select(aliceToken, request(aliceAbility.toDTO()));
+
+        assertEquals(409, response.statusCode());
+        assertEquals(1, match.getTurnNumber());
     }
 
     @Test

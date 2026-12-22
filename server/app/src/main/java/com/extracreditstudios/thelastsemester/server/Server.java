@@ -278,6 +278,9 @@ public class Server {
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
                     throw new NotFoundResponse("Lobby not found");
                 }
+                if(lobby.getPhase() != GamePhase.FIGHT){
+                    throw new ConflictResponse("You can only select ability in a fight");
+                }
                 match = findMatch(lobby, account.id())
                     .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
                     .orElseThrow(() -> new NotFoundResponse("Match not found"));
