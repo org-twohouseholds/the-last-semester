@@ -1,4 +1,4 @@
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:25-jre
 RUN useradd --system app
 COPY build/install/app/lib/ /app/lib/
 USER app
