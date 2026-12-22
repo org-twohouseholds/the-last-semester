@@ -259,7 +259,8 @@ public class RegisterScreen extends AuthScreen {
             setBusy(false);
 
             if (success) {
-                game.goTo(new LoginScreen(game));
+                Gdx.input.setOnscreenKeyboardVisible(false);
+                game.goTo(new HomeScreen(game));
             } else {
                 statusLabel.setText(message);
             }

@@ -35,6 +35,11 @@ public class TournamentBracket {
     private static final String ROUND2_MAN_FILE = FOLDER + "char_bracket.png";
     private static final String ROUND2_BUBBLE_FILE = FOLDER + "bubble_bracket.png";
 
+    // Für Runde 1: Fade in der Matches
+    public Table[] getCardActors() { return cardActors; }
+    public Image[] getAvatarActors() { return avatarActors; }
+    public Image[] getGlowActors() { return glowActors; }
+
     private static final Color LINE_COLOR =
         new Color(90f / 255f, 100f / 255f, 62f / 255f, 1f);
 

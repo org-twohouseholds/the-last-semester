@@ -58,7 +58,8 @@ public abstract class AuthScreen extends BaseScreen {
 
     @Override
     protected final void buildUi() {
-        Texture background = kit.texture(DesignKit.SETTINGS_BACKGROUND);
+       // Texture background = kit.texture(DesignKit.SETTINGS_BACKGROUND);#
+         Texture background = kit.texture(DesignKit. LOG_BACKGROUND);
         root.setBackground(new TextureRegionDrawable(new TextureRegion(background)));
 
         root.top();

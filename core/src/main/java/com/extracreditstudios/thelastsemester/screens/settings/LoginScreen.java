@@ -270,6 +270,9 @@ public class LoginScreen extends AuthScreen {
             Session.setUsername(username);
             Session.start(token, username);
 
+// Tastatur:
+            Gdx.input.setOnscreenKeyboardVisible(false);
+
             game.goTo(
                 new HomeScreen(game)
             );
