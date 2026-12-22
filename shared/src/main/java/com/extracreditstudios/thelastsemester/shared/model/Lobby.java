@@ -162,7 +162,7 @@ public class Lobby {
             return;
         }
         tournament.finishTournament();
-        enterPhase(GamePhase.FINISHED, now + 60000L);
+        enterPhase(GamePhase.FINISHED, now + BalanceConfig.TOURNAMENT_FINISHED_MILLIS);
     }
 
     public synchronized void removePlayer(Player player) {

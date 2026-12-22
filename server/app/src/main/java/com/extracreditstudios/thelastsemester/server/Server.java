@@ -513,7 +513,6 @@ public class Server {
 
     /** Only call while the lock on `Server.lobbies` is held. */
     private static void leaveLobby(Lobby lobby, Player player, DataSource ds){
-        //TODO: was ist mit Shop-Phase???
         Long accountId = player.getAccountId();
         findMatch(lobby, accountId).filter(m -> m.getStatus() != MatchStatus.FINISHED)
             .ifPresent(m -> m.determineAutoWinner(
