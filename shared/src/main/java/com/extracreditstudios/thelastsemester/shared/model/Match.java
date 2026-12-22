@@ -406,5 +406,6 @@ public class Match {
 
     public void setTurnDeadlineMillis(Long turnDeadlineMillis) {
         this.turnDeadlineMillis = turnDeadlineMillis;
+        stateVersion++;
     }
 }
