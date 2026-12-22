@@ -8,12 +8,12 @@ import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectShopAbility;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectReader;
+import com.fasterxml.jackson.databind.*;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MessageValidator {
 
@@ -89,20 +89,40 @@ public class MessageValidator {
         throw new BadRequestResponse("Expected a JSON body with a valid character_id");
     }
 
+    private record Credentials(String username, String password) {}
+
+    private static Credentials readAndValidateRegisterLoginBody(Context ctx) {
+        try{
+            JsonNode body = REQUEST_BODY_READER.readValue(ctx.body());
+            if (!body.isObject() || body.size() != 2) {
+                throw new BadRequestResponse("Expected a JSON body with only a username and a password");
+            }
+            String username = body.path("username").textValue();
+            String password = body.path("password").textValue();
+            List<String> errors = new ArrayList<>();
+            if (!validateUsername(username)) {
+                errors.add("Username must be 3-20 characters: letters, digits, _");
+            }
+            if (!validatePassword(password)) {
+                errors.add("Password must be 15-128 characters");
+            }
+            if (!errors.isEmpty()) {
+                throw new BadRequestResponse(String.join("; ", errors));
+            }
+            return new Credentials(username, password);
+        } catch (JsonProcessingException ignored) {
+        }
+        throw new BadRequestResponse("Expected a JSON body with a username and a password");
+    }
+
     public static Login.Request validateLoginRequest(Context ctx) {
-        return ctx.bodyValidator(Login.Request.class)
-            .check(r -> validateUsername(r.username()),
-                "Username must be 3-20 characters: letters, digits, _")
-            .check(r -> validatePassword(r.password()), "Password must be 15-128 characters")
-            .get();
+        Credentials credentials = readAndValidateRegisterLoginBody(ctx);
+        return new Login.Request(credentials.username(), credentials.password());
     }
 
     public static Register.Request validateRegisterRequest(Context ctx) {
-        return ctx.bodyValidator(Register.Request.class)
-            .check(r -> validateUsername(r.username()),
-                "Username must be 3-20 characters: letters, digits, _")
-            .check(r -> validatePassword(r.password()), "Password must be 15-128 characters")
-            .get();
+        Credentials credentials = readAndValidateRegisterLoginBody(ctx);
+        return new Register.Request(credentials.username(), credentials.password());
     }
 
     public static SelectAction.Request validateSelectAction(Context ctx) {

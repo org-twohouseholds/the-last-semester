@@ -25,8 +25,13 @@ public class Player {
     }
 
     /** A bot is a normal Player without an account, so getAccountId() is null. */
+    public static Player bot(String name, Lobby lobby) {
+        return new Player(name, true, lobby);
+    }
+
+    /** A bot called "Bot n", for tests that need a known name. */
     public static Player bot(int botNumber, Lobby lobby) {
-        return new Player("Bot " + botNumber, true, lobby);
+        return bot("Bot " + botNumber, lobby);
     }
 
     public UUID getPlayerId() {
