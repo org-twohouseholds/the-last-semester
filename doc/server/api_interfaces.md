@@ -201,10 +201,10 @@ Example response:
   - `204` password changed
   - `400` JSON body is `null` (`A JSON body with two passwords is required`)
   - `400` missing, null or empty password (`Old password is required` or `New password is required`)
-  - `400` non-empty new password outside the allowed length (`New password must be 15-128 characters long`)
+  - `400` non-empty old or new password outside the allowed length (`Old password must be 15-128 characters long` or `New password must be 15-128 characters long`)
   - `400` malformed request (`Invalid password change request`)
   - `401` missing or invalid session token
-  - `403` incorrect old password
+  - `403` incorrect old password of valid length
   - `409` concurrent changes
 - select character
   - `204` character selected

@@ -40,16 +40,18 @@ public class MessageValidator {
         if (request == null) {
             throw new BadRequestResponse("A JSON body with two passwords is required");
         }
-        if (request.old_password() == null || request.old_password().isEmpty()) {
-            throw new BadRequestResponse("Old password is required");
-        }
-        if (request.new_password() == null || request.new_password().isEmpty()) {
-            throw new BadRequestResponse("New password is required");
+        if (!validatePassword(request.old_password())) {
+            throw passwordError("Old password", request.old_password());
         }
         if (!validatePassword(request.new_password())) {
-            throw new BadRequestResponse("New password must be 15-128 characters long");
+            throw passwordError("New password", request.new_password());
         }
         return request;
+    }
+
+    private static BadRequestResponse passwordError(String field, String password) {
+        return new BadRequestResponse(field + (password == null || password.isEmpty()
+                ? " is required" : " must be 15-128 characters long"));
     }
 
     private static final ObjectReader REQUEST_BODY_READER = new ObjectMapper()

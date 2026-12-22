@@ -175,11 +175,29 @@ class ServerTest {
         assertChangePasswordError("null", "A JSON body with two passwords is required");
     }
 
-    @Test
-    void changePasswordWithoutOldPasswordIsBadRequest() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            {"new_password":"NewPassword12345"}
+            """,
+            """
+            {"new_password":"NewPassword12345","old_password":null}
+            """,
+            """
+            {"new_password":"NewPassword12345","old_password":""}
+            """
+    })
+    void changePasswordWithoutOldPasswordIsBadRequest(String body) throws Exception {
+        assertChangePasswordError(body, "Old password is required");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {14, 129})
+    void changePasswordWithInvalidOldPasswordLengthIsBadRequest(int length) throws Exception {
         assertChangePasswordError("""
-                {"new_password":"NewPassword12345"}
-                """, "Old password is required");
+                {"new_password":"NewPassword12345","old_password":"%s"}
+                """.formatted("x".repeat(length)),
+                "Old password must be 15-128 characters long");
     }
 
     @ParameterizedTest
