@@ -154,6 +154,17 @@ public class Lobby {
         return winner;
     }
 
+    public synchronized void finishTournamentIfFinalDecided(long now) {
+        if (phase != GamePhase.FIGHT || tournament == null
+            || tournament.getStatus() != TournamentStatus.RUNNING
+            || tournament.getCurrentBracket().size() != 1
+            || tournament.getCurrentBracket().get(0).getStatus() != MatchStatus.FINISHED) {
+            return;
+        }
+        tournament.finishTournament();
+        enterPhase(GamePhase.FINISHED, now + 60000L);
+    }
+
     public synchronized void removePlayer(Player player) {
         TournamentParticipation participant = stillPlayingParticipantOf(player);
         int index = playerList.indexOf(player);
@@ -249,8 +260,7 @@ public class Lobby {
                     allDone = true;
                 }
                 if (allDone && tournament.getCurrentBracket().size() == 1) {
-                    tournament.finishTournament();
-                    enterPhase(GamePhase.FINISHED, now + 60000L);
+                    finishTournamentIfFinalDecided(now);
                 }
                 if (allDone && tournament.getCurrentBracket().size() > 1) {
                     // Without the pause the next round would start in the same tick: the clients
