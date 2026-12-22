@@ -209,6 +209,44 @@ class TrophyTest {
     }
 
     @Test
+    void trophyIsAwardedBeforeLobbyExpiresAndOnlyOnce() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = finishedLobby(account.id());
+        long now = System.currentTimeMillis();
+        lobby.setDeadlineMillis(now + 60_000L);
+        serverLobbies().add(lobby);
+
+        tickLobbies(now, dataSource);
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
+        assertTrue(serverLobbies().contains(lobby));
+
+        tickLobbies(now + 100, dataSource);
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
+
+        tickLobbies(now + 60_000L, dataSource);
+        assertFalse(serverLobbies().contains(lobby));
+    }
+
+    @Test
+    void leavingFinishedLobbyAwardsWinnerBeforeRemoval() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = finishedLobby(account.id());
+        serverLobbies().add(lobby);
+        Method leave = Server.class.getDeclaredMethod("leaveLobby", Lobby.class, Player.class, DataSource.class);
+        leave.setAccessible(true);
+        for (Player player : java.util.List.copyOf(lobby.getPlayerList())) {
+            leave.invoke(null, lobby, player, dataSource);
+        }
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
+        assertFalse(serverLobbies().contains(lobby));
+    }
+
+    @Test
     void gameLoopDoesNotWaitForTrophyDatabaseWrite() throws Exception {
         String sessionToken = createAccount("tournament_winner");
         Account account = AccountStore.getAccount(dataSource, "tournament_winner");
