@@ -5,6 +5,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.LobbyPlayerDTO;
 
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
+import com.extracreditstudios.thelastsemester.shared.data.BotNames;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
@@ -32,6 +33,9 @@ public class Lobby {
     private long stateVersion = 0;
 
     private volatile Long deadlineMillis;
+
+    // end of the pause after the last fight of a round, null while fights are still running
+    private Long roundEndMillis;
 
     public static final EffectSystem effectSystem = GameContent.createEffectSystem();
 
@@ -134,7 +138,30 @@ public class Lobby {
     }
 
     public synchronized void removePlayer(Player player) {
+        TournamentParticipation participant = stillPlayingParticipantOf(player);
+        int index = playerList.indexOf(player);
+        if (participant != null && index >= 0) {
+            // Left during the tournament (e.g. after a win): a bot with the same name, character and perks
+            // plays on, so the next opponent still gets a real fight. A new Player object, because the
+            // server keeps using the old one for this account in other lobbies.
+            Player bot = Player.bot(player.getUsername(), this);
+            bot.setCharacterInstance(participant.getCharacterInstance());
+            participant.replacePlayer(bot);
+            playerList.set(index, bot);
+            return;
+        }
         playerList.remove(player);
+    }
+
+    // the player's place in the running tournament, or null if there is none or they are already out
+    private TournamentParticipation stillPlayingParticipantOf(Player player) {
+        if (tournament == null || phase == GamePhase.FINISHED) {
+            return null;
+        }
+        return tournament.getParticipants().stream()
+            .filter(participant -> participant.getPlayer() == player && !participant.isEliminated())
+            .findFirst()
+            .orElse(null);
     }
 
     public synchronized void addPlayer(Player player) {
@@ -146,9 +173,10 @@ public class Lobby {
     }
 
     public void startTournament() {
-        int botNumber = 1;
         while (playerList.size() < maxPlayers) {
-            Player bot = Player.bot(botNumber++, this);
+            // a random name nobody in the lobby has, so bots look like real players
+            List<String> taken = playerList.stream().map(Player::getUsername).toList();
+            Player bot = Player.bot(BotNames.pick(taken), this);
             // Bots get a random character.
             List<Integer> characters = GameContent.IMPLEMENTED_CHARACTERS;
             int characterId = characters.get((int) (Math.random() * characters.size()));
@@ -209,11 +237,16 @@ public class Lobby {
                     enterPhase(GamePhase.FINISHED, now + 60000L);
                 }
                 if (allDone && tournament.getCurrentBracket().size() > 1) {
-                    // TODO: A player who wins and then quits stays in the next round (random moves
-                    // after each turn timer) and can still win the tournament. Decision open with server team.
-                    tournament.advanceRound(now);
-                    // prepare new offers for next shop phase
-                    enterShop(now);
+                    // Without the pause the next round would start in the same tick: the clients
+                    // would never see their own fight as finished and stay in the battle screen.
+                    if (roundEndMillis == null) {
+                        roundEndMillis = now + BalanceConfig.ROUND_END_PAUSE_MILLIS;
+                    } else if (now >= roundEndMillis) {
+                        roundEndMillis = null;
+                        tournament.advanceRound(now);
+                        // prepare new offers for next shop phase
+                        enterShop(now);
+                    }
                 }
                 break;
 

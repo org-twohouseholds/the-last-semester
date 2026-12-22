@@ -41,6 +41,7 @@ import javax.sql.DataSource;
 
 public class Server {
 
+    private static final String DELETE_WITH_CREDENTIALS_PATH = "/api/account/delete-with-credentials";
     private static final ScheduledExecutorService scheduler =
         Executors.newSingleThreadScheduledExecutor();
     private static final ScheduledExecutorService trophyAwardExecutor =
@@ -108,6 +109,9 @@ public class Server {
     }
 
     private static void checkProtocolVersion(Context ctx) {
+        if(ctx.path().equals(DELETE_WITH_CREDENTIALS_PATH)) {
+            return;
+        }
         String protocolVersion = ctx.header("protocol-version");
         if (protocolVersion == null || !protocolVersion.equals(Protocol.VERSION)) {
             throw new HttpResponseException(426, "Please update your game");
@@ -272,7 +276,7 @@ public class Server {
                 Player player = account2Player.get(account.id());
                 Lobby lobby = checkAndGetLobby(player);
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
-                    throw new NotFoundResponse("Match not found");
+                    throw new NotFoundResponse("Lobby not found");
                 }
                 match = findMatch(lobby, account.id())
                     .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
@@ -334,8 +338,16 @@ public class Server {
                     throw new ConflictResponse(
                         "The lobby ID in the request does not match the player's current lobby");
                 }
-                if (!lobby.selectShopAbility(
-                    player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
+                long now = System.currentTimeMillis();
+                if (!lobby.selectShopAbility(player, request.stateVersion(), request.offerIndex(), now)) {
+                    if (lobby.getPhase() == GamePhase.SHOP && lobby.getDeadlineMillis() != null
+                            && now < lobby.getDeadlineMillis()) {
+                        ShopDTO shop = lobby.getShopState(player);
+                        if (request.stateVersion() == shop.stateVersion() && shop.selectedOfferIndex() == null
+                                && request.offerIndex() >= shop.offers().size()) {
+                            throw new BadRequestResponse("Invalid offer index");
+                        }
+                    }
                     throw new ConflictResponse("The shop selection can no longer be applied");
                 }
             }

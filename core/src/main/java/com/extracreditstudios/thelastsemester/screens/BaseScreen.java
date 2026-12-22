@@ -24,6 +24,11 @@ public abstract class BaseScreen extends ScreenAdapter {
     public static final float WORLD_WIDTH = 400f;
     public static final float WORLD_HEIGHT = 800f;
 
+    /** Höchstens so breit wie ein 9:16-Handy. Auf breiteren Bildschirmen (Tablets) wird die Welt
+     *  nicht breiter, sondern das Spiel mittig angezeigt, mit Rändern links und rechts.
+     *  So sieht jeder Screen auf Handys und Tablets gleich aus, nichts wird verzerrt. */
+    public static final float MAX_WORLD_WIDTH = WORLD_HEIGHT * 9f / 16f;
+
     /** Einheitliche Button-Größe für alle Menüs */
     public static final float BUTTON_WIDTH = 300f;
     public static final float BUTTON_HEIGHT = 56f;
@@ -41,7 +46,7 @@ public abstract class BaseScreen extends ScreenAdapter {
     protected BaseScreen(TheLastSemesterGame game) {
         this.game = game;
         this.skin = game.getSkin();
-        this.stage = new Stage(new ExtendViewport(WORLD_WIDTH, WORLD_HEIGHT));
+        this.stage = new Stage(new ExtendViewport(WORLD_WIDTH, WORLD_HEIGHT, MAX_WORLD_WIDTH, 0));
 
         this.root = new Table();
         root.setFillParent(true);
