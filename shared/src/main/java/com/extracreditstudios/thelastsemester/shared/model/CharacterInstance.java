@@ -2,6 +2,7 @@ package com.extracreditstudios.thelastsemester.shared.model;
 
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectRegistry;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +33,16 @@ public class CharacterInstance {
         this.activeEffects = new ArrayList<>();
     }
 
-    public void takeDamage(int amount) {
+    public void takeDamage(int amount, CharacterInstance attacker) {
         if (amount < 0) {
             throw new IllegalArgumentException("Damage must not be negative: " + amount);
         }
         currentHP = Math.max(0, currentHP - amount);
+        // attacker is null when the damage comes from an effect
+        if (attacker != null) {
+            Lobby.effectSystem.applyEffects(this, attacker, EffectTiming.AFTER_DMG_TAKEN);
+            Lobby.effectSystem.applyEffects(attacker, this, EffectTiming.AFTER_DMG_DELT);
+        }
     }
 
     public void useAbility(Ability ability, EffectRegistry effectRegistry) {
@@ -46,12 +52,16 @@ public class CharacterInstance {
         currentEnergy -= ability.energyCost();
 
         for(String effectName : ability.effects()){
-            ActiveEffect effect = new  ActiveEffect(effectName, effectRegistry.getEffect(effectName).getTurnDuration());
+            ActiveEffect effect = new  ActiveEffect(effectName, effectRegistry.getEffect(effectName).turnDuration());
             activeEffects.add(effect);
         }
     }
 
     public void resetStats(){
+        // back to the start values, so a passive like the Grandma's (+1 max HP per hit)
+        // does not carry over into the next round
+        maxHP = character.baseHealth();
+        maxEnergy = character.baseEnergy();
         currentHP = maxHP;
         currentEnergy = maxEnergy;
         dmgAmplification = 1.0;
@@ -171,5 +181,14 @@ public class CharacterInstance {
     public void removeActiveEffect(ActiveEffect activeEffect) {
         this.activeEffects.remove(activeEffect);
     }
+
+    public void setMaxHP(int maxHP) {
+        this.maxHP = maxHP;
+    }
+
+    public void setMaxEnergy(int maxEnergy) {
+        this.maxEnergy = maxEnergy;
+    }
+
 
 }

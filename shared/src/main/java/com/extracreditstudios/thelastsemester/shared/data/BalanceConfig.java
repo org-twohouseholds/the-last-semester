@@ -38,11 +38,49 @@ public final class BalanceConfig {
     /** Perk Mensa Special: HP regained once when the perk is used. */
     public static final int MENSA_SPECIAL_HEAL = 22;
 
+    public static final double LIGHT_HEAL = 10;
+
+    public static final double LIGHT_DMG_AMP = 1.2;
+
+    public static final double LIGHT_DMG_REDUCTION = 0.85;
+
+    public static final double SINGULAR_ENERGY_GAIN = 5;
+
+    public static final double HEAL_ON_DMG_HEAL= 5;
+
+    public static final double DMG_ON_DMG_RECEIVED = 5;
+
+    public static final double MAX_HEALTH_INCREASE_FOREVER_STUDENT = 20;
+
+    public static final double MAX_ENERGY_INCREASE_SLEEPING_PILL = 4;
+
+    public static final double MAX_HEALTH_INCREASE_SWEET_GRANDMA = 1;
+
+    public static final double DMG_ON_ROUND_GHOST = 4;
+
+    public static final double HEAL_ON_ATTACK_ALCOHOLIC = 6;
+
     /** Length of the shop phase in milliseconds. */
     public static final long SHOP_MILLIS = 15000L;
 
     /** Length of the fight phase in milliseconds. */
     public static final long FIGHT_MILLIS = 150000L;
+
+    /** Wait after the last fight of a round, so every client can see how its own fight ended. */
+    public static final long ROUND_END_PAUSE_MILLIS = 4500L;
+
+    /** Most turns of a fight between two bots. Then the bot with more HP wins. */
+    public static final int BOT_MATCH_MAX_TURNS = 100;
+
+    /** Share of turns in which a bot plays sensibly; in the other turns it picks at random. */
+    public static final double BOT_SENSIBLE_CHANCE = 0.7;
+
+    /** Below this share of its max HP (in percent) a bot heals, if it can. */
+    public static final int BOT_LOW_HP_PERCENT = 35;
+
+    /** A bot against a human waits a random time in this range before it chooses, like a person thinking. */
+    public static final long BOT_THINK_MIN_MILLIS = 2000L;
+    public static final long BOT_THINK_MAX_MILLIS = 7000L;
 
     /** Length of one turn in milliseconds. */
     public static final long TURN_MILLIS = 12000L;

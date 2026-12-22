@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
+import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 import java.util.ArrayList;
@@ -83,6 +86,76 @@ class MatchStateTest {
         assertEquals(90, match.getState(alice).self().currentHP());
         assertEquals(45, match.getState(alice).self().currentEnergy());
         assertEquals(80, match.getState(alice).opponent().currentHP());
+    }
+
+    @Test
+    void bothPlayersSeeResolvedAttacksInOrder() {
+        alice.getCharacterInstance().addPerk(perk);
+        assertTrue(match.submitAbility(alice, perk));
+        assertTrue(match.getState(bob).lastTurnEvents().isEmpty());
+        assertTrue(match.submitAbility(bob, basic));
+        match.resolveTurn(currentTime);
+
+        List<TurnEventDTO> events = match.getState(bob).lastTurnEvents();
+        assertEquals(List.of("Own Perk", "Basic"),
+            events.stream().map(TurnEventDTO::abilityName).toList());
+        assertEquals(alice.getPlayer().getPlayerId().toString(), events.get(0).actorId());
+        assertEquals(bob.getPlayer().getPlayerId().toString(), events.get(1).actorId());
+        assertEquals(events, match.getState(alice).lastTurnEvents());
+        assertEquals(events, match.getState(bob).lastTurnEvents());
+    }
+
+    @Test
+    void defeatedPlayerHasNoAttackEvent() {
+        Ability finisher = new Ability("Finisher", 100, 5, 9, List.of(), "description", 2);
+        bob.getCharacterInstance().addPerk(finisher);
+        assertTrue(match.submitAbility(alice, basic));
+        assertTrue(match.submitAbility(bob, finisher));
+        match.resolveTurn(currentTime);
+
+        List<TurnEventDTO> events = match.getState(alice).lastTurnEvents();
+        assertEquals(List.of("Finisher"), events.stream().map(TurnEventDTO::abilityName).toList());
+    }
+
+    private Ability equipShopAbility(String name) {
+        Ability ability = GameContent.perkPool().stream()
+            .filter(candidate -> candidate.name().equals(name)).findFirst().orElseThrow();
+        alice.getCharacterInstance().addPerk(ability);
+        return ability;
+    }
+
+    private List<TurnEventDTO> playAgainstBasic(Ability ability) {
+        assertTrue(match.submitAbility(alice, ability));
+        assertTrue(match.submitAbility(bob, basic));
+        match.resolveTurn(currentTime);
+        return match.getState(bob).lastTurnEvents();
+    }
+
+    @Test
+    void mensaSpecialReportsDamageThenActualSelfHealing() {
+        List<TurnEventDTO> events = playAgainstBasic(equipShopAbility("Mensa Special"));
+        assertEquals(List.of(EventType.DAMAGE, EventType.DAMAGE, EventType.HEAL),
+            events.stream().map(TurnEventDTO::type).toList());
+        String aliceId = alice.getPlayer().getPlayerId().toString();
+        assertEquals(new TurnEventDTO(2, EventType.HEAL, aliceId, aliceId,
+            "Mensa Special", 10, 100, 46), events.get(2));
+    }
+
+    @Test
+    void energyDrinkReportsActualGainEvenAtFullEnergy() {
+        Ability drink = equipShopAbility("Devour Energy Drinks");
+        playAgainstBasic(equipShopAbility("Power Nap")); // Spend four energy.
+        for (int expectedGain : List.of(4, 0)) {
+            List<TurnEventDTO> events = playAgainstBasic(drink);
+            TurnEventDTO gain = events.stream().filter(e -> e.type() == EventType.ENERGY_GAIN)
+                .findFirst().orElseThrow();
+            String aliceId = alice.getPlayer().getPlayerId().toString();
+            assertEquals(aliceId, gain.actorId());
+            assertEquals(aliceId, gain.targetId());
+            assertEquals(drink.name(), gain.abilityName());
+            assertEquals(expectedGain, gain.amount());
+            assertEquals(50, gain.targetEnergyAfter());
+        }
     }
 
     @Test

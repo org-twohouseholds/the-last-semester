@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.screens.character;
 
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,6 +66,31 @@ public class GameCharacter {
             0.35f, 1.0f, 0f, -0.01f,
             40f, 80f, 292f, 1.20f, 0.94f));
 
+        /*
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Forever Student",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Ghost",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Sleeping Pill",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+
+        CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
+            "The Sweet Grandma",
+            "Test",
+            0.35f, 1.0f, 0f, -0.01f,
+            40f, 80f, 292f, 1.20f, 0.94f));
+*/
 
 
     }
@@ -103,5 +129,27 @@ public class GameCharacter {
 
     public String imagePath() {
         return DesignKit.CHAMPION_IMAGES[index];
+    }
+
+    /** Id dieses Charakters in GameContent (Server und Spiellogik zählen anders als index). */
+    public int contentId() {
+        return switch (displayName) {
+            case "The Hacker" -> GameContent.HACKER;
+            case "The Bitter One" -> GameContent.BITTER_ONE;
+            case "The Esoteric" -> GameContent.ESOTERIC;
+            case "The Alcoholic" -> GameContent.ALCOHOLIC;
+            case "The Ghost" -> GameContent.GHOST;
+            case "The Sleeping Pill" -> GameContent.SLEEPING_PILL;
+            case "The Sweet Grandma" -> GameContent.SWEET_GRANDMA;
+            case "The Forever Student" -> GameContent.FOREVER_STUDENT;
+            default -> throw new IllegalStateException("No GameContent id for " + displayName);
+        };
+    }
+
+    public static GameCharacter byName(String name) {
+        for (GameCharacter c : CHARACTERS) {
+            if (c.displayName.equals(name)) return c;
+        }
+        return ALL.get(0);
     }
 }

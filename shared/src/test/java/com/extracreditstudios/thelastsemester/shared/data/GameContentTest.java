@@ -12,6 +12,7 @@ import com.extracreditstudios.thelastsemester.shared.model.Match;
 import com.extracreditstudios.thelastsemester.shared.model.Player;
 import com.extracreditstudios.thelastsemester.shared.model.TournamentParticipation;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +37,33 @@ class GameContentTest {
             .orElseThrow();
     }
 
+    @Test
+    void everyImplementedCharacterHasADescribedPassive() {
+        for (int id : GameContent.IMPLEMENTED_CHARACTERS) {
+            List<Effect> passive = GameContent.passiveEffects(id);
+            assertFalse(passive.isEmpty(), "no passive for character " + id);
+            for (Effect effect : passive) {
+                assertFalse(effect.description().isBlank(), "no description for " + effect.name());
+            }
+        }
+        assertEquals("Shortcuts", GameContent.passiveEffects(GameContent.HACKER).get(0).name());
+        assertEquals("Cynicism", GameContent.passiveEffects(GameContent.BITTER_ONE).get(0).name());
+    }
+
+    @Test
+    void everyEffectOfTheBasicAttackAndThePerksIsRegistered() {
+        assertTrue(GameContent.effectsOf(GameContent.basicAttack()).isEmpty());
+        for (Ability perk : GameContent.perkPool()) {
+            List<Effect> effects = GameContent.effectsOf(perk);
+            assertEquals(perk.effects().size(), effects.size(), perk.name());
+            for (Effect effect : effects) {
+                assertFalse(effect.description().isBlank(), "no description for " + effect.name());
+            }
+        }
+        assertEquals(List.of("Light-Damage Amplifier", "Light Heal"),
+            GameContent.effectsOf(perk("Power Nap")).stream().map(Effect::name).toList());
+    }
+
     private static void playTurn(Match match, TournamentParticipation a, Ability choiceA,
                                  TournamentParticipation b, Ability choiceB) {
         assertTrue(match.submitAbility(a, choiceA));
@@ -45,16 +73,16 @@ class GameContentTest {
 
     // --- Content ---
 
-    // The pool has four perks, each with its own name.
+    // The pool has eight perks, each with its own name.
     @Test
-    void thePoolHasFourDifferentPerks() {
+    void thePoolHasEightDifferentPerks() {
         List<Ability> pool = GameContent.perkPool();
         Set<String> names = new HashSet<>();
         for (Ability perk : pool) {
             names.add(perk.name());
         }
-        assertEquals(4, pool.size());
-        assertEquals(4, names.size());
+        assertEquals(8, pool.size());
+        assertEquals(8, names.size());
     }
 
     // Everybody can always act: the basic attack is free. Every perk fits into a full energy bar.
@@ -84,16 +112,15 @@ class GameContentTest {
 
     // --- Characters ---
 
-    // Only The Hacker (0) and The Bitter One (2) exist so far. The others are rejected.
+    // All 8 characters (0 to 7) exist. Other IDs are rejected.
     @Test
-    void onlyHackerAndBitterOneAreImplemented() {
-        assertTrue(GameContent.isImplemented(GameContent.HACKER));
-        assertTrue(GameContent.isImplemented(GameContent.BITTER_ONE));
-        assertFalse(GameContent.isImplemented(GameContent.ESOTERIC));
-        assertFalse(GameContent.isImplemented(GameContent.ALCOHOLIC));
+    void allEightCharactersAreImplemented() {
+        for (int id = 0; id <= 7; id++) {
+            assertTrue(GameContent.isImplemented(id));
+        }
         assertFalse(GameContent.isImplemented(-1));
-        assertThrows(IllegalArgumentException.class,
-            () -> GameContent.character(GameContent.ESOTERIC));
+        assertFalse(GameContent.isImplemented(8));
+        assertThrows(IllegalArgumentException.class, () -> GameContent.character(8));
     }
 
     // A new instance has full HP and energy, the shared basic attack and its passive for the

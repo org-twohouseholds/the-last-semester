@@ -7,9 +7,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
@@ -79,9 +79,9 @@ public class TournamentIntroScreen extends BaseScreen {
         this(game, TEST_PLAYERS);
     }
 
-   // public TournamentIntroScreen(TheLastSemesterGame game) {
+    // public TournamentIntroScreen(TheLastSemesterGame game) {
     // super(game);
-   // }
+    // }
 
     @Override
     protected void buildUi() {
@@ -124,11 +124,8 @@ public class TournamentIntroScreen extends BaseScreen {
                         DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
                         TEST_PLAYERS));
                 } else {
-                  //  game.goTo(new BattleScreen(game, TEST_PLAYERS));
-                    System.out.println("Spieler im Intro:");
-                    System.out.println(java.util.Arrays.toString(players));
-                   // game.goTo(new TournamentScreen(game, players));
-                    game.goTo(new BattleScreen(game, players));
+                    // after the intro comes the shop, the shop then starts the battle
+                    game.goTo(new ShopScreen(game, players));
                 }
             }
         }

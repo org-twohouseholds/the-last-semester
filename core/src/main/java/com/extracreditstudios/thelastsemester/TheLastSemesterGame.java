@@ -6,11 +6,12 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
-import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import java.util.ArrayList;
 import java.util.List;
 import com.extracreditstudios.thelastsemester.battleScreen.Attack;
+import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
+//import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.UiAssets;
 import com.extracreditstudios.thelastsemester.screens.settings.LoginScreen;
 
@@ -20,14 +21,6 @@ public class TheLastSemesterGame extends Game {
     private Preferences prefs;
     private int cp = 0;
     private final List<Attack> unlockedAttacks = new ArrayList<>();
-
-    public int getCP() {
-        return cp;
-    }
-
-    public void addCP(int amount) {
-        cp += amount;
-    }
 
     /** Skin, Schrift und AssetManager, einmal für die ganze App (siehe DesignKit). */
     private UiAssets ui;
@@ -44,6 +37,7 @@ public class TheLastSemesterGame extends Game {
         //setScreen(new HomeScreen(this));
         Session.restore();
         setScreen(Session.isLoggedIn() ? new HomeScreen(this) : new LoginScreen(this));
+        // testweise: setScreen(new TournamentScreen(this));
 
         // feste attacken zum testen ohne shop
         unlockedAttacks.add(new Attack("Basic Attack", 20, 0));

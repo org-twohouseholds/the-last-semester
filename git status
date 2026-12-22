@@ -1,0 +1,1417 @@
+[33mcommit cbc7f2dd77952154b5e0cbc187badffa5c073516[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/ui-api-integration[m[33m)[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Sat Nov 28 20:02:02 2026 +0100
+
+    new assets
+
+A	assets/finaldesign_data/2arrow.png
+A	assets/finaldesign_data/Group 91.png
+A	assets/finaldesign_data/Sprechblase.png
+A	assets/finaldesign_data/arrow.png
+A	assets/finaldesign_data/arrow_2.png
+A	assets/finaldesign_data/background_character.png
+A	assets/finaldesign_data/background_character2.png
+A	assets/finaldesign_data/banner_y.png
+A	assets/finaldesign_data/button_red.png
+A	assets/finaldesign_data/clock.png
+A	assets/finaldesign_data/close.png
+A	assets/finaldesign_data/layer.png
+A	assets/finaldesign_data/lobby_backgrounds2.png
+A	assets/finaldesign_data/name.png
+A	assets/finaldesign_data/namenschild.png
+A	assets/finaldesign_data/namenschild2.png
+A	assets/finaldesign_data/playerx.png
+A	assets/finaldesign_data/playerx1.png
+A	assets/finaldesign_data/stecknadel.png
+A	assets/finaldesign_data/table.png
+A	assets/finaldesign_data/tableold.png
+A	assets/finaldesign_data/tafel.png
+A	assets/finaldesign_data/title_alc_2.png
+A	assets/finaldesign_data/title_alcoholic.png
+A	assets/finaldesign_data/title_bitter.png
+A	assets/finaldesign_data/title_bitter_2.png
+A	assets/finaldesign_data/title_esoteric.png
+A	assets/finaldesign_data/title_esoteric_2.png
+A	assets/finaldesign_data/title_hacker.png
+A	assets/finaldesign_data/title_hacker_2.png
+A	assets/finaldesign_data/zettel_big.png
+A	assets/finaldesign_data/zettel_light.png
+
+[33mcommit 91abe0c8353bcf0daabb58d124675c9acd582243[m
+Merge: 8a51539 559072f
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Sat Nov 28 20:00:06 2026 +0100
+
+    Merge branch 'feature/ui-api-integration' of https://github.com/org-twohouseholds/the-last-semester into feature/ui-api-integration
+
+[33mcommit 8a5153955e61ff8ecd665b24b02dda453adf6fef[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Sat Nov 28 19:59:38 2026 +0100
+
+    updates screens from sprint 4. restructuredfiles.
+    old files were deleted since not used anymore
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/TheLastSemesterGame.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/AccountSettingsScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChampionSelector.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChangePasswordScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterInfoScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/DesignKit.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/HomeScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/character/ChampionSelector.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/character/CharacterInfoScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/character/CharacterSelectionScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/character/GameCharacter.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/JoinLobbyScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/LobbyBar.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/LobbyClassroom.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/LobbyPlayer.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldCopyRegisterScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldLoginScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldSettingsScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/UIFactory.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/oldHomeScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/AuthScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/ChangePasswordScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/LoginScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/RegisterScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/SettingsScreen.java
+R096	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/FinalWinner.java	core/src/main/java/com/extracreditstudios/thelastsemester/screens/tournament/FinalWinner.java
+R097	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/TournamentScreen.java	core/src/main/java/com/extracreditstudios/thelastsemester/screens/tournament/TournamentScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/uicore/DesignKit.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/uicore/SceneView.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/uicore/UiAssets.java
+
+[33mcommit 559072f775c821c427205459a6b8449ace57b50a[m[33m ([m[1;31morigin/feature/ui-api-integration[m[33m)[m
+Author: Yannis Fischer <22fiya1bif@hft-stuttgart.de>
+Date:   Fri Nov 27 08:58:05 2026 +0000
+
+    LobbyApi: Join/Quit Lobby (noch nicht verbunden)
+
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/LobbyApi.java
+
+[33mcommit bd5bcb7b43f2d18f28b693fd7460a256f8cabb72[m[33m ([m[1;32mdevelop[m[33m)[m
+Merge: 3f23788 6bc048c
+Author: deryaZr <115738237+deryaZr@users.noreply.github.com>
+Date:   Mon Nov 23 20:52:41 2026 +0100
+
+    Merge pull request #37 from org-twohouseholds/feature/ui-unify
+    
+    Feature/UI unify
+
+[33mcommit 6bc048cbf3f20613d87f9acfea989d6e31208952[m
+Merge: aa0aec3 3f23788
+Author: deryaZr <115738237+deryaZr@users.noreply.github.com>
+Date:   Mon Nov 23 20:14:04 2026 +0100
+
+    Merge branch 'develop' into feature/ui-unify
+
+[33mcommit aa0aec38d8d1d2628ae499ba2404a9bbf2d18397[m[33m ([m[1;31morigin/feature/ui-unify[m[33m, [m[1;32mfeature/ui-unify[m[33m)[m
+Author: Moharram101 <moharram.mohamed7@outlook.com>
+Date:   Mon Nov 23 01:13:05 2026 +0100
+
+    Added change password button to settings screen, added change password screen, wired change password/delete account, updated UI styles to characters, and added characters description screen
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChangePasswordScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterInfoScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldSettingsScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/SettingsScreen.java
+
+[33mcommit 96161b13bcb8520efba5e70ab533f30cad291cb1[m
+Merge: 8272ee3 41fae4b
+Author: Moharram101 <moharram.mohamed7@outlook.com>
+Date:   Sun Nov 22 23:42:12 2026 +0100
+
+    Merge remote-tracking branch 'origin/feature/ui-unify' into feature/ui-unify
+    
+    # Conflicts:
+    #       core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+
+[33mcommit 8272ee39d9bac4f76b95214c9cb5cb5fb5613525[m
+Author: Moharram101 <moharram.mohamed7@outlook.com>
+Date:   Sun Nov 22 23:03:56 2026 +0100
+
+    My Settings UI
+
+A	assets/The alcoholic.png
+A	assets/The bitter one.png
+A	assets/The esoteric.png
+A	assets/The hacker.png
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChangePasswordScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterInfoScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopySettingsScreen.java
+
+[33mcommit 3f23788fa30ba2ea9d7107fc7f06a7b122f36e1d[m
+Merge: 9c67e0d daf2aff
+Author: Terence Breutner <164684391+B-Terence@users.noreply.github.com>
+Date:   Sun Nov 22 14:42:01 2026 +0100
+
+    Merge pull request #33 from org-twohouseholds/feature/game-state-dtos
+    
+    DTOs für polling implementiert
+
+[33mcommit daf2affe0931f2404a625b52208ab7c5c85a59ac[m
+Merge: c98f0be 9c67e0d
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Sun Nov 22 14:37:44 2026 +0100
+
+    Merge branch 'develop' into feature/game-state-dtos
+
+[33mcommit 9c67e0dda87c85589fdd9a631b7439febd033a81[m
+Merge: 6177182 02a4af7
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Sun Nov 22 14:32:13 2026 +0100
+
+    Merge pull request #31 from org-twohouseholds/docs/game-logic-rules-mini-changes
+    
+    docs: update combat rules with additional clarifications
+
+[33mcommit c98f0be9c7c2762c9b670a8fdb708eb984b0b9bf[m
+Author: Terence <terencekbreutner@gmail.com>
+Date:   Sun Nov 22 14:21:58 2026 +0100
+
+    Lobby hinzugefügt und UUID in String umgewandelt für einheitlichkeit
+
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/CombatantDTO.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/MatchDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Lobby.java
+
+[33mcommit c2857d202ece444a29b420dacb518e84219e0f57[m
+Merge: ab871aa 5cfb79a
+Author: Kim Quang Anh Hoang <hkquanganh@gmail.com>
+Date:   Sun Nov 22 14:04:12 2026 +0100
+
+    Merge branch 'feature/game-state-dtos' of https://github.com/org-twohouseholds/the-last-semester into feature/game-state-dtos
+
+[33mcommit ab871aa8e87ad8c3668dda4d1ba53a5c73fe8d0b[m
+Author: Kim Quang Anh Hoang <hkquanganh@gmail.com>
+Date:   Sun Nov 22 14:02:16 2026 +0100
+
+    fix: removed states and changed backend_architecture.md
+
+M	doc/server/backend_architecture.md
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/FightState.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/GameStateStore.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/LobbyState.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/PlayerState.java
+
+[33mcommit 5cfb79ad2b9a79bf4863c0f23ead0e628ee5f96a[m
+Merge: c011ec9 6177182
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Sun Nov 22 13:37:07 2026 +0100
+
+    Merge branch 'develop' into feature/game-state-dtos
+
+[33mcommit 617718200db538910abd223af93a932b92702936[m
+Merge: 868b532 0ea9850
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Sun Nov 22 13:20:07 2026 +0100
+
+    Merge pull request #32 from org-twohouseholds/server/delete-via-website
+    
+    Serve static HTML at /
+
+[33mcommit 0ea9850202ca5a096861a2aa9ee0bb5909134871[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 22 13:11:41 2026 +0100
+
+    Fix tests
+
+M	server/app/src/test/java/com/extracreditstudios/thelastsemester/server/ServerTest.java
+
+[33mcommit 9b022436b74ab50e94baf876340ce5e08ff0f570[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 22 13:11:23 2026 +0100
+
+    Add /api to API paths
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+
+[33mcommit e51883cf1ebb0e1862c21967538159cff589c015[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 22 13:01:07 2026 +0100
+
+    Make hosted path explicit
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+
+[33mcommit 8e89d0b9aeee9557a0c0a407ef0adc6dce5c328b[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 22 12:56:16 2026 +0100
+
+    Add tests
+
+M	server/app/build.gradle.kts
+A	server/app/src/test/java/com/extracreditstudios/thelastsemester/server/ServerTest.java
+
+[33mcommit b7d47c0766ad5a4e8efe952a6ef3bf051ea72fdc[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 22 12:55:49 2026 +0100
+
+    Add static HTML serving
+
+M	doc/server/api_interfaces.md
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+A	server/app/src/main/resources/static/index.html
+
+[33mcommit c72716a7c770e358daf86f558ffd3e13bb49ebe3[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 22 12:31:37 2026 +0100
+
+    Use DataSource instead of HikariDS
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+
+[33mcommit c011ec99633bfba3da3a5975afa0ac016eaf94e9[m
+Author: Kim Quang Anh Hoang <hkquanganh@gmail.com>
+Date:   Sun Nov 22 01:06:14 2026 +0100
+
+    draft: KampfDTOs und Game States
+
+M	doc/server/backend_architecture.md
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/FightState.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/GameStateStore.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/LobbyState.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/state/PlayerState.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/AbilityDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/CombatantDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/EventType.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/GamePhase.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/GameStateDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/LobbyDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/LobbyPlayerDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/MatchDTO.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/game/TurnEventDTO.java
+
+[33mcommit 02a4af7794729f1c71ccd0609fba93c8a6d9277b[m
+Merge: 0905e42 868b532
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Sun Nov 22 00:18:46 2026 +0100
+
+    Merge branch 'develop' into docs/game-logic-rules-mini-changes
+
+[33mcommit 41fae4b743d1a1487056dea74eab9787de3ad54b[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Fri Nov 20 20:51:33 2026 +0100
+
+    old files under folder old. This was because of new design implementation. Will be deleted after review.
+
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldCopyRegisterScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldLoginScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/OldSettingsScreen.java
+R096	core/src/main/java/com/extracreditstudios/thelastsemester/screens/UIFactory.java	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/UIFactory.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/old/oldHomeScreen.java
+
+[33mcommit fcf29ca974b15cf42f9c67961709075c5e2b6d3c[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Fri Nov 20 20:48:21 2026 +0100
+
+    correction package name
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/SettingsScreen.java
+
+[33mcommit 7a07dd3520ffb367229abead4343e7c11824d597[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Fri Nov 20 20:43:12 2026 +0100
+
+    correction package name
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/LoginScreen.java
+
+[33mcommit d6ca8d3a63a69569a5b664c80d7f68ecc51ae7ff[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Fri Nov 20 20:36:32 2026 +0100
+
+    Applied new UI design and restructured screens
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/TheLastSemesterGame.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/BaseScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChampionSelector.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopyHomeScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopyRegisterScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopySettingsScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/FinalWinner.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/HomeScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/JoinLobbyScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/LoginScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/PlaceholderScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/RegisterScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/SettingsScreen.java
+D	core/src/main/java/com/extracreditstudios/thelastsemester/screens/TournamentScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/FinalWinner.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/JoinLobbyScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/lobby/TournamentScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/LoginScreen.java
+R095	core/src/main/java/com/extracreditstudios/thelastsemester/screens/Logout.java	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/Logout.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/RegisterScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/settings/SettingsScreen.java
+M	lwjgl3/src/main/java/com/extracreditstudios/thelastsemester/lwjgl3/Lwjgl3Launcher.java
+
+[33mcommit df8c0ddedfff3512e1df5d7fa3231a1141b72dd9[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Fri Nov 20 20:26:34 2026 +0100
+
+    Added class DesignKit for shared UI Design  and assets
+
+A	assets/finaldesign_data/Background (1).png
+A	assets/finaldesign_data/PatrickHand-Regular.fnt
+A	assets/finaldesign_data/PatrickHand-Regular.png
+A	assets/finaldesign_data/PatrickHand-Regular.ttf
+A	assets/finaldesign_data/Polygon 2.png
+A	assets/finaldesign_data/Rectangle 259.png
+A	assets/finaldesign_data/The Last Semester.png
+A	assets/finaldesign_data/The alcoholic.png
+A	assets/finaldesign_data/The bitter one.png
+A	assets/finaldesign_data/The esoteric.png
+A	assets/finaldesign_data/The hacker.png
+A	assets/finaldesign_data/button_green2.png
+A	assets/finaldesign_data/button_new_yellow.png
+A	assets/finaldesign_data/button_setting.png
+A	assets/finaldesign_data/button_yellow.png
+A	assets/finaldesign_data/home_background.png
+A	assets/finaldesign_data/lobby_backgrounds.png
+A	assets/finaldesign_data/note.png
+A	assets/finaldesign_data/pb_alcoholic.png
+A	assets/finaldesign_data/pb_anonym.png
+A	assets/finaldesign_data/pb_bitter.png
+A	assets/finaldesign_data/pb_esoteric.png
+A	assets/finaldesign_data/pb_placeholder.png
+A	assets/finaldesign_data/round1.png
+A	assets/finaldesign_data/round2.png
+A	assets/finaldesign_data/round3.png
+A	assets/finaldesign_data/setting_background.png
+A	assets/finaldesign_data/settings.png
+A	assets/font_data/PatrickHand-Regular.fnt
+A	assets/font_data/font_1.atlas
+A	assets/font_data/font_1.json
+A	assets/font_data/font_1.png
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/DesignKit.java
+
+[33mcommit 868b532babed979975189415f78b5f0688cb6bc9[m
+Merge: a8eb437 6a5af42
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Fri Nov 20 15:41:11 2026 +0100
+
+    Merge pull request #30 from org-twohouseholds/server/access
+    
+    Add server access for testers
+
+[33mcommit 6a5af424d7234749afafe9a9b2071712f3a843ae[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Fri Nov 20 15:37:58 2026 +0100
+
+    Restrict tester access
+
+M	server/db/tester.sh
+
+[33mcommit 31af177009319e5926da60ca73b6aae2b9d37f61[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Fri Nov 20 15:34:34 2026 +0100
+
+    Remove unnecessary options
+
+M	server/db/tester.sh
+
+[33mcommit 427f507aa6409894cd020e1d1ca2243bf7d9b68d[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Fri Nov 20 15:26:42 2026 +0100
+
+    Correct mechanism for reading DB pw
+
+M	server/db/tester.sh
+M	server/up.sh
+
+[33mcommit bfb6b7aae2471fa67d6e7768793df2da1f994ce8[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Fri Nov 20 15:25:53 2026 +0100
+
+    Set and unset eu
+
+M	server/db/tester.sh
+
+[33mcommit 17ff1311217d5ba7329d04f86f34be4484bb8e4e[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Fri Nov 20 15:25:16 2026 +0100
+
+    Move comment
+
+M	server/down.sh
+
+[33mcommit 75d7c983033f96a5d8d6a6c79b6239ba9ade2828[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Fri Nov 20 15:24:59 2026 +0100
+
+    Use file for DB pw
+
+M	server/docker-compose.yml
+M	server/up.sh
+
+[33mcommit a8eb437b3f6ef45893335f7c648fdd952531288f[m
+Merge: 36d8a32 3645ca5
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 19 19:22:30 2026 +0100
+
+    Merge pull request #24 from org-twohouseholds/ci/autotest
+    
+    ci: run shared tests and add test and coverage summary
+
+[33mcommit 0905e42d4f31661cc51160730a4d3aed5a19b0e0[m[33m ([m[1;31morigin/docs/game-logic-rules-mini-changes[m[33m)[m
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Thu Nov 19 15:44:51 2026 +0100
+
+    Update combat rules with additional clarifications
+
+M	doc/game-logic/Combat_rules_doku.md
+
+[33mcommit 3645ca518c9160b926a8ab6565cb1d5f01491900[m
+Merge: 3e1d680 36d8a32
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 19 14:24:14 2026 +0100
+
+    Merge branch 'develop' into ci/autotest
+
+[33mcommit 38b770658af0beabdccea99b076414b5b4c3c533[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Wed Nov 18 23:08:36 2026 +0100
+
+    Add server access for testers
+
+A	server/db/tester.sh
+M	server/docker-compose.yml
+M	server/up.sh
+
+[33mcommit 36d8a32984a02882f708aef97ed44a03b2264fa2[m
+Merge: 3fea71e e17e4d6
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Wed Nov 18 22:43:06 2026 +0100
+
+    Merge pull request #29 from org-twohouseholds/docs/gameflow-combat-rules
+    
+    docs: move and update combat rules in doc/game-logic
+
+[33mcommit 3fea71eecde27b9ecb59a7db3216ea2cdaaed439[m
+Merge: a4dc3ea 6f4b5fb
+Author: Yehor Nesterenko <egornest04@gmail.com>
+Date:   Wed Nov 18 22:41:25 2026 +0100
+
+    Merge pull request #26 from org-twohouseholds/server/refactor
+    
+    Refactor server
+
+[33mcommit a4dc3eab2df5cdb191912b5a1b497860849678e1[m
+Merge: a7cfa54 52eca3c
+Author: rxiinz <enricocardaci768@gmail.com>
+Date:   Wed Nov 18 22:38:55 2026 +0100
+
+    Merge pull request #27 from org-twohouseholds/feature/combatEffects
+    
+    Feature/combat effects
+
+[33mcommit 52eca3cceb261f5e16352bd5713a296441d54545[m
+Merge: 37d9dc7 a7cfa54
+Author: rxiinz <enricocardaci768@gmail.com>
+Date:   Wed Nov 18 22:34:30 2026 +0100
+
+    Merge branch 'develop' into feature/combatEffects
+
+[33mcommit e17e4d67cd13a965a5d4df91f1b3a84619381852[m
+Author: Kim Quang Anh Hoang <hkquanganh@gmail.com>
+Date:   Wed Nov 18 22:29:30 2026 +0100
+
+    docs: add updated combat rules to doc/game-logic
+
+A	doc/game-logic/Combat_rules_diagram.png
+R087	shared/docs/Ablauf_combat_rules.md	doc/game-logic/Combat_rules_doku.md
+D	shared/docs/Ablaufdiagramm_final.png
+
+[33mcommit 37d9dc7fc1a80501d15a83f154edd75bd1de87d7[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 18 22:20:49 2026 +0100
+
+    test: add combat rule unit tests and fix flatHeal on defeated fighters
+    
+    - CharacterInstanceTest: HP, energy, heal and energy caps, ability
+      costs, active effect duration
+    - MatchTest: action submission, turn order, end of fight, damage
+      calculation (amplification, reduction, rounding), effect duration
+    - fix flatHeal bug
+    - update UML v3
+
+A	doc/game-logic/UML_aktuell_v3.png
+D	doc/game-logic/v2_UML.png
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/CharacterInstance.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Match.java
+A	shared/src/test/java/com/extracreditstudios/thelastsemester/shared/model/CharacterInstanceTest.java
+A	shared/src/test/java/com/extracreditstudios/thelastsemester/shared/model/MatchTest.java
+
+[33mcommit 6f4b5fb1cc8d6432f22964d35e0971205d400cae[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Wed Nov 18 22:13:12 2026 +0100
+
+    Specify a detail in backend_architecture.md
+
+M	doc/server/backend_architecture.md
+
+[33mcommit 6315809707afada4dda2ac6850d0ff6f21d4ba95[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Wed Nov 18 21:35:06 2026 +0100
+
+    Move messages/ to shared/
+
+M	server/app/build.gradle.kts
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/MessageValidator.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/Protocol.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/ChangePassword.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Delete.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Login.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/MessageHelper.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Register.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/ChangePassword.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/Delete.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/Login.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/Protocol.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/messages/Register.java
+
+[33mcommit a7cfa543532e125b44f9f0675806751d42a68a55[m
+Merge: 5b88f42 dedc9f1
+Author: Kim Hoang <116353188+hkquanganh@users.noreply.github.com>
+Date:   Wed Nov 18 21:15:36 2026 +0100
+
+    Merge pull request #23 from org-twohouseholds/docs/gameflow-combat-rules
+    
+    docs: add gameflow diagram and combat rules
+
+[33mcommit 5b88f427c8e127b91329ea6b6b3c3b552b828966[m
+Merge: f623172 612465f
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Wed Nov 18 19:51:54 2026 +0100
+
+    Merge pull request #25 from org-twohouseholds/fix/logoutAuthHeader
+    
+    Fixed Logout Header Authorization
+
+[33mcommit 612465f8a6b4ba50a775ede1dc43a59c2a9328c0[m
+Merge: 312a96d f623172
+Author: Yehor Nesterenko <egornest04@gmail.com>
+Date:   Wed Nov 18 19:46:27 2026 +0100
+
+    Merge branch 'develop' into fix/logoutAuthHeader
+
+[33mcommit f6231726aa41da61b5d9dc54fc01feea8a087ddf[m
+Merge: d801cbe 7112796
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Wed Nov 18 19:37:31 2026 +0100
+
+    Merge pull request #22 from org-twohouseholds/feature/change-password
+    
+    feat: implement change password endpoint
+
+[33mcommit 312a96d65fd0536f7fde6af41c08ce071b25496b[m
+Author: egornest <egornest04@gmail.com>
+Date:   Wed Nov 18 19:28:49 2026 +0100
+
+    fixed, that session_token was sent in body and not in header. Added new  methode for checkAndGetSessionToken
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+D	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Logout.java
+
+[33mcommit eb2f0005ea77ed1e5814f8474216364093ed761a[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Wed Nov 18 18:54:07 2026 +0100
+
+    Replaced Placeholders
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/LoginScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/Logout.java
+
+[33mcommit 71127967380412788aab9b81fafc5c7766f896a4[m
+Author: Mohamad <31almo1bif@hft-stuttgart.de>
+Date:   Wed Nov 18 17:19:27 2026 +0100
+
+    fix: finalize change password after merge
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+
+[33mcommit 5db8580a1051436cf7f1fbce328b582fb7c23e08[m
+Merge: d324f2b d801cbe
+Author: Mohamad <31almo1bif@hft-stuttgart.de>
+Date:   Wed Nov 18 15:51:26 2026 +0100
+
+    Merge remote-tracking branch 'origin/develop' into feature/change-password
+
+[33mcommit d324f2b5e780095f11514c14cb9ddc06109a8e68[m[33m ([m[1;31morigin/feature/change-password[m[33m)[m
+Merge: 6380672 e84422d
+Author: Mohamad <31almo1bif@hft-stuttgart.de>
+Date:   Wed Nov 18 15:16:53 2026 +0100
+
+    Merge remote-tracking branch 'origin/develop' into feature/change-password
+    
+    # Conflicts:
+    #       server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+    #       server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+
+[33mcommit d801cbe0e6a702971529c28c258dfde16671da7d[m
+Merge: d914fe3 f75950e
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Wed Nov 18 14:56:53 2026 +0100
+
+    Merge pull request #19 from org-twohouseholds/feature/account-deletion
+    
+    Add account deletion endpoint
+
+[33mcommit d914fe3fe374227fb5d82fc35d2d7ccdd69012a0[m
+Merge: e84422d 44abe30
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Wed Nov 18 14:51:50 2026 +0100
+
+    Merge pull request #18 from org-twohouseholds/infra/quality-workflow
+    
+    Infra/quality workflow
+
+[33mcommit 6380672d633b9881f07f217d438b217fe1542777[m
+Author: Mohamad <31almo1bif@hft-stuttgart.de>
+Date:   Wed Nov 18 14:48:34 2026 +0100
+
+    refactor: address code review feedback
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+
+[33mcommit f75950ee930eeb0d334053c3cf360b16d4e1ac4c[m
+Author: rr-hilaria <189537294+rr-hilaria@users.noreply.github.com>
+Date:   Wed Nov 18 14:35:34 2026 +0100
+
+    fix: resolve formatting issue
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+
+[33mcommit ae40bcea684a12dd987a26d6d04795d83ce9b482[m
+Merge: ff705ff e84422d
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Wed Nov 18 14:14:46 2026 +0100
+
+    Merge branch 'develop' into feature/account-deletion
+
+[33mcommit 44abe30a800846a64cb4e6e4091e22038b449266[m
+Merge: 24553a9 e84422d
+Author: Finn Wolf <einkornwolflp@gmail.com>
+Date:   Wed Nov 18 14:12:46 2026 +0100
+
+    Merge branch 'develop' into infra/quality-workflow
+
+[33mcommit e84422dccd4259cecc4ab0dbcb14ca249d2ce36c[m
+Merge: 56bde96 0abce64
+Author: Yehor Nesterenko <egornest04@gmail.com>
+Date:   Wed Nov 18 14:10:35 2026 +0100
+
+    Merge pull request #20 from org-twohouseholds/feature/loginLogout
+    
+    Feature/login logout
+
+[33mcommit ff705fffd755b1f4f8b77666fe6393112099ea86[m
+Author: rr-hilaria <189537294+rr-hilaria@users.noreply.github.com>
+Date:   Wed Nov 18 00:19:26 2026 +0100
+
+    requested changes implemented
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Delete.java
+
+[33mcommit 0abce6493bc97adf568829b454913229614ba787[m
+Author: egornest <egornest04@gmail.com>
+Date:   Wed Nov 18 00:01:23 2026 +0100
+
+    changes after PR
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/Account.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Login.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Logout.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/MessageHelper.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Register.java
+
+[33mcommit 97b56f88bc676fc48f494179f6fcdec4237110a5[m[33m ([m[1;31morigin/feature/combatEffects[m[33m)[m
+Author: Terence <terencekbreutner@gmail.com>
+Date:   Tue Nov 17 23:20:50 2026 +0100
+
+    Effect System integrated and applied in one Test
+
+M	gradle/gradle-daemon-jvm.properties
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Ability.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/CharacterInstance.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Match.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Tournament.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/ActiveEffect.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/Effect.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/EffectSystem.java
+M	shared/src/test/java/com/extracreditstudios/thelastsemester/shared/model/MatchPlaythroughTest.java
+
+[33mcommit 811b385516d8ebbfbd4569cda1957cfd9b5c95fe[m
+Author: Mohamad <31almo1bif@hft-stuttgart.de>
+Date:   Tue Nov 17 22:47:42 2026 +0100
+
+    feat: implement change password endpoint
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/ChangePassword.java
+
+[33mcommit dedc9f1b67753284e34b72f022d02eb1fca77289[m[33m ([m[1;31morigin/docs/gameflow-combat-rules[m[33m)[m
+Author: Kim Quang Anh Hoang <hkquanganh@gmail.com>
+Date:   Tue Nov 17 21:09:51 2026 +0100
+
+    docs: add gameflow diagram and combat rules
+
+A	shared/docs/Ablauf_combat_rules.md
+A	shared/docs/Ablaufdiagramm_final.png
+
+[33mcommit 09313439a5345d8e4ac8ca014479424db65440fa[m
+Author: Terence <terencekbreutner@gmail.com>
+Date:   Tue Nov 17 00:35:02 2026 +0100
+
+    Effect System implemented without integrating it into gameflow
+
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/CharacterInstance.java
+D	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Effect.java
+M	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/TournamentParticipation.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/ActiveEffect.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/Effect.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/EffectRegistry.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/EffectSystem.java
+R052	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/EffectTiming.java	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/EffectTiming.java
+R050	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/EffectType.java	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/effectsystem/EffectType.java
+
+[33mcommit bc0d9bb26c04dab4bfe2e14584e8e915f5aeb907[m
+Author: Terence <terencekbreutner@gmail.com>
+Date:   Mon Nov 16 13:11:13 2026 +0100
+
+    Effekt Klassen angelegt
+
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Effect.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/EffectTiming.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/EffectType.java
+
+[33mcommit 608a5b14f893d312b003df7a366be5e029c6c7f9[m
+Author: Moharram101 <moharram.mohamed7@outlook.com>
+Date:   Sun Nov 15 17:04:23 2026 +0100
+
+    My Settings UI
+
+A	assets/PressStart2P-Regular.fnt
+A	assets/PressStart2P-Regular.png
+A	assets/PressStart2P-Regular.ttf
+A	assets/design_sammlung.atlas
+A	assets/design_sammlung.json
+A	assets/design_sammlung.png
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/AccountSettingsScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChangePasswordScreen.java
+
+[33mcommit 5db21bb4f6095e7b1e4946a55f51e42e6b0bb13e[m
+Author: Yannis Fischer <22fiya1bif@hft-stuttgart.de>
+Date:   Sun Nov 15 15:21:39 2026 +0100
+
+    Logout, LoginScreen, Session für den Token
+
+A	assets/champions/alcoholic.png
+A	assets/champions/bitter_one.png
+A	assets/champions/esoteric.png
+A	assets/champions/hacker.png
+M	core/src/main/java/com/extracreditstudios/thelastsemester/TheLastSemesterGame.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopyHomeScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/HomeScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/LoginScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/Logout.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/Session.java
+
+[33mcommit 1742bf64f683682d69b7e968bdab2dd9341c3dfa[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Sun Nov 15 09:59:53 2026 +0100
+
+    Apply Design on copied classes
+
+A	assets/backgrounds/campus_2.png
+M	core/src/main/java/com/extracreditstudios/thelastsemester/TheLastSemesterGame.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopyHomeScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopyRegisterScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopySettingsScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/FinalWinner.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/JoinLobbyScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/PlaceholderScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/TournamentScreen.java
+
+[33mcommit 6fe94d57c070ad983c261482e53f64f64afe10df[m[33m ([m[1;31morigin/feature/loginLogout[m[33m)[m
+Author: egornest <egornest04@gmail.com>
+Date:   Sat Nov 14 18:07:58 2026 +0100
+
+    logout done
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Logout.java
+
+[33mcommit 9d42e8cd8b0bb762f990773f3f8d748e930b5b53[m[33m ([m[1;31morigin/feature/account-deletion[m[33m)[m
+Author: rr-hilaria <189537294+rr-hilaria@users.noreply.github.com>
+Date:   Sat Nov 14 16:15:17 2026 +0100
+
+    comment bearer toekn checks in account deletion
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+
+[33mcommit 44e0f64d47801b011fe178d22096d6a9de61cf63[m
+Author: rr-hilaria <rr.richard.school@gmail.com>
+Date:   Sat Nov 14 01:32:32 2026 +0100
+
+    change error text
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+
+[33mcommit ae68b27258c18958a6d283cdb713d3291e4ae798[m
+Author: rr-hilaria <rr.richard.school@gmail.com>
+Date:   Sat Nov 14 01:13:07 2026 +0100
+
+    Add Delete request and update Server and AccountStore for account deletion
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Delete.java
+
+[33mcommit 0dc23f9a3d449f3530c7dd3d39bea1a60b3039a7[m
+Author: egornest <egornest04@gmail.com>
+Date:   Fri Nov 13 18:05:00 2026 +0100
+
+    login done
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/Account.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Login.java
+
+[33mcommit 24553a9ac2a8d4b68231574e35898dba61e98ab3[m[33m ([m[1;31morigin/infra/quality-workflow[m[33m)[m
+Author: cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 12 19:43:47 2026 +0100
+
+    ci: improve quality workflow
+
+M	.github/workflows/quality.yml
+
+[33mcommit 3e1d68079c0df48ad5c5d8960456783cf7523504[m[33m ([m[1;31morigin/ci/autotest[m[33m)[m
+Author: CodingwAlex <alexander.erb04@gmail.com>
+Date:   Thu Nov 12 16:30:36 2026 +0100
+
+    ci: run shared tests and add test and coverage summary
+    
+    Run the shared module tests in the Code Quality workflow, fail the build on failing tests and write test results, failed tests, JaCoCo coverage and Checkstyle counts to the job summary. Add shared to Checkstyle and SpotBugs.
+
+A	.github/scripts/test-summary.sh
+M	.github/workflows/quality.yml
+
+[33mcommit 56bde9611050810ea9d60ca16901d15db63b151a[m
+Merge: d467373 cbb6a33
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 12 15:44:43 2026 +0100
+
+    Merge pull request #16 from org-twohouseholds/feature/shared-datamodel
+    
+    /shared Turniersystem und Charaktersystem implementiert.
+
+[33mcommit cbb6a33632bef752aa3e1149ac2ccf1a1d557313[m
+Merge: 76c293a d467373
+Author: rxiinz <enricocardaci768@gmail.com>
+Date:   Thu Nov 12 15:03:52 2026 +0100
+
+    Merge branch 'develop' into feature/shared-datamodel
+
+[33mcommit 76c293a8d7c4c85f63bf9669a2cff2e1c8bd509b[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Thu Nov 12 14:53:52 2026 +0100
+
+    added UML v2.png
+
+A	doc/game-logic/README.md
+A	doc/game-logic/v2_UML.png
+
+[33mcommit d46737386912271090254bde0898a1aa7733f5fa[m
+Merge: f2cfe09 ea343d5
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 12 10:39:27 2026 +0100
+
+    Merge pull request #13 from org-twohouseholds/ci/quality-reports
+    
+    ci: add checkstyle, spotbugs and jacoco reports
+
+[33mcommit ea343d5de71404ac1d24988fd41212d55a23e691[m
+Merge: 4915ef8 f2cfe09
+Author: CodingwAlex <148881466+CodingwAlex@users.noreply.github.com>
+Date:   Thu Nov 12 10:37:41 2026 +0100
+
+    Merge branch 'develop' into ci/quality-reports
+
+[33mcommit f2cfe096d4a54f2c000ad49af1feb5e8fddfd723[m
+Merge: a7d0d2f 1ba8aca
+Author: CodingwAlex <148881466+CodingwAlex@users.noreply.github.com>
+Date:   Thu Nov 12 10:35:43 2026 +0100
+
+    Merge pull request #14 from org-twohouseholds/fix/android-internet-permission
+    
+    fix(android): add INTERNET permission for API requests
+
+[33mcommit 1ba8aca9e13c0f26b228741a803b0b78f69c7ee0[m
+Merge: 3ce3f6a a7d0d2f
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 12 10:28:43 2026 +0100
+
+    Merge branch 'develop' into fix/android-internet-permission
+
+[33mcommit 4915ef803ce63d1cbeb8c72d5f72d6338ab29172[m
+Author: CodingwAlex <alexander.erb04@gmail.com>
+Date:   Thu Nov 12 10:03:56 2026 +0100
+
+    ci: add checkstyle, spotbugs and jacoco reports
+    
+    Add Checkstyle (Google style), SpotBugs and JaCoCo to all Java modules (core, lwjgl3, server:app) and a new Code Quality workflow running on ubuntu-latest. Report-only: findings do not fail the build.
+
+A	.github/workflows/quality.yml
+M	build.gradle
+A	config/checkstyle/checkstyle.xml
+
+[33mcommit a7d0d2f695104a37e9f9cac9ac0bbc72e8345929[m
+Merge: a9a68aa dade781
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 12 10:06:28 2026 +0100
+
+    Merge pull request #10 from org-twohouseholds/feature/lobby
+    
+    Feature/lobby
+
+[33mcommit 3ce3f6a9be8c4db97b732a0a2293837078556041[m
+Author: cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 12 09:39:18 2026 +0100
+
+    fix(android): add INTERNET permission for API requests
+
+M	android/AndroidManifest.xml
+
+[33mcommit dade781ef1c7857ff21e323d204aa45e54cee5f5[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Wed Nov 11 23:43:31 2026 +0100
+
+    Added Character Selection Screen
+
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CharacterSelectionScreen.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/HomeScreen.java
+
+[33mcommit d9e60fb31008290830256a4b73d7be261b4e46a0[m
+Merge: 9562a03 2db8877
+Author: deryaZr <115738237+deryaZr@users.noreply.github.com>
+Date:   Wed Nov 11 23:06:05 2026 +0100
+
+    Merge pull request #9 from org-twohouseholds/feature/ui-basis
+    
+    Feature/UI basis
+
+[33mcommit 2db88778cb5ab558c7c951af4b6e1b65faae4a50[m
+Author: Yannis Fischer <22fiya1bif@hft-stuttgart.de>
+Date:   Wed Nov 11 22:53:46 2026 +0100
+
+    Settings: Music, Sounds und Change Name entfernt
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/SettingsScreen.java
+
+[33mcommit e20c4c1e79ad7c0ed64637f2cadd6e54e07f9516[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 11 21:57:53 2026 +0100
+
+    feat: add combat data model and fight playthrough test
+
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Ability.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Character.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/CharacterInstance.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Combatant.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Match.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/MatchStatus.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/Tournament.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/TournamentParticipation.java
+A	shared/src/main/java/com/extracreditstudios/thelastsemester/shared/model/TournamentStatus.java
+A	shared/src/test/java/com/extracreditstudios/thelastsemester/shared/model/MatchPlaythroughTest.java
+
+[33mcommit cdade645057f5a57f81cc271cdacb7ac144f3318[m
+Author: Yannis Fischer <22fiya1bif@hft-stuttgart.de>
+Date:   Wed Nov 11 18:39:41 2026 +0100
+
+    RegisterScreen: Registrierung über Server den Server funktioniert
+
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/RegisterScreen.java
+
+[33mcommit 4584a45f757c1445dc4e520fe24d64b2a52cd50a[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 11 16:41:32 2026 +0100
+
+    add 'shared' component
+
+M	.gitignore
+M	README.md
+M	core/build.gradle
+M	settings.gradle
+A	shared/build.gradle
+
+[33mcommit 9562a03a158be7ba55cfde08fea8f2bcbc3ecd72[m
+Author: deryaZr <derya.zor@gmx.de>
+Date:   Wed Nov 11 11:02:01 2026 +0100
+
+    created Lobby Screen, Turnamend Bracket & Final Winner Screen
+    Copy of reg: just test
+
+A	assets/ui/lobby/PressStart2P-Regular.fnt
+A	assets/ui/lobby/PressStart2P-Regular.png
+A	assets/ui/lobby/PressStart2P-Regular.ttf
+A	assets/ui/lobby/design_sammlung.atlas
+A	assets/ui/lobby/design_sammlung.json
+A	assets/ui/lobby/design_sammlung.png
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/CopyRegisterScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/FinalWinner.java
+M	core/src/main/java/com/extracreditstudios/thelastsemester/screens/HomeScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/JoinLobbyScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/TournamentScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/UIFactory.java
+
+[33mcommit 22a5f671ba3af69eb61608de0c67704dc23b806e[m
+Author: Yannis Fischer <22fiya1bif@hft-stuttgart.de>
+Date:   Tue Nov 10 22:48:39 2026 +0100
+
+    UI-Basis: Homescreen, Settings, Register-Screen und Champion-Auswahl
+    -TheLastSemesterGame erbt von Game (Screen-Wechsel über goTo)
+    -BaseScreen als gemeinsame Vorlage für Menü-Screens
+    -Standard-Skin von libGDX in assets/ui, Hintergrund campus.png
+    -App auf Hochformat umgestellt (Desktop 450x800, Android portrait)
+
+M	android/AndroidManifest.xml
+A	assets/backgrounds/campus.png
+A	assets/ui/default.fnt
+A	assets/ui/uiskin.atlas
+A	assets/ui/uiskin.json
+A	assets/ui/uiskin.png
+M	core/src/main/java/com/extracreditstudios/thelastsemester/TheLastSemesterGame.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/BaseScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/ChampionSelector.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/HomeScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/PlaceholderScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/RegisterScreen.java
+A	core/src/main/java/com/extracreditstudios/thelastsemester/screens/SettingsScreen.java
+M	lwjgl3/src/main/java/com/extracreditstudios/thelastsemester/lwjgl3/Lwjgl3Launcher.java
+
+[33mcommit a9a68aa14057c03da9e5ddbeff8a105e98ecb88e[m
+Merge: 347bfae 49ff9b1
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Tue Nov 10 13:10:12 2026 +0100
+
+    Merge pull request #8 from org-twohouseholds/initial-server
+    
+    Add initial server
+
+[33mcommit 49ff9b100c68c005f453353a1847791fb9dbc94c[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Tue Nov 10 13:08:42 2026 +0100
+
+    Outsource request validation & DB logic
+
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+A	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/db/AccountStore.java
+M	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Register.java
+
+[33mcommit 3d7d345ca8ca2410a007b83b554a5e1d22d11b4b[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Tue Nov 10 12:45:09 2026 +0100
+
+    Make scripts executable
+
+M	server/down.sh
+M	server/read_db.sh
+
+[33mcommit 9762de7e3667e42fc0e269f6c762cf4952d8287b[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Tue Nov 10 02:34:54 2026 +0100
+
+    Add read_db.sh
+
+A	server/read_db.sh
+
+[33mcommit 9a1b74dbad500f9f7d73f1efd6b73d6166ff7f31[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Tue Nov 10 02:18:44 2026 +0100
+
+    Add down.sh
+
+A	server/down.sh
+
+[33mcommit daf521774a9a6a36b2968ce2124ea7e007ad8ec6[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Tue Nov 10 02:12:02 2026 +0100
+
+    Start server in detached mode
+
+M	server/up.sh
+
+[33mcommit e61ea66cbe41662808fc5f0425c0fe2b1e5afba1[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 8 23:51:55 2026 +0100
+
+    Add initial proxy
+
+M	server/docker-compose.yml
+A	server/proxy/Caddyfile
+
+[33mcommit d634ba4aaa95b05e74aaec5a817dbd45f9aa5120[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 8 23:51:21 2026 +0100
+
+    Move game server files to app/
+
+M	.gitignore
+M	server/.gitignore
+R054	server/.dockerignore	server/app/.dockerignore
+R079	server/Dockerfile	server/app/Dockerfile
+R100	server/build.gradle.kts	server/app/build.gradle.kts
+R100	server/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+R100	server/src/main/java/com/extracreditstudios/thelastsemester/server/security/Passwords.java	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/security/Passwords.java
+R100	server/src/main/java/com/extracreditstudios/thelastsemester/server/security/SessionTokens.java	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/security/SessionTokens.java
+R100	server/src/main/java/com/extracreditstudios/thelastsemester/server/shared/Protocol.java	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/Protocol.java
+R100	server/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Register.java	server/app/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Register.java
+M	server/docker-compose.yml
+M	server/up.sh
+M	settings.gradle
+
+[33mcommit cb43bf05f9ee61d63ac442aef9dd6989758d0479[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sun Nov 8 17:14:55 2026 +0100
+
+    Add initial server
+
+M	doc/server/auth_design.md
+A	server/.dockerignore
+A	server/Dockerfile
+M	server/build.gradle.kts
+M	server/db/init.sql
+M	server/docker-compose.yml
+A	server/src/main/java/com/extracreditstudios/thelastsemester/server/Server.java
+A	server/src/main/java/com/extracreditstudios/thelastsemester/server/security/Passwords.java
+A	server/src/main/java/com/extracreditstudios/thelastsemester/server/security/SessionTokens.java
+A	server/src/main/java/com/extracreditstudios/thelastsemester/server/shared/Protocol.java
+A	server/src/main/java/com/extracreditstudios/thelastsemester/server/shared/messages/Register.java
+A	server/up.sh
+
+[33mcommit fecd272133cd8d85dbe1b1ee5be6ddec5016ce9d[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sat Nov 7 00:26:59 2026 +0100
+
+    Add initial DB
+
+A	server/.gitignore
+A	server/build.gradle.kts
+A	server/db/init.sql
+A	server/docker-compose.yml
+M	settings.gradle
+
+[33mcommit c82a97375de18489dc1da1a48ff92fad7502b871[m
+Author: ct-uni-st <cn.traub@gmail.com>
+Date:   Sat Nov 7 00:21:51 2026 +0100
+
+    Add PID & server doc
+
+A	doc/server/api_interfaces.md
+A	doc/server/auth_design.md
+A	doc/server/backend_architecture.md
+
+[33mcommit 7acac888b953254ebe7abbadc510d9132641c335[m
+Author: Finn Wolf <einkornwolflp@gmail.com>
+Date:   Thu Nov 5 18:32:22 2026 +0100
+
+    docs: reserve original rights and document third-party licences
+
+A	LICENSE
+A	LICENSES/Apache-2.0.txt
+M	README.md
+A	THIRD_PARTY_NOTICES.md
+
+[33mcommit 347bfae9d8f8d91dee7956a1ccd40ce4c251d76f[m
+Merge: a01e49f 508cd78
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Tue Nov 10 12:13:31 2026 +0100
+
+    Merge pull request #7 from org-twohouseholds/main
+    
+    main -> dev
+
+[33mcommit a01e49fb4108c9aa7ad037edaefe023539494f56[m
+Author: Finn Wolf <einkornwolflp@gmail.com>
+Date:   Thu Nov 5 18:32:22 2026 +0100
+
+    docs: reserve original rights and document third-party licences
+
+A	LICENSE
+A	LICENSES/Apache-2.0.txt
+M	README.md
+A	THIRD_PARTY_NOTICES.md
+
+[33mcommit 82191e364f9b7d3edeb69c092f86aa78ee624fe9[m
+Author: Finn Wolf <einkornwolflp@gmail.com>
+Date:   Thu Nov 5 18:04:41 2026 +0100
+
+    Change CI to run on Self-Hosted Runner
+
+M	.github/workflows/android-build.yml
+
+[33mcommit ea20da0807fedafbbfe3456ab0a84df34e4e8dd6[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 4 22:35:44 2026 +0100
+
+    docs: finalize setup guide and Java 17 configuration
+
+M	SETUP.md
+M	gradle/gradle-daemon-jvm.properties
+
+[33mcommit d3120ec591b9defdc6eae1848c88bb7f20c2222d[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 4 21:51:05 2026 +0100
+
+    docs: add setup guide and align Gradle with Java 17
+
+A	SETUP.md
+
+[33mcommit 508cd786f63222dc51fb18307534d0bf446738cf[m[33m ([m[1;32mmain[m[33m)[m
+Merge: 966825b 1d6f4fe
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Thu Nov 5 18:37:24 2026 +0100
+
+    Merge pull request #4 from org-twohouseholds/docs/rights-reserved-licensing
+    
+    Reserve original rights and document third-party licences
+
+[33mcommit 1d6f4fe0b8997412ce997307cf174177a0f8e3a7[m
+Author: Finn Wolf <einkornwolflp@gmail.com>
+Date:   Thu Nov 5 18:32:22 2026 +0100
+
+    docs: reserve original rights and document third-party licences
+
+A	LICENSE
+A	LICENSES/Apache-2.0.txt
+M	README.md
+A	THIRD_PARTY_NOTICES.md
+
+[33mcommit 966825b6ed129b8db2cd92778cff840c2cc3d996[m
+Merge: 50bd29c debc3fc
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Thu Nov 5 18:31:25 2026 +0100
+
+    Merge pull request #3 from org-twohouseholds/maintenance/self-hosted-runner
+    
+    Change CI to run on Self-Hosted Runner
+
+[33mcommit debc3fcd5d652354fd766acdac8b4b6564f1bf5f[m
+Author: Finn Wolf <einkornwolflp@gmail.com>
+Date:   Thu Nov 5 18:04:41 2026 +0100
+
+    Change CI to run on Self-Hosted Runner
+
+M	.github/workflows/android-build.yml
+
+[33mcommit 50bd29c03c35a95850402371bec0f26f395524da[m
+Merge: 1a1ed5e eed9672
+Author: Cedi333 <321cedric@gmail.com>
+Date:   Thu Nov 5 16:24:52 2026 +0100
+
+    Merge pull request #2 from org-twohouseholds/docs/setup-java17
+    
+    docs: add setup guide and align Gradle with Java 17
+
+[33mcommit eed9672f632d62ceed32a3f0f65fbfc0436a1ef4[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 4 22:35:44 2026 +0100
+
+    docs: finalize setup guide and Java 17 configuration
+
+M	SETUP.md
+M	gradle/gradle-daemon-jvm.properties
+
+[33mcommit 0baf9f89d0c786dff5c443ab6050583c7e821845[m
+Author: Enrico Cardaci <enricocardaci@icloud.com>
+Date:   Wed Nov 4 21:51:05 2026 +0100
+
+    docs: add setup guide and align Gradle with Java 17
+
+A	SETUP.md
+
+[33mcommit 1a1ed5eb3de4ec849c55d6dfe3a28b56bafed7c6[m
+Merge: c7f2ac1 1f925a5
+Author: twohouseholds <149325240+twohouseholds@users.noreply.github.com>
+Date:   Mon Nov 2 20:38:40 2026 +0100
+
+    Merge pull request #1 from org-twohouseholds/infra/android-ci
+    
+    Add Android CI workflow
+
+[33mcommit 1f925a5f92dc74a63c38e6c3b71d22e0646244ca[m
+Author: cedi333 <321cedric@gmail.com>
+Date:   Mon Nov 2 20:24:04 2026 +0100
+
+    Add Android CI workflow
+
+A	.github/workflows/android-build.yml
+
+[33mcommit c7f2ac1d1b80f7536b34f4e795809790476b06c9[m
+Author: cedi333 <321cedric@gmail.com>
+Date:   Mon Nov 2 20:19:06 2026 +0100
+
+    Initial libGDX project setup
+
+A	.editorconfig
+A	.gitattributes
+A	.gitignore
+A	README.md
+A	android/AndroidManifest.xml
+A	android/build.gradle
+A	android/ic_launcher-web.png
+A	android/proguard-rules.pro
+A	android/project.properties
+A	android/res/drawable-anydpi-v26/ic_launcher.xml
+A	android/res/drawable-anydpi-v26/ic_launcher_foreground.xml
+A	android/res/drawable-hdpi/ic_launcher.png
+A	android/res/drawable-mdpi/ic_launcher.png
+A	android/res/drawable-xhdpi/ic_launcher.png
+A	android/res/drawable-xxhdpi/ic_launcher.png
+A	android/res/drawable-xxxhdpi/ic_launcher.png
+A	android/res/values/color.xml
+A	android/res/values/strings.xml
+A	android/res/values/styles.xml
+A	android/src/main/java/com/extracreditstudios/thelastsemester/android/AndroidLauncher.java
+A	assets/libgdx.png
+A	build.gradle
+A	core/build.gradle
+A	core/src/main/java/com/extracreditstudios/thelastsemester/TheLastSemesterGame.java
+A	gradle.properties
+A	gradle/gradle-daemon-jvm.properties
+A	gradle/wrapper/gradle-wrapper.jar
+A	gradle/wrapper/gradle-wrapper.properties
+A	gradlew
+A	gradlew.bat
+A	lwjgl3/build.gradle
+A	lwjgl3/icons/logo.icns
+A	lwjgl3/icons/logo.ico
+A	lwjgl3/icons/logo.png
+A	lwjgl3/nativeimage.gradle
+A	lwjgl3/src/main/java/com/extracreditstudios/thelastsemester/lwjgl3/Lwjgl3Launcher.java
+A	lwjgl3/src/main/java/com/extracreditstudios/thelastsemester/lwjgl3/StartupHelper.java
+A	lwjgl3/src/main/resources/libgdx128.png
+A	lwjgl3/src/main/resources/libgdx16.png
+A	lwjgl3/src/main/resources/libgdx32.png
+A	lwjgl3/src/main/resources/libgdx64.png
+A	settings.gradle

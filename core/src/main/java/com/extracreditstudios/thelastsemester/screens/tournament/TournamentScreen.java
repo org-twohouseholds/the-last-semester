@@ -1,24 +1,38 @@
 package com.extracreditstudios.thelastsemester.screens.tournament;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyPlayer;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class TournamentScreen extends BaseScreen {
 
-    private final String[] players;
+    private final String[] players;      // nur noch Fallback, falls der Server keinen Baum liefert
     private final DesignKit kit;
     private final boolean fillWithBots;
+    private int[] eliminateFirst;        // null = normal, sonst Ausgrau-Modus (welche, sagt der Server)
+    private TournamentBracket bracket;
+    private String[] currentNames;       // Spieler im angezeigten Baum, in Server-Reihenfolge
+    private boolean disposed = false;
 
     public TournamentScreen(TheLastSemesterGame game) {
         this(game, new String[]{
@@ -47,25 +61,187 @@ public class TournamentScreen extends BaseScreen {
         this.kit = new DesignKit();
     }
 
+    /** Nach Battle: zeigt alten Bracket, graut Verlierer aus, dann weiter zum neuen Bracket */
+    public TournamentScreen(TheLastSemesterGame game, String[] players, int[] eliminateFirst) {
+        this(game, players, false);
+        this.eliminateFirst = eliminateFirst;
+    }
+
+    // Erst den echten Baum vom Server holen, dann aufbauen
     @Override
     protected void buildUi() {
-        System.out.println("Spieler im TournamentScreen:");
-        System.out.println(java.util.Arrays.toString(players));
         root.pad(25, 10, 20, 10);
 
-        TournamentBracket bracket = new TournamentBracket(kit, players);
+        LobbyApi.getBracket(new LobbyApi.BracketListener() {
+            @Override
+            public void received(LobbyApi.BracketInfo info) {
+                buildFromServer(info);
+            }
+
+            @Override
+            public void failed(String message) {
+                Gdx.app.error("TournamentScreen", "Bracket nicht geladen: " + message);
+                buildTree(fallbackPlayers(), eliminateFirst);
+            }
+        });
+    }
+
+    // ---------- Daten vom Server ----------
+
+    // Ausgrau-Modus: letzte fertige Runde, Verlierer aus winnerName.
+    // Normal: die neueste Runde (die als Nächstes gespielt wird).
+    private void buildFromServer(LobbyApi.BracketInfo info) {
+        List<List<LobbyApi.BracketMatch>> rounds = info.rounds();
+        if (rounds.isEmpty()) {
+            buildTree(fallbackPlayers(), eliminateFirst);
+            return;
+        }
+
+        if (eliminateFirst != null) {
+            List<LobbyApi.BracketMatch> finished = lastFinishedRound(rounds);
+            buildTree(toPlayers(finished, info.characters()), losersOf(finished));
+            return;
+        }
+
+        List<LobbyApi.BracketMatch> latest = rounds.get(rounds.size() - 1);
+        if (allFinished(latest) && latest.size() > 1) {
+            // nächste Runde gibt es auf dem Server noch nicht: aus den Gewinnern selbst paaren
+            latest = nextRoundFrom(latest);
+        }
+        buildTree(toPlayers(latest, info.characters()), null);
+    }
+
+    // Spieler in Server-Reihenfolge: Match 1 = Platz 0 und 1, Match 2 = Platz 2 und 3, ...
+    private LobbyPlayer[] toPlayers(List<LobbyApi.BracketMatch> round, Map<String, String> characters) {
+        List<LobbyPlayer> list = new ArrayList<>();
+        for (LobbyApi.BracketMatch m : round) {
+            list.add(player(m.playerA(), characters));
+            list.add(player(m.playerB(), characters));
+        }
+        currentNames = list.stream().map(p -> p.name).toArray(String[]::new);
+        return list.toArray(new LobbyPlayer[0]);
+    }
+
+    private LobbyPlayer player(String name, Map<String, String> characters) {
+        String me = Session.getUsername();
+        boolean isMe = me != null && me.equalsIgnoreCase(name);
+
+        GameCharacter c = null;
+        try {
+            c = GameCharacter.byName(characters.getOrDefault(name, ""));
+        } catch (RuntimeException ignored) {
+            // unbekannte Figur -> Standardfigur
+        }
+        if (c == null) {
+            c = GameCharacter.ALL.get(0);
+        }
+        return new LobbyPlayer(name, isMe, c.index + 1);
+    }
+
+    // pro Match verliert der, der nicht winnerName ist
+    private int[] losersOf(List<LobbyApi.BracketMatch> round) {
+        List<Integer> losers = new ArrayList<>();
+        for (int k = 0; k < round.size(); k++) {
+            LobbyApi.BracketMatch m = round.get(k);
+            if (m.winner() == null) {
+                continue;
+            }
+            losers.add(m.winner().equals(m.playerA()) ? 2 * k + 1 : 2 * k);
+        }
+        return losers.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private List<LobbyApi.BracketMatch> lastFinishedRound(List<List<LobbyApi.BracketMatch>> rounds) {
+        for (int i = rounds.size() - 1; i >= 0; i--) {
+            if (allFinished(rounds.get(i))) {
+                return rounds.get(i);
+            }
+        }
+        return rounds.get(0);
+    }
+
+    private boolean allFinished(List<LobbyApi.BracketMatch> round) {
+        return round.stream().allMatch(m -> "FINISHED".equals(m.status()));
+    }
+
+    // Gewinner von Match 1 gegen Gewinner von Match 2, usw.
+    private List<LobbyApi.BracketMatch> nextRoundFrom(List<LobbyApi.BracketMatch> round) {
+        List<LobbyApi.BracketMatch> next = new ArrayList<>();
+        for (int k = 0; k + 1 < round.size(); k += 2) {
+            next.add(new LobbyApi.BracketMatch(
+                round.get(k).winner(), round.get(k + 1).winner(), "PENDING", null));
+        }
+        return next;
+    }
+
+    // Falls der Server nichts liefert: wie bisher aus den Namen raten
+    private LobbyPlayer[] fallbackPlayers() {
+        currentNames = players;
+        int count = GameCharacter.ALL.size();
+        String me = Session.getUsername();
+        LobbyPlayer[] list = new LobbyPlayer[players.length];
+        for (int i = 0; i < players.length; i++) {
+            list[i] = new LobbyPlayer(players[i], me != null && me.equals(players[i]), (i % count) + 1);
+        }
+        return list;
+    }
+
+    private String[] winnersOf(LobbyPlayer[] shown, int[] losers) {
+        Set<Integer> lost = new HashSet<>();
+        for (int i : losers) {
+            lost.add(i);
+        }
+        List<String> winners = new ArrayList<>();
+        for (int i = 0; i < shown.length; i++) {
+            if (!lost.contains(i)) {
+                winners.add(shown[i].name);
+            }
+        }
+        return winners.toArray(new String[0]);
+    }
+
+    // ---------- Baum anzeigen ----------
+
+    private void buildTree(LobbyPlayer[] shown, int[] losers) {
+        if (disposed) {
+            return;
+        }
+        System.out.println("Spieler im TournamentScreen:");
+        System.out.println(Arrays.toString(currentNames));
+
+        bracket = new TournamentBracket(kit, shown, null);
         stage.addActor(bracket.getScene());
         bracket.getScene().toBack();
 
-        // Dim-Overlay: graut den Bracket aus bis Titel weg ist
+        // Ausgrau-Modus: kein Titel, kein Countdown, direkt ausgrauen
+        // (im Finale-Baum mit 2 Spielern gibt es nichts auszugrauen)
+        if (losers != null && shown.length > 2) {
+            root.add().grow().row();
+
+            Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
+            float btnW = stage.getWidth() * 0.55f;
+            float btnH = btnW * DesignKit.aspect(greenBtn) * 0.8f;
+            Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.8f, this::quitTournament);
+            root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
+
+            String[] winners = winnersOf(shown, losers);
+            bracket.getScene().addAction(Actions.sequence(
+                Actions.delay(1.0f),
+                Actions.run(() -> bracket.eliminatePlayers(losers, () ->
+                    game.goTo(new TournamentScreen(game, winners, false))))
+            ));
+            return;
+        }
+
+        // --- Normaler Modus ---
+
         Image dim = new Image(kit.solidTexture(new com.badlogic.gdx.graphics.Color(0f, 0f, 0f, 0.55f)));
         dim.setSize(stage.getWidth(), stage.getHeight());
         dim.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
         stage.addActor(dim);
 
-        // Round-Titel als Einblendung
-        String titleFile = players.length >= 8 ? "title_round1.png"
-            : players.length >= 4 ? "title_semi.png"
+        String titleFile = shown.length >= 8 ? "title_round1.png"
+            : shown.length >= 4 ? "title_semi.png"
             : "title_finale.png";
         Texture titleTex = kit.texture("finaldesign_data/" + titleFile);
         Image titleImg = new Image(titleTex);
@@ -91,38 +267,49 @@ public class TournamentScreen extends BaseScreen {
         ));
         stage.addActor(titleImg);
 
-        // Next-Round oben rechts
-        if (players.length >= 2) {
-            TextButton btnNext = kit.button("->", "default");
-            btnNext.addListener(new ChangeListener() {
-                @Override
-                public void changed(ChangeEvent event, Actor actor) {
-                    nextRound();
-                }
-            });
-            root.add(btnNext).width(30).height(22).right().row();
-        }
-
         root.add().grow().row();
 
-        // Grüner Quit-Button unten (wie in der Lobby)
+        Label countdownLabel = kit.whiteLabel(
+            "4",
+            new com.badlogic.gdx.graphics.Color(50f / 255f, 56f / 255f, 34f / 255f, 1f),
+            2.0f
+        );
+        countdownLabel.setPosition(
+            stage.getWidth() - 50f,
+            stage.getHeight() * 0.88f
+        );
+        countdownLabel.getColor().a = 0f;
+        stage.addActor(countdownLabel);
+
+        float titleDuration = 2.8f;
+
+        countdownLabel.addAction(Actions.sequence(
+            Actions.delay(titleDuration),
+            Actions.alpha(0.7f, 0.3f),
+            Actions.run(() -> countdownLabel.setText("4")),
+            Actions.delay(1f),
+            Actions.run(() -> countdownLabel.setText("3")),
+            Actions.delay(1f),
+            Actions.run(() -> countdownLabel.setText("2")),
+            Actions.delay(1f),
+            Actions.run(() -> countdownLabel.setText("1")),
+            Actions.delay(1f),
+            Actions.run(this::nextRound)
+        ));
+
         Texture greenBtn = kit.texture(DesignKit.BUTTON_GREEN);
-        float btnW = stage.getWidth() * 0.38f;
-        float btnH = btnW * DesignKit.aspect(greenBtn);
-        Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.2f, this::quitTournament);
+        float btnW = stage.getWidth() * 0.55f;
+        float btnH = btnW * DesignKit.aspect(greenBtn) * 0.8f;
+        Table quitButton = kit.whiteImageButton("Quit", greenBtn, 1.8f, this::quitTournament);
         root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
     }
 
     private void nextRound() {
-        if (players.length <= 2) {
-            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON));
-        } else {
-            String[] winners = new String[players.length / 2];
-            for (int i = 0; i < winners.length; i++) {
-                winners[i] = players[i * 2];
-            }
-            game.goTo(new TournamentScreen(game, winners, false));
-        }
+        GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+        GameCharacter enemy = GameCharacter.ALL.get(
+            (own.index + 1) % GameCharacter.ALL.size());
+        String[] names = currentNames != null ? currentNames : players;
+        game.goTo(new BattleScreen(game, names, own, enemy));
     }
 
     private void quitTournament() {
@@ -136,6 +323,7 @@ public class TournamentScreen extends BaseScreen {
 
     @Override
     public void dispose() {
+        disposed = true;
         super.dispose();
         kit.dispose();
     }

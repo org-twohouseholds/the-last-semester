@@ -6,6 +6,7 @@ import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.SerializationException;
+import com.badlogic.gdx.utils.TimeUtils;
 import com.badlogic.gdx.utils.Timer;
 import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
@@ -25,9 +26,11 @@ public final class LobbyPoller {
     public static final int DEFAULT_CHARACTER_ID = 1;
 
     private static final String TAG = "LobbyPoller";
+    private static final float UNAVAILABLE_AFTER_SECONDS = 10f;
     private static final Set<String> GAME_STARTED_PHASES = Set.of("FIGHT", "SHOP", "FINISHED");
 
-    public record Snapshot(List<LobbyPlayer> players, Long deadlineMillis, int maxPlayers) {}
+    public record Snapshot(List<LobbyPlayer> players, Long deadlineMillis, int maxPlayers,
+                           String lobbyId, boolean isPrivate) {}
 
     private final Consumer<Snapshot> onUpdate;
     private final Runnable onGameStart;
@@ -36,9 +39,11 @@ public final class LobbyPoller {
     private boolean running;
     private int run;
     private long lastVersion = -1L;
+    private Long localDeadlineMillis;
     private Timer.Task nextPoll;
+    private Timer.Task responseTimeout;
 
-    /** onError bekommt den HTTP-Code, wenn das Polling wegen eines Fehlers endet (401, 409, 426). */
+    /** onError bekommt den HTTP-Code oder bei einem längeren Ausfall CONNECTION_LOST. */
     public LobbyPoller(Consumer<Snapshot> onUpdate, Runnable onGameStart, IntConsumer onError) {
         this.onUpdate = onUpdate;
         this.onGameStart = onGameStart;
@@ -54,6 +59,7 @@ public final class LobbyPoller {
         running = true;
         run++;
         lastVersion = -1L;
+        localDeadlineMillis = null;
         pollOnce();
     }
 
@@ -61,10 +67,18 @@ public final class LobbyPoller {
         running = false;
         run++;
         if (nextPoll != null) nextPoll.cancel();
+        cancelResponseTimeout();
     }
 
     public boolean isRunning() {
         return running;
+    }
+
+    private void cancelResponseTimeout() {
+        if (responseTimeout != null) {
+            responseTimeout.cancel();
+            responseTimeout = null;
+        }
     }
 
     private void pollOnce() {
@@ -74,30 +88,42 @@ public final class LobbyPoller {
             return;
         }
         int thisRun = run;
+        // Die Frist läuft über alle Wiederholungen hinweg, auch während einer langsamen Anfrage.
+        if (responseTimeout == null) {
+            responseTimeout = Timer.schedule(new Timer.Task() {
+                @Override
+                public void run() {
+                    if (responseTimeout != this) return;
+                    stop();
+                    onError.accept(LobbyApi.CONNECTION_LOST);
+                }
+            }, UNAVAILABLE_AFTER_SECONDS);
+        }
         Gdx.net.sendHttpRequest(buildRequest(Session.getToken()), new Net.HttpResponseListener() {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
+                long receivedAt = monotonicMillis();
                 String body = response.getResultAsString();
-                Gdx.app.postRunnable(() -> onAnswer(thisRun, code, body, null));
+                Gdx.app.postRunnable(() -> onAnswer(thisRun, code, body, receivedAt, null));
             }
 
             @Override
             public void failed(Throwable t) {
-                Gdx.app.postRunnable(() -> onAnswer(thisRun, -1, null, t));
+                Gdx.app.postRunnable(() -> onAnswer(thisRun, LobbyApi.CONNECTION_LOST, null, 0, t));
             }
 
             @Override
             public void cancelled() {
-                Gdx.app.postRunnable(() -> onAnswer(thisRun, -1, null, null));
+                failed(null);
             }
         });
     }
 
-    private void onAnswer(int answerRun, int code, String body, Throwable error) {
+    private void onAnswer(int answerRun, int code, String body, long receivedAt, Throwable error) {
         if (answerRun != run) return; // stop() wurde inzwischen aufgerufen
         if (error != null) log("Lobby poll request failed, retrying.", error);
-        boolean keepPolling = code < 0 || handleResponse(code, body);
+        boolean keepPolling = handleResponse(code, body, receivedAt);
         if (answerRun != run) return; // ein Callback hat gestoppt oder neu gestartet
         if (!keepPolling) {
             stop();
@@ -121,8 +147,11 @@ public final class LobbyPoller {
             .build();
     }
 
-    boolean handleResponse(int code, String body) {
-        // 401: Token ungÃ¼ltig, 409: nicht (mehr) in einer Lobby, 426: Protokoll-Version veraltet
+    boolean handleResponse(int code, String body, long receivedAt) {
+        if (code >= 200 && code < 300) {
+            cancelResponseTimeout();
+        }
+        // 401: Token ungültig, 409: nicht (mehr) in einer Lobby, 426: Protokoll-Version veraltet
         if (code == 401 || code == 409 || code == 426) {
             log("Stopping lobby polling due to HTTP " + code, null);
             onError.accept(code);
@@ -145,6 +174,12 @@ public final class LobbyPoller {
 
         boolean started = GAME_STARTED_PHASES.contains(
             lobby.getString("phase", "").trim().toUpperCase(Locale.ROOT));
+        // Auch bei unveränderter Spielerliste die Restzeit mit der Serveruhr abgleichen.
+        Long deadline = number(lobby, "deadlineMillis");
+        Long serverTime = number(lobby, "serverTimeMillis");
+        localDeadlineMillis = deadline == null || serverTime == null
+            ? null : receivedAt + Math.max(0L, deadline - serverTime);
+
         Long version = number(lobby, "stateVersion");
         if (!started && version != null && version == lastVersion) return true; // nichts Neues
         lastVersion = version == null ? -1L : version;
@@ -152,11 +187,30 @@ public final class LobbyPoller {
         Long maxPlayers = number(lobby, "maxPlayers");
         onUpdate.accept(new Snapshot(
             toPlayers(lobby.get("players"), Session.getUsername()),
-            number(lobby, "deadlineMillis"),
-            maxPlayers == null ? LobbyClassroom.SLOTS : maxPlayers.intValue()));
+            deadline,
+            maxPlayers == null ? LobbyClassroom.SLOTS : maxPlayers.intValue(),
+            lobby.getString("lobbyId", null),
+            //TODO: isPrivate anpassen
+            // je nach Server-Version heißt das Feld "isPrivate" oder "private"
+            lobby.getBoolean("isPrivate", lobby.getBoolean("private", false))));
         if (!started) return true;
         onGameStart.run();
         return false;
+    }
+
+    private static long monotonicMillis() {
+        return TimeUtils.nanosToMillis(TimeUtils.nanoTime());
+    }
+
+    /** Verbleibende volle oder angebrochene Sekunden, -1 ohne Zeitangabe vom Server. */
+    int secondsRemaining() {
+        return secondsRemaining(monotonicMillis());
+    }
+
+    int secondsRemaining(long nowMillis) {
+        if (localDeadlineMillis == null) return -1;
+        long remaining = Math.max(0L, localDeadlineMillis - nowMillis);
+        return (int) Math.ceil(remaining / 1000.0);
     }
 
     static List<LobbyPlayer> toPlayers(JsonValue players, String me) {
