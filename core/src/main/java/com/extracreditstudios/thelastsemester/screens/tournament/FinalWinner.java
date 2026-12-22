@@ -73,7 +73,8 @@ public class FinalWinner extends BaseScreen {
     // Bild passend zum Charakter, über die Reihenfolge in DesignKit.CHAMPION_IMAGES
     private String background() {
         for (int i = 0; i < DesignKit.CHAMPION_IMAGES.length; i++) {
-            if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath())) {
+            // TODO: für die 4 neuen gibt es noch kein final_*.png -> erstmal das erste Bild
+            if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath()) && i < BACKGROUNDS.length) {
                 return BACKGROUNDS[i];
             }
         }
