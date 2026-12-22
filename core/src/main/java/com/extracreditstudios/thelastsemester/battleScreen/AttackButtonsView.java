@@ -24,7 +24,10 @@ public class AttackButtonsView {
     private static final float BUTTON_W = 165f;
     private static final float BUTTON_H = 85f;
     private static final float BUTTON_PAD = 6f;
-    private static final float PAD_BOTTOM = 25f;
+    private static final float PAD_BOTTOM = 0f;
+    // height of the area at the bottom that the buttons can use (up to two rows).
+    // SceneView keeps the characters above it, so the buttons never cover their feet.
+    static final float AREA_HEIGHT = PAD_BOTTOM + 2 * (BUTTON_H + 2 * BUTTON_PAD);
     //stores all attack buttons
     private final TextButton[] buttons;
     private final Table table;
@@ -58,6 +61,9 @@ public class AttackButtonsView {
 
         Table table = new Table();
         table.setFillParent(true);
+        // oben verankert: Platz für 2 Reihen bis zum unteren Rand, die erste Reihe bleibt immer stehen
+        // anchored at the bottom: one row sits directly at the bottom, two rows on top of each other.
+        // This also keeps the buttons in place when the screen size changes.
         table.bottom().padBottom(PAD_BOTTOM);
 
         buttons = new TextButton[abilities.size()];
@@ -88,16 +94,6 @@ public class AttackButtonsView {
         }
         stage.addActor(table);
         this.table = table;
-    }
-
-    // number of buttons, one per ability
-    public int size() {
-        return buttons.length;
-    }
-
-    // takes the buttons off the screen, e.g. to build them again with a new perk
-    public void remove() {
-        table.remove();
     }
 
     // updates attack button based on current battle state
@@ -131,8 +127,14 @@ public class AttackButtonsView {
             }
         }
     }
+
+    // number of buttons, one per ability
+    public int size() {
+        return buttons.length;
+    }
+
+    // takes the buttons off the screen, e.g. to build them again with a new perk
+    public void remove() {
+        table.remove();
+    }
 }
-
-
-
-

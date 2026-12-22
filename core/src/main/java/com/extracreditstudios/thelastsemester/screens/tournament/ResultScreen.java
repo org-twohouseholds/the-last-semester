@@ -16,6 +16,7 @@ import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.ShopScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
@@ -77,6 +78,9 @@ public class ResultScreen extends BaseScreen {
     private static final float STAR_STEP = 0.18f;
     private static final float BUTTON_DELAY = 1.6f;
 
+    // nach so vielen Sekunden geht es bei gewonnener Runde automatisch weiter
+    private static final float AUTO_CONTINUE_SECONDS = 3f;
+
     private final DesignKit kit = new DesignKit();
     private final ResultType type;
     private final String[] players; // Spieler dieser Runde
@@ -91,6 +95,7 @@ public class ResultScreen extends BaseScreen {
     private final Image[] goldStars = new Image[3];
     private Table buttons;
     private DesignKit.Popup popup;
+    private boolean continued = false; // verhindert doppeltes Weitergehen (Timer + Quit)
 
     public ResultScreen(TheLastSemesterGame game, ResultType type, GameCharacter character,
                         int[] hpPerRound, int enemyHpLeft, String[] players) {
@@ -153,6 +158,13 @@ public class ResultScreen extends BaseScreen {
         }
 
         animate();
+
+        // gewonnene Runde: nach AUTO_CONTINUE_SECONDS automatisch weiter zum Shop
+        if (type == ResultType.ROUND_WON) {
+            stage.addAction(Actions.sequence(
+                Actions.delay(AUTO_CONTINUE_SECONDS),
+                Actions.run(this::onContinue)));
+        }
     }
 
     // ist die Überschrift zu breit, wird die Schrift kleiner (aber nicht unter HEADLINE_MIN_SCALE)
@@ -237,7 +249,9 @@ public class ResultScreen extends BaseScreen {
 
     // Text der Überschrift
     private String message() {
-        String round = RoundsTable.ROUND_NAMES[hpPerRound.length - 1];
+        // Runde aus der Spielerzahl: 8 = Viertelfinale, 4 = Halbfinale, 2 = Finale
+        int roundIndex = players.length >= 8 ? 0 : (players.length >= 4 ? 1 : 2);
+        String round = RoundsTable.ROUND_NAMES[Math.min(roundIndex, RoundsTable.ROUND_NAMES.length - 1)];
 
         if (type == ResultType.ROUND_WON) {
             return "You passed the " + round + "!";
@@ -286,7 +300,7 @@ public class ResultScreen extends BaseScreen {
         ));
     }
 
-    // Buttons unten: Continue/Leave bei gewonnener Runde, sonst Play again/Main Menu
+    // Buttons unten: nur Quit bei gewonnener Runde (weiter geht es automatisch), sonst Play again/Main Menu
     private Table buttons(float w) {
         Texture yellow = kit.texture(DesignKit.BUTTON_YELLOW);
         Texture plate = kit.texture(DesignKit.BUTTON_PLATE);
@@ -297,10 +311,8 @@ public class ResultScreen extends BaseScreen {
         Table t = new Table();
 
         if (type == ResultType.ROUND_WON) {
-            t.add(kit.imageButton("Continue", yellow, DesignKit.TEXT_DARK, 1.3f, this::onContinue))
-                .width(buttonW).height(buttonH).row();
-            t.add(kit.imageButton("Leave", plate, Color.BLACK, 1.3f, this::showLeavePopup))
-                .width(buttonW).height(buttonH).padTop(line * 0.4f);
+            t.add(kit.imageButton("Quit", plate, Color.BLACK, 1.3f, this::showLeavePopup))
+                .width(buttonW).height(buttonH);
         } else {
             t.add(kit.imageButton("Play again", yellow, DesignKit.TEXT_DARK, 1.3f, this::onPlayAgain))
                 .width(buttonW).height(buttonH).row();
@@ -330,6 +342,7 @@ public class ResultScreen extends BaseScreen {
         );
         popup.addCenteredButton("Cancel", plate, w, h, 0.28f, this::hidePopup);
         popup.addCenteredButton("Leave", green, w, h, 0.12f, () -> {
+            continued = true; // Timer soll jetzt nicht mehr zum Shop wechseln
             hidePopup();
             onMainMenu();
         });
@@ -344,8 +357,13 @@ public class ResultScreen extends BaseScreen {
         }
     }
 
-    // Turnier vorbei -> Gewinner-Screen, sonst direkt der nächste Kampf mit der halben Spielerzahl
+    // Turnier vorbei -> Gewinner-Screen, sonst erst der Shop, danach der Baum
     private void onContinue() {
+        if (continued) {
+            return;
+        }
+        continued = true;
+
         if (players.length <= 2) {
             game.goTo(new FinalWinner(game));
             return;
@@ -357,9 +375,10 @@ public class ResultScreen extends BaseScreen {
             losers[i] = i * 2 + 1;
         }
 
-        // Alten Bracket zeigen, Verlierer ausgrauen, dann automatisch weiter
-        game.goTo(new TournamentScreen(game, players, losers));
+        // erst der Shop (neue Attacke wählen), danach der Baum mit ausgegrauten Verlierern
+        game.goTo(new ShopScreen(game, players, losers));
     }
+
     // Play again: erst die alte Lobby verlassen, dann in die Lobby (die tritt selbst bei)
     private void onPlayAgain() {
         LobbyApi.quit(() -> game.goTo(new JoinLobbyScreen(game)));
@@ -375,7 +394,7 @@ public class ResultScreen extends BaseScreen {
         if (popup != null) {
             hidePopup();
         } else if (type == ResultType.ROUND_WON) {
-            onContinue();
+            showLeavePopup();
         } else {
             onMainMenu();
         }

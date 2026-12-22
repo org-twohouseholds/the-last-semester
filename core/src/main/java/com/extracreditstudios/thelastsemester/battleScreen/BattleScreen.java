@@ -27,6 +27,10 @@ public class BattleScreen extends ScreenAdapter {
     // minimum visible world size. ExtendViewport grows the world beyond this size.
     private static final float WORLD_W = 400f;
     private static final float WORLD_H = 700f;
+    // the world never gets wider than this (0 = no limit for the height). On wider screens
+    // (tablets) the battle is shown in the middle with bars on the sides, so the arena and
+    // the characters look the same as on a phone.
+    private static final float MAX_WORLD_W = WORLD_W;
 
     private static final String FONT_PATH = "finaldesign_data/PatrickHand-Regular.fnt";
     private static final String BUTTON_PATH = "finaldesign_data/button_yellow.png";
@@ -66,6 +70,8 @@ public class BattleScreen extends ScreenAdapter {
     private float finishDelay = 1.5f;
     private boolean battleFinished = false;
     private boolean actionPending = false;
+    // matchId of the last match whose result was already shown (survives new BattleScreens)
+    private static String lastFinishedMatchId = null;
 
     private String lobbyId;
 
@@ -91,7 +97,7 @@ public class BattleScreen extends ScreenAdapter {
     @Override
     public void show() {
 
-        viewport = new ExtendViewport(WORLD_W, WORLD_H);
+        viewport = new ExtendViewport(WORLD_W, WORLD_H, MAX_WORLD_W, 0);
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory();
         loadResources();
@@ -195,7 +201,40 @@ public class BattleScreen extends ScreenAdapter {
 
             @Override
             public void onNoMatch() {
-                // TODO: No match anymore, back to the home screen?
+                // no next match: we lost, or the tournament is over
+                if (snapshot == null || battleFinished) {
+                    return;
+                }
+                battleFinished = true;
+
+                final MatchDTO last = snapshot;
+                String ownName = last.self().characterName();
+                final GameCharacter own =
+                    ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
+                final int myHp = last.self().currentHP() * 100 / Math.max(1, last.self().maxHP());
+                final int enemyHp = last.opponent().currentHP() * 100
+                    / Math.max(1, last.opponent().maxHP());
+
+                LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
+                    @Override
+                    public void received(boolean tournamentFinished) {
+                        boolean wonFinal = tournamentFinished
+                            && String.valueOf(last.winnerId()).equals(last.self().combatantId());
+                        if (wonFinal) {
+                            game.goTo(new FinalWinner(game, own));
+                        } else {
+                            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ELIMINATED,
+                                own, new int[]{myHp}, enemyHp, players));
+                        }
+                    }
+
+                    @Override
+                    public void failed(String message) {
+                        Gdx.app.error("BattleScreen", message);
+                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ELIMINATED,
+                            own, new int[]{myHp}, enemyHp, players));
+                    }
+                });
             }
 
             @Override
@@ -221,18 +260,27 @@ public class BattleScreen extends ScreenAdapter {
         if (m.myAbilities() == null) {
             return;
         }
-        // the old match of the last round, the next match does not exist yet
-        if (m.matchId().equals(finishedMatchId)) {
+
+        // this match is finished and its result was already shown: ignore it and wait for the next match
+        if ("FINISHED".equals(String.valueOf(m.status()))) {
+            if (m.matchId().equals(lastFinishedMatchId)) {
+                return;
+            }
+            lastFinishedMatchId = m.matchId();
+        }
+
+        // a new match appears: we won the old one, the server already prepared the next round
+        if (snapshot != null && !m.matchId().equals(snapshot.matchId())) {
+            battleFinished = true;
+            MatchDTO last = snapshot;
+            String ownName = last.self().characterName();
+            GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
+            int myHp = last.self().currentHP() * 100 / Math.max(1, last.self().maxHP());
+            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                own, new int[]{myHp}, -1, players));
             return;
         }
-        // a new perk from the shop: build the buttons again
-        if (attackButtonsView != null && attackButtonsView.size() != m.myAbilities().size()) {
-            attackButtonsView.remove();
-            attackButtonsView = new AttackButtonsView(
-                stage, attackButtonTexture, attackFont,
-                m.myAbilities(), this::onAttackClicked
-            );
-        }
+
         if (snapshot != null && m.stateVersion() <= snapshot.stateVersion()) {
             return;
         }
@@ -246,12 +294,23 @@ public class BattleScreen extends ScreenAdapter {
         snapshot = m;
         clockOffset = m.serverTimeMillis() - System.currentTimeMillis();
 
+        // a new perk from the shop: build the buttons again
+        if (attackButtonsView != null && attackButtonsView.size() != m.myAbilities().size()) {
+            attackButtonsView.remove();
+            attackButtonsView = new AttackButtonsView(
+                stage, attackButtonTexture, attackFont,
+                m.myAbilities(), this::onAttackClicked
+            );
+        }
+
         // the buttons need the abilities, so they are created with the first snapshot
         if (attackButtonsView == null) {
             attackButtonsView = new AttackButtonsView(
                 stage, attackButtonTexture, attackFont,
                 m.myAbilities(), this::onAttackClicked
             );
+
+            sceneView.setArena(m.matchId());
 
             if (!m.self().characterName().isEmpty()
                 && !m.opponent().characterName().isEmpty()) {
@@ -367,15 +426,16 @@ public class BattleScreen extends ScreenAdapter {
         GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
 
         if (won) {
-            // winner screen only after the final, otherwise wait for the next round
-            String wonMatchId = m.matchId();
+            // winner screen only after the final, otherwise the result screen of the won round
             LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
                 @Override
                 public void received(boolean tournamentFinished) {
                     if (tournamentFinished) {
                         game.goTo(new FinalWinner(game, own));
                     } else {
-                        game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
+                        int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                            own, new int[]{myHp}, -1, players));
                     }
                 }
 
