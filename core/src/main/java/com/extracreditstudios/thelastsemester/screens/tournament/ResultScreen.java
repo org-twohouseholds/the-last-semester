@@ -57,7 +57,11 @@ public class ResultScreen extends BaseScreen {
         FOLDER + "pol_bitter.png",
         FOLDER + "pol_esoteric.png",
         FOLDER + "pol_hacker.png",
-        FOLDER + "pol_alcoholic.png"
+        FOLDER + "pol_alcoholic.png",
+        FOLDER + "pol_forever_student.png",
+        FOLDER + "pol_ghost.png",
+        FOLDER + "pol_sleeping_pill.png",
+        FOLDER + "pol_grandma.png"
     };
 
 
@@ -204,7 +208,6 @@ public class ResultScreen extends BaseScreen {
     // Polaroid der gespielten Figur (gleicher Index wie in DesignKit.CHAMPION_IMAGES)
     private Image polaroid() {
         for (int i = 0; i < DesignKit.CHAMPION_IMAGES.length; i++) {
-            // TODO: für die 4 neuen gibt es noch kein pol_*.png -> erstmal kein Polaroid
             if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath()) && i < POLAROIDS.length) {
                 return image(kit.texture(POLAROIDS[i]));
             }
