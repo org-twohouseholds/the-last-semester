@@ -22,6 +22,8 @@ import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 
+import java.util.Arrays;
+
 public class ResultScreen extends BaseScreen {
 
     public enum ResultType {
@@ -33,6 +35,7 @@ public class ResultScreen extends BaseScreen {
     private static final String STAMP_A = FOLDER + "stamp_a.png";
     private static final String STAMP_FAILED = FOLDER + "stamp_failed.png";
     private static final String STARS_EMPTY = FOLDER + "stars_lose.png";
+    private Label countdownLabel;
 
     // Reihenfolge: links, Mitte, rechts
     private static final String[] GOLD_STARS = {
@@ -103,9 +106,11 @@ public class ResultScreen extends BaseScreen {
         this.type = type;
         this.players = players;
         this.character = character;
-        this.hpPerRound = hpPerRound;
         this.enemyHpLeft = enemyHpLeft;
+        this.hpPerRound = placeHpAtRound(hpPerRound, players.length);
     }
+
+
 
     // Nur zum Testen, bis die echten Turnierdaten da sind. Später entfernen.
     public ResultScreen(TheLastSemesterGame game, ResultType type, String[] players) {
@@ -118,6 +123,14 @@ public class ResultScreen extends BaseScreen {
         // MVP: nur 2 Spieler. Für das volle Turnier die 8er-Liste darunter wieder einkommentieren.
         this(game, type, new String[]{"Tom", "Tim"});
         // this(game, type, new String[]{"Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"});
+    }
+
+    private int[] placeHpAtRound(int[] hp, int playerCount) {
+        int roundIndex = playerCount >= 8 ? 0 : (playerCount >= 4 ? 1 : 2);
+        int[] result = new int[roundIndex + 1];
+        Arrays.fill(result, -1);
+        result[roundIndex] = hp[0];
+        return result;
     }
 
     @Override
@@ -145,6 +158,11 @@ public class ResultScreen extends BaseScreen {
 
         sheet.add(new RoundsTable(kit, textW, line, hpPerRound, type == ResultType.ROUND_WON)).colspan(2).width(textW).right().padRight(textPadRight).padTop(line).row();
 
+        // Countdown
+        if (type == ResultType.ROUND_WON) {
+            countdownLabel = ExamPaper.onLine(kit, "", 1f, Align.bottomLeft, Color.RED);
+            sheet.add(countdownLabel).colspan(2).width(textW).right().padRight(textPadRight).padTop(line * 1.5f).row();  }
+
         sheet.add().colspan(2).expandY().row();
         sheet.add(buttons(w)).colspan(2).padBottom(stage.getHeight() * 0.05f);
 
@@ -161,9 +179,16 @@ public class ResultScreen extends BaseScreen {
 
         // gewonnene Runde: nach AUTO_CONTINUE_SECONDS automatisch weiter zum Shop
         if (type == ResultType.ROUND_WON) {
+            int seconds = (int) AUTO_CONTINUE_SECONDS;
             stage.addAction(Actions.sequence(
-                Actions.delay(AUTO_CONTINUE_SECONDS),
-                Actions.run(this::onContinue)));
+                Actions.run(() -> countdownLabel.setText("Next round begins in " + seconds + "...")),
+                Actions.delay(1f),
+                Actions.run(() -> countdownLabel.setText("Next round begins in " + (seconds - 1) + "...")),
+                Actions.delay(1f),
+                Actions.run(() -> countdownLabel.setText("Next round begins in " + (seconds - 2) + "...")),
+                Actions.delay(1f),
+                Actions.run(this::onContinue)
+            ));
         }
     }
 
