@@ -215,6 +215,18 @@ class SelectActionTest {
     }
 
     @Test
+    void unknownLobbyIsNotFound() throws Exception {
+        SelectAction.Request request = new SelectAction.Request(
+            UUID.randomUUID().toString(), matchId, 1, aliceAbility.toDTO());
+
+        HttpResponse<String> response = select(aliceToken, request);
+
+        assertEquals(404, response.statusCode());
+        assertTrue(response.body().contains("Lobby not found"));
+        assertEquals(0, match.getStateVersion());
+    }
+
+    @Test
     void unknownMatchIsNotFound() throws Exception {
         SelectAction.Request request = new SelectAction.Request(
             lobbyId, UUID.randomUUID().toString(), 1, aliceAbility.toDTO());
@@ -222,6 +234,7 @@ class SelectActionTest {
         HttpResponse<String> response = select(aliceToken, request);
 
         assertEquals(404, response.statusCode());
+        assertTrue(response.body().contains("Match not found"));
         assertEquals(0, match.getStateVersion());
     }
 
