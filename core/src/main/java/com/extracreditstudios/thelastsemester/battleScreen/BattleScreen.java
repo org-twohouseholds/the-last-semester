@@ -27,6 +27,10 @@ public class BattleScreen extends ScreenAdapter {
     // minimum visible world size. ExtendViewport grows the world beyond this size.
     private static final float WORLD_W = 400f;
     private static final float WORLD_H = 700f;
+    // the world never gets wider than this (0 = no limit for the height). On wider screens
+    // (tablets) the battle is shown in the middle with bars on the sides, so the arena and
+    // the characters look the same as on a phone.
+    private static final float MAX_WORLD_W = WORLD_W;
 
     private static final String FONT_PATH = "finaldesign_data/PatrickHand-Regular.fnt";
     private static final String BUTTON_PATH = "finaldesign_data/button_yellow.png";
@@ -93,7 +97,7 @@ public class BattleScreen extends ScreenAdapter {
     @Override
     public void show() {
 
-        viewport = new ExtendViewport(WORLD_W, WORLD_H);
+        viewport = new ExtendViewport(WORLD_W, WORLD_H, MAX_WORLD_W, 0);
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory();
         loadResources();
@@ -422,15 +426,16 @@ public class BattleScreen extends ScreenAdapter {
         GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
 
         if (won) {
-            // winner screen only after the final, otherwise wait for the next round
-            String wonMatchId = m.matchId();
+            // winner screen only after the final, otherwise the result screen of the won round
             LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
                 @Override
                 public void received(boolean tournamentFinished) {
                     if (tournamentFinished) {
                         game.goTo(new FinalWinner(game, own));
                     } else {
-                        game.goTo(new BattleScreen(game, players, own, enemyCharacter, wonMatchId));
+                        int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
+                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
+                            own, new int[]{myHp}, -1, players));
                     }
                 }
 

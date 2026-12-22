@@ -10,7 +10,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 /** One participant of one tournament. */
 public class TournamentParticipation {
 
-    private final Player player;
+    private Player player; // not final: a player who leaves the running tournament is replaced by a bot
     private final CharacterInstance character;
     private boolean eliminated;
 
@@ -49,7 +49,22 @@ public class TournamentParticipation {
         Collections.shuffle(available);
         // Offer less abilities when the pool is nearly empty
         int offerCount = Math.min(2, available.size());
-        shopOffers = List.copyOf(available.subList(0, offerCount));
+        List<Ability> chosen = new ArrayList<>();
+        // First shop: guarantee one damaging ability if one is available
+        if (previouslyOfferedAbilities.isEmpty()) {
+            for (Ability ability : available) {
+                if (ability.baseDamage() > 0) {
+                    chosen.add(ability);
+                    available.remove(ability);
+                    break;
+                }
+            }
+        }
+        while (chosen.size() < offerCount) {
+            chosen.add(available.remove(0));
+        }
+        Collections.shuffle(chosen);
+        shopOffers = List.copyOf(chosen);
         // Unselected Offers must not appear again
         previouslyOfferedAbilities.addAll(shopOffers);
         selectedOfferIndex = null;
@@ -88,6 +103,11 @@ public class TournamentParticipation {
 
     public Player getPlayer() {
         return player;
+    }
+
+    /** The player left the running tournament: a bot plays on in their place. */
+    public void replacePlayer(Player newPlayer) {
+        this.player = newPlayer;
     }
 
     public void eliminate() {

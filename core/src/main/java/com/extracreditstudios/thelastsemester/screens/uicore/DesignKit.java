@@ -49,6 +49,7 @@ public class DesignKit implements Disposable {
     public static final String LOBBY_BACKGROUND = FOLDER + "lobby_backgrounds.png";
     public static final String LOBBY_BACKGROUNDS2 = FOLDER + "lobby_backgrounds2.png";
     public static final String SETTINGS_BACKGROUND = FOLDER + "setting_background.png";
+    public static final String LOG_BACKGROUND = FOLDER + "background_character.png";
     public static final String TABLE = FOLDER + "table.png";
     public static final String BANNER_Y = FOLDER + "banner_y.png";
 

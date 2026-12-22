@@ -1,16 +1,20 @@
 package com.extracreditstudios.thelastsemester.shared.model;
 
+import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.*;
 
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.BracketMatchDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
+import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** One 1v1 fight. Both sides choose in secret, then the turn is resolved. */
 public class Match {
@@ -20,6 +24,7 @@ public class Match {
     private final TournamentParticipation participantA;
     private final TournamentParticipation participantB;
     private final Map<TournamentParticipation, Ability> pendingActions = new HashMap<>();
+    private final List<TurnEventDTO> lastTurnEvents = new ArrayList<>();
     private int turnNumber = 1;
     private volatile MatchStatus status = MatchStatus.IN_PROGRESS;
 
@@ -28,6 +33,10 @@ public class Match {
     private final Tournament tournament;
     private volatile Long turnDeadlineMillis;
     public static final long TURN_DURATION_MILLIS = 12000L;
+
+    // thinking time of a bot against a human, chosen again every turn
+    private int botThinkTurn = 0;
+    private long botThinkMillis;
 
 
     public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, Tournament tournament) {
@@ -39,26 +48,70 @@ public class Match {
 
     /** Called by the server game loop through Lobby.tick(). Bots need no extra server call. */
     public synchronized void tick(long currentTime) {
+        if (this.status == MatchStatus.IN_PROGRESS && bothAreBots()) {
+            fightBotsAtOnce(currentTime);
+            return;
+        }
         if(this.status == MatchStatus.IN_PROGRESS){
-            submitBotAction(participantA);
-            submitBotAction(participantB);
+            submitBotAction(participantA, currentTime);
+            submitBotAction(participantB, currentTime);
             if(bothSubmitted() || this.turnDeadlineMillis < currentTime){
                 resolveTurn(currentTime);
             }
         }
     }
 
-    // A bot chooses right away, so the player does not have to wait for the turn timer.
-    // On later ticks of the same turn submitAbility() rejects the new choice.
-    private void submitBotAction(TournamentParticipation participant) {
-        if (participant.getPlayer().isBot()) {
-            submitAbility(participant, getValidRandomAbility(participant.getCharacterInstance()));
+    // The matches of the next round already exist while the shop is open. No action counts before the fight starts.
+    private boolean shopIsOpen() {
+        return tournament != null && tournament.getLobby() != null
+            && tournament.getLobby().getPhase() == GamePhase.SHOP;
+    }
+
+    // Nobody watches two bots, so their whole fight is computed in one tick and the round never waits for it.
+    // After BOT_MATCH_MAX_TURNS turns the bot with more HP wins, so a fight nobody can win still ends.
+    private void fightBotsAtOnce(long currentTime) {
+        while (status == MatchStatus.IN_PROGRESS && turnNumber <= BalanceConfig.BOT_MATCH_MAX_TURNS) {
+            submitBotAction(participantA, currentTime);
+            submitBotAction(participantB, currentTime);
+            resolveTurn(currentTime);
         }
+        if (status == MatchStatus.IN_PROGRESS) {
+            finishByTimeout();
+        }
+    }
+
+    private boolean bothAreBots() {
+        return participantA.getPlayer().isBot() && participantB.getPlayer().isBot();
+    }
+
+    // Against a human, a bot chooses after a random thinking time, like a real player.
+    // Against another bot it chooses right away. On later ticks of the same turn
+    // submitAbility() rejects the new choice.
+    private void submitBotAction(TournamentParticipation participant, long currentTime) {
+        if (!participant.getPlayer().isBot()) {
+            return;
+        }
+        TournamentParticipation opponent = participant == participantA ? participantB : participantA;
+        if (!opponent.getPlayer().isBot() && currentTime < botChoiceTime()) {
+            return;
+        }
+        submitAbility(participant, BotChoice.pick(participant.getCharacterInstance(), opponent.getCharacterInstance()));
+    }
+
+    // a new thinking time every turn; the turn started TURN_DURATION_MILLIS before its deadline
+    private long botChoiceTime() {
+        if (botThinkTurn != turnNumber) {
+            botThinkTurn = turnNumber;
+            botThinkMillis = ThreadLocalRandom.current()
+                .nextLong(BalanceConfig.BOT_THINK_MIN_MILLIS, BalanceConfig.BOT_THINK_MAX_MILLIS + 1);
+        }
+        return turnDeadlineMillis - TURN_DURATION_MILLIS + botThinkMillis;
     }
 
     /** Stores the secret choice of a combatant. Returns false if the action is not allowed. */
     public synchronized boolean submitAbility(TournamentParticipation participant, Ability ability) {
         boolean allowed = status == MatchStatus.IN_PROGRESS
+            && !shopIsOpen()
             && isParticipant(participant)
             && !pendingActions.containsKey(participant)
             && participant.getCharacterInstance().canUse(ability);
@@ -87,18 +140,19 @@ public class Match {
             }
         }
 
+        lastTurnEvents.clear();
         TournamentParticipation first = findFasterCombatant();
         TournamentParticipation second = first == participantA ? participantB : participantA;
 
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
         Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
         executeAction(first, second);
-        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
+        applyAfterAbilityEffects(first, second);
 
         if (!second.getCharacterInstance().isDefeated()) {
             Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
             executeAction(second, first);
-            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
+            applyAfterAbilityEffects(second, first);
         }
         pendingActions.clear();
 
@@ -195,11 +249,67 @@ public class Match {
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
         if(ability.baseDamage() != 0) {
-            target.getCharacterInstance().takeDamage(calculateDamage(actor.getCharacterInstance(), target.getCharacterInstance(), ability.baseDamage()), actor.getCharacterInstance());
+            CharacterInstance defender = target.getCharacterInstance();
+            int damage = calculateDamage(actor.getCharacterInstance(), defender, ability.baseDamage());
+            int hpLost = Math.min(damage, defender.getCurrentHP());
+
+            defender.takeDamage(damage, actor.getCharacterInstance());
+
+            lastTurnEvents.add(new TurnEventDTO(
+                lastTurnEvents.size(),
+                EventType.DAMAGE,
+                actor.getPlayer().getPlayerId().toString(),
+                target.getPlayer().getPlayerId().toString(),
+                ability.name(),
+                hpLost,
+                defender.getCurrentHP(),
+                defender.getCurrentEnergy()
+            ));
             Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
             Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
         }
     }
+
+    /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
+    private void applyAfterAbilityEffects(TournamentParticipation actor,
+                                            TournamentParticipation opponent) {
+        CharacterInstance source = actor.getCharacterInstance();
+        CharacterInstance target = opponent.getCharacterInstance();
+        if (source.isDefeated() || target.isDefeated()) {
+            return;
+        }
+
+        Ability ability = pendingActions.get(actor);
+        int hpBefore = source.getCurrentHP();
+        int energyBefore = source.getCurrentEnergy();
+
+        Lobby.effectSystem.applyEffects(source, target, EffectTiming.AFTER_ABILITY);
+
+        String actorId = actor.getPlayer().getPlayerId().toString();
+        for (String effectName : ability.effects()) {
+            Effect effect = Lobby.effectSystem.getRegistry().getEffect(effectName);
+            if (effect.timing() != EffectTiming.AFTER_ABILITY) {
+                continue;
+            }
+
+            EventType type;
+            int amount;
+            if (effect.type() == EffectType.HEAL) {
+                type = EventType.HEAL;
+                amount = source.getCurrentHP() - hpBefore;
+            } else if (effect.type() == EffectType.ENERGY_GAIN) {
+                type = EventType.ENERGY_GAIN;
+                amount = source.getCurrentEnergy() - energyBefore;
+            } else {
+                continue;
+            }
+
+            lastTurnEvents.add(new TurnEventDTO(
+                lastTurnEvents.size(), type, actorId, actorId, ability.name(),
+                amount, source.getCurrentHP(), source.getCurrentEnergy()
+            ));
+        }
+}
 
     public static int calculateDamage(CharacterInstance actor, CharacterInstance target, double value) {
         return (int) (actor.getDmgAmplification() * target.getDmgReduction() * value);
@@ -214,7 +324,7 @@ public class Match {
         return stateVersion;
     }
 
-    /**
+    /**lastTurn Events, winnerId
      * Snapshot for one participant. The server must synchronize this read with combat changes.
      * Timers and turn-event generation are not implemented yet.
      */
@@ -235,7 +345,7 @@ public class Match {
         return new MatchDTO(matchId, stateVersion, status, turnNumber, System.currentTimeMillis(),
             turnDeadlineMillis, tournament.getLobby().getDeadlineMillis(), toCombatantDTO(viewer), toCombatantDTO(opponent), myAbilities,
             mySelection == null ? null : mySelection.toDTO(), pendingActions.containsKey(opponent),
-            List.of(), winnerId);
+            lastTurnEvents, winnerId);
     }
 
     private CombatantDTO toCombatantDTO(TournamentParticipation participant) {

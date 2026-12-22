@@ -8,12 +8,12 @@ import com.extracreditstudios.thelastsemester.shared.messages.SelectAction;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectCharacter;
 import com.extracreditstudios.thelastsemester.shared.messages.SelectShopAbility;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectReader;
+import com.fasterxml.jackson.databind.*;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MessageValidator {
 
@@ -31,15 +31,27 @@ public class MessageValidator {
     }
 
     public static ChangePassword.Request validateChangePasswordRequest(Context ctx) {
-        return ctx.bodyValidator(ChangePassword.Request.class)
-            .check(r -> r.old_password() != null
-                    && !r.old_password().isEmpty(),
-                "Old password is required")
-            .check(r -> r.new_password() != null
-                    && r.new_password().length() >= 15
-                    && r.new_password().length() <= 128,
-                "New password must be 15-128 characters long")
-            .get();
+        ChangePassword.Request request;
+        try {
+            request = REQUEST_BODY_READER.forType(ChangePassword.Request.class).readValue(ctx.body());
+        } catch (JsonProcessingException ignored) {
+            throw new BadRequestResponse("Invalid password change request");
+        }
+        if (request == null) {
+            throw new BadRequestResponse("A JSON body with two passwords is required");
+        }
+        if (!validatePassword(request.old_password())) {
+            throw passwordError("Old password", request.old_password());
+        }
+        if (!validatePassword(request.new_password())) {
+            throw passwordError("New password", request.new_password());
+        }
+        return request;
+    }
+
+    private static BadRequestResponse passwordError(String field, String password) {
+        return new BadRequestResponse(field + (password == null || password.isEmpty()
+                ? " is required" : " must be 15-128 characters long"));
     }
 
     private static final ObjectReader REQUEST_BODY_READER = new ObjectMapper()
@@ -50,7 +62,7 @@ public class MessageValidator {
         try {
             JsonNode body = REQUEST_BODY_READER.readValue(ctx.body());
             JsonNode password = body.path("password");
-            if (body.isObject() && password.isTextual() && !password.textValue().isEmpty()) {
+            if (body.isObject() && password.isTextual() && validatePassword(password.textValue())) {
                 return body;
             }
         } catch (JsonProcessingException ignored) {
@@ -89,20 +101,40 @@ public class MessageValidator {
         throw new BadRequestResponse("Expected a JSON body with a valid character_id");
     }
 
+    private record Credentials(String username, String password) {}
+
+    private static Credentials readAndValidateRegisterLoginBody(Context ctx) {
+        try{
+            JsonNode body = REQUEST_BODY_READER.readValue(ctx.body());
+            if (!body.isObject() || body.size() != 2) {
+                throw new BadRequestResponse("Expected a JSON body with only a username and a password");
+            }
+            String username = body.path("username").textValue();
+            String password = body.path("password").textValue();
+            List<String> errors = new ArrayList<>();
+            if (!validateUsername(username)) {
+                errors.add("Username must be 3-20 characters: letters, digits, _");
+            }
+            if (!validatePassword(password)) {
+                errors.add("Password must be 15-128 characters");
+            }
+            if (!errors.isEmpty()) {
+                throw new BadRequestResponse(String.join("; ", errors));
+            }
+            return new Credentials(username, password);
+        } catch (JsonProcessingException ignored) {
+        }
+        throw new BadRequestResponse("Expected a JSON body with a username and a password");
+    }
+
     public static Login.Request validateLoginRequest(Context ctx) {
-        return ctx.bodyValidator(Login.Request.class)
-            .check(r -> validateUsername(r.username()),
-                "Username must be 3-20 characters: letters, digits, _")
-            .check(r -> validatePassword(r.password()), "Password must be 15-128 characters")
-            .get();
+        Credentials credentials = readAndValidateRegisterLoginBody(ctx);
+        return new Login.Request(credentials.username(), credentials.password());
     }
 
     public static Register.Request validateRegisterRequest(Context ctx) {
-        return ctx.bodyValidator(Register.Request.class)
-            .check(r -> validateUsername(r.username()),
-                "Username must be 3-20 characters: letters, digits, _")
-            .check(r -> validatePassword(r.password()), "Password must be 15-128 characters")
-            .get();
+        Credentials credentials = readAndValidateRegisterLoginBody(ctx);
+        return new Register.Request(credentials.username(), credentials.password());
     }
 
     public static SelectAction.Request validateSelectAction(Context ctx) {
@@ -123,7 +155,7 @@ public class MessageValidator {
         return ctx.bodyValidator(SelectShopAbility.Request.class)
             .check(r -> r.lobbyId() != null && !r.lobbyId().isBlank(), "Lobby ID is required")
             .check(r -> r.stateVersion() >= 0, "State version must be non-negative")
-            .check(r -> r.offerIndex() >= 0, "Offer index must be non-negative")
+            .check(r -> r.offerIndex() >= 0, "Invalid offer index")
             .get();
     }
 
