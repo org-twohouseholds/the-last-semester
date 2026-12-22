@@ -33,6 +33,12 @@
             - FINISHED (winning screen) -> "break"
         - no (losing screen) -> "break"
 
+If a finalist leaves during SHOP or FIGHT, the remaining finalist wins the match.
+The lobby moves directly to FINISHED once the final is decided. A client waiting
+for shop offers checks the lobby phase after a 409 and opens the winner screen
+when the tournament has finished. The lobby remains available for the configured
+finished phase before removal.
+
 ### Legend
 
 - 🟠: Client

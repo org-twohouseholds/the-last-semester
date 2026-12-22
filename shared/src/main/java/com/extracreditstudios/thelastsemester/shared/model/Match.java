@@ -122,7 +122,7 @@ public class Match {
         return allowed;
     }
 
-    public boolean bothSubmitted() {
+    public synchronized boolean bothSubmitted() {
         return pendingActions.size() == 2;
     }
 
@@ -186,7 +186,7 @@ public class Match {
     }
 
 
-    public TournamentParticipation determineWinner() {
+    public synchronized TournamentParticipation determineWinner() {
         if (status != MatchStatus.FINISHED) {
             throw new IllegalStateException("The match is not finished yet");
         }
@@ -205,7 +205,7 @@ public class Match {
      * The server checks lobby membership and passes the canonical participant from this match.
      * Repeated calls keep an already finished result and do not change its version.
      */
-    public TournamentParticipation determineAutoWinner(TournamentParticipation remainingParticipant) {
+    public synchronized TournamentParticipation determineAutoWinner(TournamentParticipation remainingParticipant) {
         if (remainingParticipant == null || !isParticipant(remainingParticipant)) {
             throw new IllegalArgumentException("Winner is not a match participant");
         }
@@ -388,7 +388,7 @@ public class Match {
         }
     }
 
-    public Map<TournamentParticipation, Ability> getPendingActions() {
+    public synchronized Map<TournamentParticipation, Ability> getPendingActions() {
         return Map.copyOf(pendingActions);
     }
 
