@@ -155,7 +155,7 @@ public class Lobby {
     }
 
     public synchronized void finishTournamentIfFinalDecided(long now) {
-        if (phase != GamePhase.FIGHT || tournament == null
+        if ((phase != GamePhase.FIGHT && phase != GamePhase.SHOP) || tournament == null
             || tournament.getStatus() != TournamentStatus.RUNNING
             || tournament.getCurrentBracket().size() != 1
             || tournament.getCurrentBracket().get(0).getStatus() != MatchStatus.FINISHED) {
