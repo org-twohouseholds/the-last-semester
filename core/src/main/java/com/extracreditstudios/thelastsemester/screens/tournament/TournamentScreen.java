@@ -32,6 +32,7 @@ public class TournamentScreen extends BaseScreen {
     private int[] eliminateFirst;        // null = normal, sonst Ausgrau-Modus (welche, sagt der Server)
     private TournamentBracket bracket;
     private String[] currentNames;       // Spieler im angezeigten Baum, in Server-Reihenfolge
+    private Map<String, String> characterMap;
     private boolean disposed = false;
 
     public TournamentScreen(TheLastSemesterGame game) {
@@ -91,6 +92,8 @@ public class TournamentScreen extends BaseScreen {
     // Ausgrau-Modus: letzte fertige Runde, Verlierer aus winnerName.
     // Normal: die neueste Runde (die als Nächstes gespielt wird).
     private void buildFromServer(LobbyApi.BracketInfo info) {
+        Gdx.app.log("TournamentScreen", "Bracket geladen, Countdown startet jetzt");
+        this.characterMap = info.characters();
         List<List<LobbyApi.BracketMatch>> rounds = info.rounds();
         if (rounds.isEmpty()) {
             buildTree(fallbackPlayers(), eliminateFirst);
@@ -343,11 +346,37 @@ public class TournamentScreen extends BaseScreen {
     }
 
     private void nextRound() {
+        Gdx.app.log("TournamentScreen", "Countdown fertig, wechsle zu BattleScreen");
         GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
-        GameCharacter enemy = GameCharacter.ALL.get(
-            (own.index + 1) % GameCharacter.ALL.size());
+        String me = Session.getUsername();
         String[] names = currentNames != null ? currentNames : players;
+
+        // Gegner aus Paarung finden
+        GameCharacter enemy = GameCharacter.ALL.get(0);
+        for (int i = 0; i < names.length; i += 2) {
+            if (i + 1 < names.length) {
+                if (me.equalsIgnoreCase(names[i])) {
+                    enemy = characterFor(names[i + 1]);
+                    break;
+                }
+                if (me.equalsIgnoreCase(names[i + 1])) {
+                    enemy = characterFor(names[i]);
+                    break;
+                }
+            }
+        }
+
         game.goTo(new BattleScreen(game, names, own, enemy));
+    }
+
+    private GameCharacter characterFor(String name) {
+        if (characterMap != null) {
+            try {
+                GameCharacter c = GameCharacter.byName(characterMap.getOrDefault(name, ""));
+                if (c != null) return c;
+            } catch (RuntimeException ignored) {}
+        }
+        return GameCharacter.ALL.get(0);
     }
 
     private void quitTournament() {
