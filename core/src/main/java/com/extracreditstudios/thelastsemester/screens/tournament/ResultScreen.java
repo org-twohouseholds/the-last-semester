@@ -204,7 +204,8 @@ public class ResultScreen extends BaseScreen {
     // Polaroid der gespielten Figur (gleicher Index wie in DesignKit.CHAMPION_IMAGES)
     private Image polaroid() {
         for (int i = 0; i < DesignKit.CHAMPION_IMAGES.length; i++) {
-            if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath())) {
+            // TODO: für die 4 neuen gibt es noch kein pol_*.png -> erstmal kein Polaroid
+            if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath()) && i < POLAROIDS.length) {
                 return image(kit.texture(POLAROIDS[i]));
             }
         }

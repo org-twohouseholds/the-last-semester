@@ -82,7 +82,11 @@ public class DesignKit implements Disposable {
         FOLDER + "the_bitter_one.png",
         FOLDER + "the_esoteric.png",
         FOLDER + "the_hacker.png",
-        FOLDER + "the_alcoholic.png"
+        FOLDER + "the_alcoholic.png",
+        FOLDER + "the_forever_student.png",
+        FOLDER + "the_ghost.png",
+        FOLDER + "the_sleeping_pill.png",
+        FOLDER + "the_sweet_grandma.png"
     };
 
     public static final String[] PROFILE_PICS = {

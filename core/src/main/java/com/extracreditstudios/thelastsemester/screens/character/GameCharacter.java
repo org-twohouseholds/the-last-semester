@@ -66,33 +66,29 @@ public class GameCharacter {
             0.35f, 1.0f, 0f, -0.01f,
             40f, 80f, 292f, 1.20f, 0.94f));
 
-        /*
         CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
             "The Forever Student",
-            "Test",
-            0.35f, 1.0f, 0f, -0.01f,
-            40f, 80f, 292f, 1.20f, 0.94f));
+            "I've been here longer than some professors. Graduation? Maybe next semester.",
+            0.33f, 1.4f, -22f, -0.01f,
+            -65f, 60f, 302f, 1.20f, 1.3f));
 
         CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
             "The Ghost",
-            "Test",
-            0.35f, 1.0f, 0f, -0.01f,
-            40f, 80f, 292f, 1.20f, 0.94f));
+            "Nobody has seen me in a lecture all semester, but I'm still enrolled.",
+            0.35f, 0.8f, 0f, -0.01f,
+            -20f, 30f, 300f, 1.20f, 0.86f));
 
         CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
             "The Sleeping Pill",
-            "Test",
-            0.35f, 1.0f, 0f, -0.01f,
-            40f, 80f, 292f, 1.20f, 0.94f));
+            "I can fall asleep in any lecture. My lecture notes are mostly drool.",
+            0.40f, 1f, -5f, -0.01f,
+            -80f, 40f, 305f, 1.20f, 1f));
 
         CHARACTERS.add(new GameCharacter(CHARACTERS.size(),
             "The Sweet Grandma",
-            "Test",
-            0.35f, 1.0f, 0f, -0.01f,
-            40f, 80f, 292f, 1.20f, 0.94f));
-*/
-
-
+            "I came back to study at 70. I bring cookies, but I never lose an argument.",
+            0.50f, 0.9f, -6f, -0.01f,
+            -110f, 0f, 310f, 1.20f, 1.06f));
     }
 
     public final int index; // Position in ALL und in DesignKit.CHAMPION_IMAGES
