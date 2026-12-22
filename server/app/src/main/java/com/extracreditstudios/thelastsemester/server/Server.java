@@ -519,6 +519,7 @@ public class Server {
             .ifPresent(m -> m.determineAutoWinner(
                 participantOf(m, accountId) == m.getParticipantA()
                     ? m.getParticipantB() : m.getParticipantA()));
+        lobby.finishTournamentIfFinalDecided(System.currentTimeMillis());
         lobby.removePlayer(player);
         player.setLobby(null);
         lobby.incrementStateVersion();
