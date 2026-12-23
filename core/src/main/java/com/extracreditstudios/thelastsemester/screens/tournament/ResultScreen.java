@@ -130,10 +130,11 @@ public class ResultScreen extends BaseScreen {
     }
 
     private int[] placeHpAtRound(int[] hp, int playerCount) {
-        int roundIndex = playerCount >= 8 ? 0 : (playerCount >= 4 ? 1 : 2);
-        int[] result = new int[roundIndex + 1];
+        int[] result = new int[3]; // Quarter, Semi, Final
         Arrays.fill(result, -1);
-        result[roundIndex] = hp[0];
+        for (int i = 0; i < hp.length; i++) {
+            result[i] = hp[i];
+        }
         return result;
     }
 
