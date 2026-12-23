@@ -4,7 +4,6 @@ package com.extracreditstudios.thelastsemester.battleScreen;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
@@ -42,14 +41,13 @@ public class StatusBarsView {
     private static final float FLASH_ALPHA = 0.7f;
     private static final float FLASH_TIME = 0.5f;
 
-    // the number next to a bar that shows how much was gained (e.g. +12)
-    private static final float GAIN_WIDTH = 44f;
-    private static final float GAIN_PAD = 6f;
+    // the number inside the end of a bar that shows how much was gained (e.g. +12)
+    private static final Color GAIN_BG = new Color(0f, 0f, 0f, 0.7f);
+    private static final float GAIN_WIDTH = 38f;
+    private static final float GAIN_HEIGHT = 19f;
+    private static final float GAIN_PAD = 3f;
     private static final float GAIN_HOLD = 0.6f;
     private static final float GAIN_FADE = 0.6f;
-
-    // needed to place the enemy numbers from the right edge of the screen
-    private final Stage stage;
 
     // stores the status bars of both fighters
     private final ProgressBar playerHpBar;
@@ -63,7 +61,7 @@ public class StatusBarsView {
     private final Image enemyHpFlash;
     private final Image enemyEnergyFlash;
 
-    // numbers next to the bars that show the gained amount (free on the stage, not in the table)
+    // numbers inside the bars that show the gained amount
     private final Label playerHpGain;
     private final Label playerEnergyGain;
     private final Label enemyHpGain;
@@ -74,6 +72,9 @@ public class StatusBarsView {
     private int lastPlayerEnergy = -1;
     private int lastEnemyHp = -1;
     private int lastEnemyEnergy = -1;
+
+    // while true, the bars ignore the snapshot values and only change through showValues
+    private boolean held = false;
 
     private final Label playerLabel;
     private final Label enemyLabel;
@@ -90,7 +91,6 @@ public class StatusBarsView {
 
     // creates and positions status bars for both fighters
     public StatusBarsView(Stage stage, UiDrawableFactory drawables, BitmapFont font) {
-        this.stage = stage;
 
         // creates the background, health and energy bar textures
         TextureRegionDrawable bg = drawables.solid(BG_COLOR, BAR_HEIGHT);
@@ -114,11 +114,13 @@ public class StatusBarsView {
         // creates labels for both fighters
         Label.LabelStyle labelStyle = new Label.LabelStyle(font, Color.WHITE);
 
-        // creates the gain numbers (invisible until a bar fills up)
-        playerHpGain = createGainLabel(labelStyle, Align.left);
-        playerEnergyGain = createGainLabel(labelStyle, Align.left);
-        enemyHpGain = createGainLabel(labelStyle, Align.right);
-        enemyEnergyGain = createGainLabel(labelStyle, Align.right);
+        // creates the gain numbers (invisible until a bar fills up), with a dark background
+        Label.LabelStyle gainStyle = new Label.LabelStyle(font, Color.WHITE);
+        gainStyle.background = drawables.solid(GAIN_BG, GAIN_HEIGHT);
+        playerHpGain = createGainLabel(gainStyle);
+        playerEnergyGain = createGainLabel(gainStyle);
+        enemyHpGain = createGainLabel(gainStyle);
+        enemyEnergyGain = createGainLabel(gainStyle);
 
         playerLabel = new Label("PLAYER", labelStyle);
         playerLabel.setAlignment(Align.left);
@@ -144,20 +146,24 @@ public class StatusBarsView {
         enemyEnergyText.setAlignment(Align.center);
         enemyEnergyText.setFontScale(BAR_TEXT_SCALE);
 
-        // arranges the players label and status bars
+        // arranges the players label and status bars (gain number at the right end of the bar)
         Table playerTable = new Table();
         playerTable.add(playerLabel).width(BAR_WIDTH).left().row();
-        playerTable.add(new Stack(playerHpBar, playerHpFlash, playerHpText))
+        playerTable.add(new Stack(playerHpBar, playerHpFlash, playerHpText,
+                gainBox(playerHpGain, true)))
             .width(BAR_WIDTH).height(BAR_HEIGHT).left().padTop(GAP_HP).row();
-        playerTable.add(new Stack(playerEnergyBar, playerEnergyFlash, playerEnergyText))
+        playerTable.add(new Stack(playerEnergyBar, playerEnergyFlash, playerEnergyText,
+                gainBox(playerEnergyGain, true)))
             .width(BAR_WIDTH).height(BAR_HEIGHT).left().padTop(GAP_ENERGY);
 
-        // arranges the enemies label and status bars
+        // arranges the enemies label and status bars (gain number at the left end of the bar)
         Table enemyTable = new Table();
         enemyTable.add(enemyLabel).width(BAR_WIDTH).right().row();
-        enemyTable.add(new Stack(enemyHpBar, enemyHpFlash, enemyHpText))
+        enemyTable.add(new Stack(enemyHpBar, enemyHpFlash, enemyHpText,
+                gainBox(enemyHpGain, false)))
             .width(BAR_WIDTH).height(BAR_HEIGHT).right().padTop(GAP_HP).row();
-        enemyTable.add(new Stack(enemyEnergyBar, enemyEnergyFlash, enemyEnergyText))
+        enemyTable.add(new Stack(enemyEnergyBar, enemyEnergyFlash, enemyEnergyText,
+                gainBox(enemyEnergyGain, false)))
             .width(BAR_WIDTH).height(BAR_HEIGHT).right().padTop(GAP_ENERGY);
 
         // positions both status bar groups at the top of the screen
@@ -168,12 +174,6 @@ public class StatusBarsView {
         table.add(enemyTable).expandX().right().padRight(PAD_SIDE);
 
         stage.addActor(table);
-
-        // the gain numbers lie on top of everything and do not change the table layout
-        stage.addActor(playerHpGain);
-        stage.addActor(playerEnergyGain);
-        stage.addActor(enemyHpGain);
-        stage.addActor(enemyEnergyGain);
     }
 
     // creates a progress bar with the specified fill direction
@@ -211,15 +211,27 @@ public class StatusBarsView {
         return flash;
     }
 
-    // creates an invisible label for the gained amount next to a bar
-    private Label createGainLabel(Label.LabelStyle style, int alignment) {
+    // creates an invisible label for the gained amount
+    private Label createGainLabel(Label.LabelStyle style) {
         Label gain = new Label("", style);
-        gain.setAlignment(alignment);
+        gain.setAlignment(Align.center);
         gain.setFontScale(BAR_TEXT_SCALE);
-        gain.setSize(GAIN_WIDTH, BAR_HEIGHT);
         gain.setColor(1f, 1f, 1f, 0f);
         gain.setTouchable(Touchable.disabled);
         return gain;
+    }
+
+    // puts the gain number at one end of the bar: player = right end, enemy = left end
+    private Table gainBox(Label gain, boolean playerSide) {
+        Table box = new Table();
+        box.setTouchable(Touchable.disabled);
+        box.add(gain).width(GAIN_WIDTH).height(GAIN_HEIGHT);
+        if (playerSide) {
+            box.right().padRight(GAIN_PAD);
+        } else {
+            box.left().padLeft(GAIN_PAD);
+        }
+        return box;
     }
 
     // lets a flash layer light up in the given colour and fade out again
@@ -229,15 +241,8 @@ public class StatusBarsView {
         flash.addAction(Actions.fadeOut(FLASH_TIME));
     }
 
-    // shows the gained amount beside the bar (player: right of it, enemy: left of it), then fades it out
-    private void showGain(Label gain, ProgressBar bar, boolean playerSide, int amount, Color color) {
-        Vector2 barPos = bar.localToStageCoordinates(new Vector2(0f, 0f));
-        // player: right of the bar; enemy: left of the bar, calculated from the right screen edge
-        float x = playerSide
-            ? PAD_SIDE + BAR_WIDTH + GAIN_PAD
-            : stage.getWidth() - PAD_SIDE - BAR_WIDTH - GAIN_PAD - GAIN_WIDTH;
-        gain.setPosition(x, barPos.y);
-        gain.toFront();
+    // shows the gained amount inside the bar in the given colour, then fades it out
+    private void showGain(Label gain, int amount, Color color) {
         gain.clearActions();
         gain.setText("+" + amount);
         gain.setColor(color.r, color.g, color.b, 1f);
@@ -248,13 +253,12 @@ public class StatusBarsView {
     }
 
     // flashes the bar and shows the gained amount if the value went up (not on the first update)
-    private void showIfGained(Image flash, Label gain, ProgressBar bar, boolean playerSide,
-                              int before, int now, Color upColor) {
+    private void showIfGained(Image flash, Label gain, int before, int now, Color upColor) {
         if (before < 0 || now <= before) {
             return;
         }
         flash(flash, upColor);
-        showGain(gain, bar, playerSide, now - before, upColor);
+        showGain(gain, now - before, upColor);
     }
 
     // Puts the bars at a common height, just above the head of the taller character
@@ -267,42 +271,54 @@ public class StatusBarsView {
         table.invalidate();
     }
 
+    // true = the bars keep their values, the snapshot is ignored (e.g. while attacks are animated)
+    public void hold(boolean held) {
+        this.held = held;
+    }
+
+    // sets the health and energy of one fighter (used for the values after an attack)
+    public void showValues(boolean playerSide, int hp, int maxHp, int energy, int maxEnergy) {
+        if (playerSide) {
+            showIfGained(playerHpFlash, playerHpGain, lastPlayerHp, hp, FLASH_HP_UP);
+            showIfGained(playerEnergyFlash, playerEnergyGain, lastPlayerEnergy, energy, FLASH_ENERGY_UP);
+            lastPlayerHp = hp;
+            lastPlayerEnergy = energy;
+
+            playerHpBar.setValue(percent(hp, maxHp));
+            playerEnergyBar.setValue(percent(energy, maxEnergy));
+            setText(playerHpText, hp + " / " + maxHp);
+            setText(playerEnergyText, energy + " / " + maxEnergy);
+        } else {
+            showIfGained(enemyHpFlash, enemyHpGain, lastEnemyHp, hp, FLASH_HP_UP);
+            showIfGained(enemyEnergyFlash, enemyEnergyGain, lastEnemyEnergy, energy, FLASH_ENERGY_UP);
+            lastEnemyHp = hp;
+            lastEnemyEnergy = energy;
+
+            // The enemy bars fill from the right, so the value is inverted
+            enemyHpBar.setValue(BAR_MAX - percent(hp, maxHp));
+            enemyEnergyBar.setValue(BAR_MAX - percent(energy, maxEnergy));
+            setText(enemyHpText, hp + " / " + maxHp);
+            setText(enemyEnergyText, energy + " / " + maxEnergy);
+        }
+    }
+
+    // changes the text of a label only if it is different
+    private void setText(Label label, String text) {
+        if (!text.contentEquals(label.getText())) {
+            label.setText(text);
+        }
+    }
+
     // updates health and energy bars using the current battle data
     public void update(MatchDTO m) {
         CombatantDTO self = m.self();
         CombatantDTO opp = m.opponent();
 
-        // a bar flashes and shows the gained amount when its value went up since the last update
-        showIfGained(playerHpFlash, playerHpGain, playerHpBar, true,
-            lastPlayerHp, self.currentHP(), FLASH_HP_UP);
-        showIfGained(playerEnergyFlash, playerEnergyGain, playerEnergyBar, true,
-            lastPlayerEnergy, self.currentEnergy(), FLASH_ENERGY_UP);
-        showIfGained(enemyHpFlash, enemyHpGain, enemyHpBar, false,
-            lastEnemyHp, opp.currentHP(), FLASH_HP_UP);
-        showIfGained(enemyEnergyFlash, enemyEnergyGain, enemyEnergyBar, false,
-            lastEnemyEnergy, opp.currentEnergy(), FLASH_ENERGY_UP);
-        lastPlayerHp = self.currentHP();
-        lastPlayerEnergy = self.currentEnergy();
-        lastEnemyHp = opp.currentHP();
-        lastEnemyEnergy = opp.currentEnergy();
-
-        playerHpBar.setValue(percent(self.currentHP(), self.maxHP()));
-        playerEnergyBar.setValue(percent(self.currentEnergy(), self.maxEnergy()));
-
-        // The enemy bars fill from the right, so the value is inverted
-        enemyHpBar.setValue(BAR_MAX - percent(opp.currentHP(), opp.maxHP()));
-        enemyEnergyBar.setValue(BAR_MAX - percent(opp.currentEnergy(), opp.maxEnergy()));
-
-        String playerHp = self.currentHP() + " / " + self.maxHP();
-        if (!playerHp.contentEquals(playerHpText.getText())) playerHpText.setText(playerHp);
-        String enemyHp = opp.currentHP() + " / " + opp.maxHP();
-        if (!enemyHp.contentEquals(enemyHpText.getText())) enemyHpText.setText(enemyHp);
-
-        String playerEnergy = self.currentEnergy() + " / " + self.maxEnergy();
-        if (!playerEnergy.contentEquals(playerEnergyText.getText())) playerEnergyText.setText(playerEnergy);
-
-        String enemyEnergy = opp.currentEnergy() + " / " + opp.maxEnergy();
-        if (!enemyEnergy.contentEquals(enemyEnergyText.getText())) enemyEnergyText.setText(enemyEnergy);
+        // while the bars are held, only the events change them
+        if (!held) {
+            showValues(true, self.currentHP(), self.maxHP(), self.currentEnergy(), self.maxEnergy());
+            showValues(false, opp.currentHP(), opp.maxHP(), opp.currentEnergy(), opp.maxEnergy());
+        }
 
         if (!self.name().contentEquals(playerLabel.getText())) playerLabel.setText(self.name());
         if (!opp.name().contentEquals(enemyLabel.getText())) enemyLabel.setText(opp.name());

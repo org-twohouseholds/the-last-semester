@@ -8,16 +8,12 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.utils.Timer;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
-import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
@@ -62,24 +58,22 @@ public class BattleScreen extends ScreenAdapter {
     private PerkAnimation perkAnimation;
     private PassiveAnimation passiveAnimation;
     private TurnLabel turnLabel;
+    private KnockoutAnimation knockoutAnimation;
+
+    // plays the attacks of a turn / handles the end of the battle (created with the first snapshot)
+    private AttackPhase attackPhase;
+    private BattleEnding ending;
 
     // server state
     private MatchDTO snapshot;
     private long clockOffset;          // serverTime - local time
     private float pollTimer = 0f;
-    private boolean hadSnapshot = false;
 
-    // short pause after the last hit, so the final animation is visible
-    private float finishDelay = 1.5f;
-    private boolean battleFinished = false;
     private boolean actionPending = false;
     // matchId of the last match whose result was already shown (survives new BattleScreens)
     private static String lastFinishedMatchId = null;
 
     private String lobbyId;
-
-    private KnockoutAnimation knockoutAnimation;
-    private boolean knockoutStarted = false;
 
     // next round: the match we just won, the server still sends it until the round is over
     private final String finishedMatchId;
@@ -128,6 +122,7 @@ public class BattleScreen extends ScreenAdapter {
             @Override
             public void received(String lobbyId) {
                 BattleScreen.this.lobbyId = lobbyId;
+                BattleEnding.setLobby(lobbyId);
             }
 
             @Override
@@ -181,14 +176,15 @@ public class BattleScreen extends ScreenAdapter {
         }
 
         updateUi();
-        checkBattleEnd(delta);
+        checkBattleEnd();
         stage.act(delta);
         stage.draw();
     }
 
     // asks the server for the current match state a few times per second
     private void pollServer(float delta) {
-        if (battleFinished || (snapshot != null && snapshot.status() == MatchStatus.FINISHED)) {
+        if ((ending != null && ending.isStarted())
+            || (snapshot != null && snapshot.status() == MatchStatus.FINISHED)) {
             return;
         }
 
@@ -201,46 +197,16 @@ public class BattleScreen extends ScreenAdapter {
         FightApi.poll(new FightApi.PollListener() {
             @Override
             public void onSnapshot(MatchDTO m) {
-                hadSnapshot = true;
                 applySnapshot(m);
             }
 
             @Override
             public void onNoMatch() {
                 // no next match: we lost, or the tournament is over
-                if (snapshot == null || battleFinished || knockoutStarted) {
+                if (snapshot == null || ending == null) {
                     return;
                 }
-                battleFinished = true;
-
-                final MatchDTO last = snapshot;
-                String ownName = last.self().characterName();
-                final GameCharacter own =
-                    ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
-                final int myHp = last.self().currentHP() * 100 / Math.max(1, last.self().maxHP());
-                final int enemyHp = last.opponent().currentHP() * 100
-                    / Math.max(1, last.opponent().maxHP());
-
-                LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
-                    @Override
-                    public void received(boolean tournamentFinished) {
-                        boolean wonFinal = tournamentFinished
-                            && String.valueOf(last.winnerId()).equals(last.self().combatantId());
-                        if (wonFinal) {
-                            knockoutThen(true, () -> game.goTo(new FinalWinner(game, own)));
-                        } else {
-                            knockoutThen(false, () -> game.goTo(new ResultScreen(game,
-                                ResultScreen.ResultType.ELIMINATED, own, new int[]{myHp}, enemyHp, players)));
-                        }
-                    }
-
-                    @Override
-                    public void failed(String message) {
-                        Gdx.app.error("BattleScreen", message);
-                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ELIMINATED,
-                            own, new int[]{myHp}, enemyHp, players));
-                    }
-                });
+                ending.matchGone(snapshot);
             }
 
             @Override
@@ -277,18 +243,7 @@ public class BattleScreen extends ScreenAdapter {
 
         // a new match appears: we won the old one, the server already prepared the next round
         if (snapshot != null && !m.matchId().equals(snapshot.matchId())) {
-            if (knockoutStarted) {
-                return; // the K.O. is already running, the rest is handled there
-            }
-            battleFinished = true;
-            MatchDTO last = snapshot;
-            String ownName = last.self().characterName();
-            GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
-            int myHp = last.self().currentHP() * 100 / Math.max(1, last.self().maxHP());
-
-            // we won: K.O. first, then the result screen
-            knockoutThen(true, () -> game.goTo(new ResultScreen(game,
-                ResultScreen.ResultType.ROUND_WON, own, new int[]{myHp}, -1, players)));
+            ending.roundWon(snapshot);
             return;
         }
 
@@ -323,14 +278,10 @@ public class BattleScreen extends ScreenAdapter {
 
             sceneView.setArena(m.matchId());
             turnLabel = new TurnLabel(stage, attackFont);
-
-            if (perkAnimation == null) {
-                perkAnimation = new PerkAnimation(stage, attackFont);
-            }
-
-            if (knockoutAnimation == null) {
-                knockoutAnimation = new KnockoutAnimation(stage, attackFont);
-            }
+            knockoutAnimation = new KnockoutAnimation(stage, attackFont);
+            attackPhase = new AttackPhase(stage, sceneView, statusBarsView, perkAnimation, turnLabel);
+            ending = new BattleEnding(game, players, playerCharacter, stage, sceneView,
+                knockoutAnimation, attackPhase);
 
             if (!m.self().characterName().isEmpty()
                 && !m.opponent().characterName().isEmpty()) {
@@ -340,7 +291,7 @@ public class BattleScreen extends ScreenAdapter {
                 sceneView.layout(viewport.getWorldWidth(), viewport.getWorldHeight());
             }
 
-            // TODO: Play them when passive actually triggers
+            // TODO: Play them when passive actually triggers or delete them?
             String playerName = m.self().characterName().isEmpty()
                 ? playerCharacter.displayName : m.self().characterName();
             String enemyName = m.opponent().characterName().isEmpty()
@@ -349,6 +300,9 @@ public class BattleScreen extends ScreenAdapter {
             passiveAnimation.play(sceneView.getPlayer(), playerName);
             passiveAnimation.play(sceneView.getEnemy(), enemyName);
         }
+
+        // new events of a resolved turn: play them once
+        attackPhase.playIfNew(m);
     }
 
     // Calculates how many seconds are left until a deadline from the server
@@ -392,16 +346,10 @@ public class BattleScreen extends ScreenAdapter {
         }
 
         if (lobbyId == null) {
-            Gdx.app.error("BattleScreen", "Lobby-ID ist noch nicht geladen.");
+            Gdx.app.error("BattleScreen", "Lobby ID is not loaded yet.");
             return;
         }
-
         actionPending = true;
-        // TEMPORARY TEST: plays the animation of the clicked attack (remove before push)
-        if (perkAnimation != null) {
-            perkAnimation.play(sceneView.getPlayer(), sceneView.getEnemy(),
-                ability.name(), ability.baseDamage());
-        }
 
         FightApi.selectAction(
             lobbyId,
@@ -411,14 +359,14 @@ public class BattleScreen extends ScreenAdapter {
             new FightApi.SelectListener() {
                 @Override
                 public void onSuccess() {
-                    Gdx.app.log("BattleScreen", "Fähigkeit erfolgreich gesendet");
-                    // Der nächste Poll liefert den aktualisierten Zustand.
+                    Gdx.app.log("BattleScreen", "Ability sent successfully");
+                    // the next poll returns the updated state
                 }
 
                 @Override
                 public void onError(int statusCode) {
                     Gdx.app.error("BattleScreen",
-                        "Fähigkeit konnte nicht gesendet werden: " + statusCode);
+                        "Ability could not be sent: " + statusCode);
 
                     actionPending = false;
                 }
@@ -432,83 +380,13 @@ public class BattleScreen extends ScreenAdapter {
         );
     }
 
-    // plays the K.O. animation, then runs "then" (e.g. opens the next screen)
-    private void knockoutThen(boolean playerWon, Runnable then) {
-        if (knockoutAnimation == null) {
-            then.run();
+    // when the match is finished, the ending (K.O., next screen) takes over
+    private void checkBattleEnd() {
+        if (ending == null || ending.isStarted() || snapshot == null
+            || snapshot.status() != MatchStatus.FINISHED) {
             return;
         }
-        knockoutStarted = true;
-        Image loser = playerWon ? sceneView.getEnemy() : sceneView.getPlayer();
-        Image winner = playerWon ? sceneView.getPlayer() : sceneView.getEnemy();
-        knockoutAnimation.play(loser, winner, playerWon);
-        Timer.schedule(new Timer.Task() {
-            @Override
-            public void run() {
-                then.run();
-            }
-        }, KnockoutAnimation.TOTAL_DURATION);
-    }
-
-
-    // Waits after the match ends so the last hit stays visible,
-    // then switches to the end screen with the winner
-    private void checkBattleEnd(float delta) {
-        if (battleFinished || snapshot == null || snapshot.status() != MatchStatus.FINISHED) {
-            return;
-        }
-        // start the K.O. animation once and wait for it before leaving the screen
-        if (!knockoutStarted && knockoutAnimation != null) {
-            knockoutStarted = true;
-            MatchDTO end = snapshot;
-            boolean playerWon = end.winnerId() != null
-                && end.winnerId().equals(end.self().combatantId());
-            Image loser = playerWon ? sceneView.getEnemy() : sceneView.getPlayer();
-            Image winner = playerWon ? sceneView.getPlayer() : sceneView.getEnemy();
-            knockoutAnimation.play(loser, winner, playerWon);
-            finishDelay = KnockoutAnimation.TOTAL_DURATION;
-        }
-
-        finishDelay -= delta;
-        if (finishDelay > 0f) {
-            return;
-        }
-        battleFinished = true;
-
-        MatchDTO m = snapshot;
-        boolean won = m.winnerId() != null && m.winnerId().equals(m.self().combatantId());
-
-        String ownName = m.self().characterName();
-        GameCharacter own = ownName.isEmpty() ? playerCharacter : GameCharacter.byName(ownName);
-
-        if (won) {
-            // winner screen only after the final, otherwise the result screen of the won round
-            LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
-                @Override
-                public void received(boolean tournamentFinished) {
-                    if (tournamentFinished) {
-                        game.goTo(new FinalWinner(game, own));
-                    } else {
-                        int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
-                        game.goTo(new ResultScreen(game, ResultScreen.ResultType.ROUND_WON,
-                            own, new int[]{myHp}, -1, players));
-                    }
-                }
-
-                @Override
-                public void failed(String message) {
-                    // no lobby anymore: the tournament is over
-                    Gdx.app.error("BattleScreen", message);
-                    game.goTo(new FinalWinner(game, own));
-                }
-            });
-        } else {
-            // the loser sees the "eliminated" result screen
-            int myHp = m.self().currentHP() * 100 / Math.max(1, m.self().maxHP());
-            int enemyHp = m.opponent().currentHP() * 100 / Math.max(1, m.opponent().maxHP());
-            game.goTo(new ResultScreen(game, ResultScreen.ResultType.ELIMINATED,
-                own, new int[]{myHp}, enemyHp, players));
-        }
+        ending.matchFinished(snapshot);
     }
 
     // Adjusts viewport, characters and bars when the window size changes
@@ -520,7 +398,7 @@ public class BattleScreen extends ScreenAdapter {
             if (sceneView != null) {
                 sceneView.layout(viewport.getWorldWidth(), viewport.getWorldHeight());
 
-                // Balken neu über die größere Figur setzen (erst nach dem Layout der Figuren)
+                // put the bars above the taller character again (only after the characters are laid out)
                 if (statusBarsView != null) {
                     float top = Math.max(sceneView.getPlayer().getTop(), sceneView.getEnemy().getTop());
                     statusBarsView.layout(viewport.getWorldHeight(), top);
