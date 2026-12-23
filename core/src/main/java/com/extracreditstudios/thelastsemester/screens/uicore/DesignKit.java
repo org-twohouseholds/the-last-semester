@@ -67,6 +67,7 @@ public class DesignKit implements Disposable {
 
     public static final String TEXT_FIELD = FOLDER + "Rectangle 259.png";
     public static final String POPUP_NOTE = FOLDER + "zettel_big.png";
+    public static final String TROPHY = FOLDER + "trophy.png";
 
  /*   public static final String[] CHAMPION_IMAGES = {
         FOLDER + "the_esoteric.png",
