@@ -284,7 +284,8 @@ public class TournamentBracket {
             GameCharacter character = players[i].character();
             Texture charTex = kit.texture(character.imagePath());
 
-            boolean isEsoteric = character.imagePath().toLowerCase().contains("esoteric");
+            boolean isEsoteric = character.imagePath().toLowerCase().contains("esoteric")
+                || character.imagePath().toLowerCase().contains("forever");
             float avatarSize = isEsoteric ? ESOTERIC_AVATAR_SIZE : CARD_AVATAR_SIZE;
 
             TextureRegionDrawable cropped = DesignKit.cropFigure(
