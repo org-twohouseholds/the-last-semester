@@ -159,7 +159,6 @@ public class Match {
         Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_TURN);
         Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_TURN);
 
-        //Es wird nur davon ausgegangen, das man am ende der Runde sterben kann, es wird nicht berücksichtigkt, wer zuerst stirbt
         if (first.getCharacterInstance().isDefeated() || second.getCharacterInstance().isDefeated()) {
             status = MatchStatus.FINISHED;
             if(participantA.getCharacterInstance().isDefeated()) {
@@ -248,26 +247,28 @@ public class Match {
         }
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
+
+        int hpLost = 0;
         if(ability.baseDamage() != 0) {
             CharacterInstance defender = target.getCharacterInstance();
             int damage = calculateDamage(actor.getCharacterInstance(), defender, ability.baseDamage());
-            int hpLost = Math.min(damage, defender.getCurrentHP());
+            hpLost = Math.min(damage, defender.getCurrentHP());
 
             defender.takeDamage(damage, actor.getCharacterInstance());
 
-            lastTurnEvents.add(new TurnEventDTO(
-                lastTurnEvents.size(),
-                EventType.DAMAGE,
-                actor.getPlayer().getPlayerId().toString(),
-                target.getPlayer().getPlayerId().toString(),
-                ability.name(),
-                hpLost,
-                defender.getCurrentHP(),
-                defender.getCurrentEnergy()
-            ));
             Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
             Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
         }
+        lastTurnEvents.add(new TurnEventDTO(
+            lastTurnEvents.size(),
+            EventType.DAMAGE,
+            actor.getPlayer().getPlayerId().toString(),
+            target.getPlayer().getPlayerId().toString(),
+            ability.name(),
+            hpLost,
+            target.getCharacterInstance().getCurrentHP(),
+            target.getCharacterInstance().getCurrentEnergy()
+        ));
     }
 
     /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
