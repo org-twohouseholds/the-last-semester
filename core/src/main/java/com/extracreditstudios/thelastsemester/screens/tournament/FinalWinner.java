@@ -31,7 +31,11 @@ public class FinalWinner extends BaseScreen {
         FOLDER + "final_bitter.png",
         FOLDER + "final_esoteric.png",
         FOLDER + "final_hacker.png",
-        FOLDER + "final_alcoholic.png"
+        FOLDER + "final_alcoholic.png",
+        FOLDER + "final_forever_student.png",
+        FOLDER + "final_ghost.png",
+        FOLDER + "final_pill.png",
+        FOLDER + "final_grandma.png"
     };
 
     // Konfetti
@@ -76,7 +80,7 @@ public class FinalWinner extends BaseScreen {
     // Bild passend zum Charakter, über die Reihenfolge in DesignKit.CHAMPION_IMAGES
     private String background() {
         for (int i = 0; i < DesignKit.CHAMPION_IMAGES.length; i++) {
-            if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath())) {
+            if (DesignKit.CHAMPION_IMAGES[i].equals(character.imagePath()) && i < BACKGROUNDS.length) {
                 return BACKGROUNDS[i];
             }
         }

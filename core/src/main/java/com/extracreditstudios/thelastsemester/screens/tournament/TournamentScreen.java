@@ -32,6 +32,7 @@ public class TournamentScreen extends BaseScreen {
     private int[] eliminateFirst;        // null = normal, sonst Ausgrau-Modus (welche, sagt der Server)
     private TournamentBracket bracket;
     private String[] currentNames;       // Spieler im angezeigten Baum, in Server-Reihenfolge
+    private Map<String, String> characterMap;
     private boolean disposed = false;
 
     public TournamentScreen(TheLastSemesterGame game) {
@@ -91,6 +92,8 @@ public class TournamentScreen extends BaseScreen {
     // Ausgrau-Modus: letzte fertige Runde, Verlierer aus winnerName.
     // Normal: die neueste Runde (die als Nächstes gespielt wird).
     private void buildFromServer(LobbyApi.BracketInfo info) {
+        Gdx.app.log("TournamentScreen", "Bracket geladen, Countdown startet jetzt");
+        this.characterMap = info.characters();
         List<List<LobbyApi.BracketMatch>> rounds = info.rounds();
         if (rounds.isEmpty()) {
             buildTree(fallbackPlayers(), eliminateFirst);
@@ -213,6 +216,44 @@ public class TournamentScreen extends BaseScreen {
         stage.addActor(bracket.getScene());
         bracket.getScene().toBack();
 
+
+        // "Langsamer" Aufbau des Buams in Runde 1
+        float entranceDelay = 0f;
+
+        if (shown.length >= 8) {
+            Table[] cards = bracket.getCardActors();
+            Image[] avatars = bracket.getAvatarActors();
+            Image[] glows = bracket.getGlowActors();
+
+            float fadeDelay = 0.3f;
+            entranceDelay = cards.length * fadeDelay;
+
+            for (int i = 0; i < cards.length; i++) {
+                if (cards[i] != null) {
+                    cards[i].getColor().a = 0f;
+                    cards[i].addAction(Actions.sequence(
+                        Actions.delay(i * fadeDelay),
+                        Actions.fadeIn(0.15f)
+                    ));
+                }
+                if (avatars[i] != null) {
+                    avatars[i].getColor().a = 0f;
+                    avatars[i].addAction(Actions.sequence(
+                        Actions.delay(i * fadeDelay),
+                        Actions.fadeIn(0.15f)
+                    ));
+                }
+                if (glows != null && i < glows.length && glows[i] != null) {
+                    glows[i].getColor().a = 0f;
+                    glows[i].addAction(Actions.sequence(
+                        Actions.delay(i * fadeDelay),
+                        Actions.fadeIn(0.15f)
+                    ));
+                }
+            }
+        }
+
+
         // Ausgrau-Modus: kein Titel, kein Countdown, direkt ausgrauen
         // (im Finale-Baum mit 2 Spielern gibt es nichts auszugrauen)
         if (losers != null && shown.length > 2) {
@@ -284,7 +325,7 @@ public class TournamentScreen extends BaseScreen {
         float titleDuration = 2.8f;
 
         countdownLabel.addAction(Actions.sequence(
-            Actions.delay(titleDuration),
+            Actions.delay(titleDuration + entranceDelay),
             Actions.alpha(0.7f, 0.3f),
             Actions.run(() -> countdownLabel.setText("4")),
             Actions.delay(1f),
@@ -305,15 +346,61 @@ public class TournamentScreen extends BaseScreen {
     }
 
     private void nextRound() {
+        Gdx.app.log("TournamentScreen", "Countdown fertig, wechsle zu BattleScreen");
         GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
-        GameCharacter enemy = GameCharacter.ALL.get(
-            (own.index + 1) % GameCharacter.ALL.size());
+        String me = Session.getUsername();
         String[] names = currentNames != null ? currentNames : players;
+
+        // Gegner aus Paarung finden
+        GameCharacter enemy = GameCharacter.ALL.get(0);
+        for (int i = 0; i < names.length; i += 2) {
+            if (i + 1 < names.length) {
+                if (me.equalsIgnoreCase(names[i])) {
+                    enemy = characterFor(names[i + 1]);
+                    break;
+                }
+                if (me.equalsIgnoreCase(names[i + 1])) {
+                    enemy = characterFor(names[i]);
+                    break;
+                }
+            }
+        }
+
         game.goTo(new BattleScreen(game, names, own, enemy));
     }
 
+    private GameCharacter characterFor(String name) {
+        if (characterMap != null) {
+            try {
+                GameCharacter c = GameCharacter.byName(characterMap.getOrDefault(name, ""));
+                if (c != null) return c;
+            } catch (RuntimeException ignored) {}
+        }
+        return GameCharacter.ALL.get(0);
+    }
+
     private void quitTournament() {
-        LobbyApi.quit(() -> game.goTo(new HomeScreen(game)));
+        final DesignKit.Popup[] holder = {null};
+
+        DesignKit.Popup popup = kit.popup(
+            stage.getWidth(), stage.getHeight(),
+            "Quit?",
+            "Do you really want to leave the tournament?",
+            () -> holder[0].remove()
+        );
+        holder[0] = popup;
+
+        float btnW = popup.noteWidth * 0.65f;
+        float btnH = 50;
+
+        popup.addCenteredButton("Cancel", kit.texture(DesignKit.BUTTON_PLATE), btnW, btnH, 0.32f,
+            () -> holder[0].remove()
+        );
+
+        popup.addCenteredButton("Quit", kit.texture(DesignKit.BUTTON_GREEN), btnW, btnH, 0.18f,
+            () -> LobbyApi.quit(() -> game.goTo(new HomeScreen(game)))
+        );
+        stage.addActor(popup);
     }
 
     @Override

@@ -4,9 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.scenes.scene2d.ui.Image;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
@@ -37,6 +36,9 @@ public class RegisterScreen extends AuthScreen {
     private TextField confirmPasswordField;
     private Table registerButton;
 
+    private Label usernameError;
+    private Label confirmError;
+
     public RegisterScreen(TheLastSemesterGame game) {
         super(game);
     }
@@ -65,11 +67,32 @@ public class RegisterScreen extends AuthScreen {
         float fieldHeight = heightFor(fieldTexture);
 
         Table form = newForm();
-        form.add(usernameField).height(fieldHeight).padBottom(SPACE_1).row();
-       // form.add(passwordField).height(fieldHeight).padBottom(SPACE_1).row();
-        //form.add(confirmPasswordField).height(fieldHeight).padBottom(SPACE_2).row();
+
+        usernameError = kit.whiteLabel("", ERROR_COLOR, 0.7f);
+        usernameError.setVisible(false);
+
+        Table usernameErrorLayer = new Table();
+        usernameErrorLayer.setTouchable(Touchable.disabled);
+        usernameErrorLayer.bottom().left();
+        usernameErrorLayer.add(usernameError).padLeft(24).padBottom(4);
+
+        Stack usernameStack = new Stack();
+        usernameStack.add(usernameField);
+        usernameStack.add(usernameErrorLayer);
+
+        form.add(usernameStack).height(fieldHeight).padBottom(SPACE_1).row();
         form.add(kit.passwordWithEye(passwordField, PASSWORD_MIN)).height(fieldHeight).padBottom(SPACE_1).row();
-        form.add(kit.passwordWithEye(confirmPasswordField)).height(fieldHeight).padBottom(SPACE_2).row();
+        confirmError = kit.whiteLabel("", ERROR_COLOR, 0.7f);
+        confirmError.setVisible(false);
+
+        Table confirmErrorLayer = new Table();
+        confirmErrorLayer.setTouchable(Touchable.disabled);
+        confirmErrorLayer.bottom().left();
+        confirmErrorLayer.add(confirmError).padLeft(24).padBottom(4);
+
+        Stack confirmStack = kit.passwordWithEye(confirmPasswordField);
+        confirmStack.add(confirmErrorLayer);
+        form.add(confirmStack).height(fieldHeight).padBottom(SPACE_2).row();
 
         form.add(registerButton).height(heightFor(buttonTexture)).padBottom(SPACE_2).row();
         addStatusRow(form);
@@ -116,32 +139,41 @@ public class RegisterScreen extends AuthScreen {
         String error = validate(username, password, confirmPassword);
 
         if (error != null) {
-            showMessage(error, ERROR_COLOR);
+            usernameError.setVisible(false);
+            confirmError.setVisible(false);
+
+            if ("username".equals(error)) {
+                usernameError.setText("3-20 characters, only letters, numbers and _");
+                usernameError.setVisible(true);
+            } else if ("password".equals(error)) {
+                confirmError.setText("Min. 15 characters");
+                confirmError.setVisible(true);
+            } else {
+                confirmError.setText("Passwords don't match");
+                confirmError.setVisible(true);
+            }
             return;
         }
+        usernameError.setVisible(false);
+        confirmError.setVisible(false);
 
-        showMessage("Bitte warten...", INFO_COLOR);
         setBusy(true);
-
         sendRegisterRequest(username, password);
     }
 
     // null, wenn alles passt, sonst die Fehlermeldung
-    private static String validate(String username, String password, String confirmPassword) {
-        if (!USERNAME_PATTERN.matcher(username).matches()) {
-            return "Name: 3-20 Zeichen, nur Buchstaben, Zahlen und _";
+        private static String validate(String username, String password, String confirmPassword) {
+            if (!USERNAME_PATTERN.matcher(username).matches()) {
+                return "username";
+            }
+            if (password.length() < PASSWORD_MIN || password.length() > PASSWORD_MAX) {
+                return "password";
+            }
+            if (!password.equals(confirmPassword)) {
+                return "confirm";
+            }
+            return null;
         }
-
-        if (password.length() < PASSWORD_MIN || password.length() > PASSWORD_MAX) {
-            return "Passwort: mindestens 15 Zeichen";
-        }
-
-        if (!password.equals(confirmPassword)) {
-            return "Die Passwörter stimmen nicht überein";
-        }
-
-        return null;
-    }
 
     // API (vom Kollegen, unverändert)
 
@@ -249,17 +281,17 @@ public class RegisterScreen extends AuthScreen {
 
     // einzige Abweichung vom Kollegen: bei Erfolg geht es weiter zum Login-Screen
     // (statt "Konto erstellt!" anzuzeigen)
-    public void onRegisterResult(
-        boolean success,
-        String message
-    ) {
-
+    public void onRegisterResult(boolean success, String message) {
         Gdx.app.postRunnable(() -> {
-
             setBusy(false);
 
             if (success) {
-                game.goTo(new LoginScreen(game));
+                Gdx.input.setOnscreenKeyboardVisible(false);
+                game.goTo(new HomeScreen(game));
+            } else if (message.contains("vergeben")) {
+                usernameError.setText("Username already taken");
+                usernameError.setVisible(true);
+                confirmError.setVisible(false);
             } else {
                 statusLabel.setText(message);
             }

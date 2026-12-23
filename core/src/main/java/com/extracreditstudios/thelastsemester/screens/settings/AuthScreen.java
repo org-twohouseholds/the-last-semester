@@ -5,10 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextField;
-import com.badlogic.gdx.scenes.scene2d.ui.Value;
+import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
@@ -58,12 +55,28 @@ public abstract class AuthScreen extends BaseScreen {
 
     @Override
     protected final void buildUi() {
-        Texture background = kit.texture(DesignKit.SETTINGS_BACKGROUND);
+       // Texture background = kit.texture(DesignKit.SETTINGS_BACKGROUND);#
+         Texture background = kit.texture(DesignKit. LOG_BACKGROUND);
         root.setBackground(new TextureRegionDrawable(new TextureRegion(background)));
 
-        root.top();
+       /* root.top();
         root.add(createForm())
             .width(FORM_WIDTH)
+            .padTop(Value.percentHeight(TITLE_BOTTOM_FRAC, root));
+        */
+
+        // Auth Screens scrollbar machen (?) damit eingabefedler nicht mehr von Tastatur verdeckt werden
+        Table formWrapper = new Table();
+        formWrapper.top();
+        formWrapper.add(createForm()).width(FORM_WIDTH);
+
+        ScrollPane scroll = new ScrollPane(formWrapper);
+        scroll.setScrollingDisabled(true, false);
+        scroll.setOverscroll(false, false);
+
+        root.top();
+        root.add(scroll)
+            .grow()
             .padTop(Value.percentHeight(TITLE_BOTTOM_FRAC, root));
 
         stage.addActor(createOverlay());

@@ -42,8 +42,8 @@ public class RoundsTable extends Table {
             .padTop(-thickness / 2).padBottom(-thickness / 2).row();
 
         for (int i = 0; i < ROUND_NAMES.length; i++) {
-            boolean played = i < hpPerRound.length;
-            boolean next = showNext && i == hpPerRound.length;
+            boolean played = i < hpPerRound.length && hpPerRound[i] >= 0;
+            boolean next = showNext && !played && (i == 0 || (i > 0 && hpPerRound[i - 1] >= 0));
 
             String value = played ? hpPerRound[i] + "%" : (next ? "next" : "");
             addRow(ROUND_NAMES[i], value, played ? ExamPaper.INK : ExamPaper.GREY_INK, valueW);
