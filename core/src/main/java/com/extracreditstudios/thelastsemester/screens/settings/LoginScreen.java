@@ -70,12 +70,11 @@ public class LoginScreen extends AuthScreen {
         );
 
         registerLink = kit.underlinedLink(
-            "Noch kein Konto? Registrieren",
-            Color.WHITE,
-            1.0f,
+            "No account yet? Register",
+            new Color(1f, 0.85f, 0.3f, 1f),
+            1.2f,
             () -> game.goTo(new RegisterScreen(game))
         );
-
         float fieldHeight = heightFor(fieldTexture);
 
 
