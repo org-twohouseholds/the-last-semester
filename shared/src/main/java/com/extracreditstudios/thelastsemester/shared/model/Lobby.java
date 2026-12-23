@@ -42,6 +42,7 @@ public class Lobby {
     public static final EffectSystem effectSystem = GameContent.createEffectSystem();
 
     private boolean finished = false;
+    private boolean trophyAwardClaimed;
 
     private final boolean isPrivate;
 
@@ -144,6 +145,26 @@ public class Lobby {
         return finished;
     }
 
+    public synchronized Optional<Long> claimTrophyAward() {
+        if (trophyAwardClaimed || tournament == null || tournament.getStatus() != TournamentStatus.FINISHED) {
+            return Optional.empty();
+        }
+        Optional<Long> winner = getTournamentWinnerAccountId();
+        trophyAwardClaimed = true;
+        return winner;
+    }
+
+    public synchronized void finishTournamentIfFinalDecided(long now) {
+        if ((phase != GamePhase.FIGHT && phase != GamePhase.SHOP) || tournament == null
+            || tournament.getStatus() != TournamentStatus.RUNNING
+            || tournament.getCurrentBracket().size() != 1
+            || tournament.getCurrentBracket().get(0).getStatus() != MatchStatus.FINISHED) {
+            return;
+        }
+        tournament.finishTournament();
+        enterPhase(GamePhase.FINISHED, now + BalanceConfig.TOURNAMENT_FINISHED_MILLIS);
+    }
+
     public synchronized void removePlayer(Player player) {
         TournamentParticipation participant = stillPlayingParticipantOf(player);
         int index = playerList.indexOf(player);
@@ -239,8 +260,7 @@ public class Lobby {
                     allDone = true;
                 }
                 if (allDone && tournament.getCurrentBracket().size() == 1) {
-                    tournament.finishTournament();
-                    enterPhase(GamePhase.FINISHED, now + 60000L);
+                    finishTournamentIfFinalDecided(now);
                 }
                 if (allDone && tournament.getCurrentBracket().size() > 1) {
                     // Without the pause the next round would start in the same tick: the clients
