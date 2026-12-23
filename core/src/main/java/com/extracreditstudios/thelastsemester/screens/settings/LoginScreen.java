@@ -4,6 +4,9 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.utils.JsonReader;
@@ -39,6 +42,11 @@ public class LoginScreen extends AuthScreen {
     private Table loginButton;
     private Table registerLink;
 
+    // Fehlermeldungen im Eingaebefeld anzeigen
+    private Label usernameError;
+    private Label passwordError;
+
+
     public LoginScreen(TheLastSemesterGame game) {
         super(game);
     }
@@ -72,10 +80,33 @@ public class LoginScreen extends AuthScreen {
 
 
         Table form = newForm();
-        form.add(usernameField).height(fieldHeight).padBottom(SPACE_1).row();
        // form.add(passwordField).height(fieldHeight).padBottom(SPACE_2).row();
        // form.add(kit.passwordWithEye(passwordField)).height(fieldHeight).padBottom(SPACE_2).row();
-        form.add(kit.passwordWithEye(passwordField)).height(fieldHeight).padBottom(SPACE_2 * 1.5f).row();
+        usernameError = kit.whiteLabel("", ERROR_COLOR, 0.7f);
+        usernameError.setVisible(false);
+
+        Table usernameErrorLayer = new Table();
+        usernameErrorLayer.setTouchable(Touchable.disabled);
+        usernameErrorLayer.bottom().left();
+        usernameErrorLayer.add(usernameError).padLeft(24).padBottom(4);
+
+        Stack usernameStack = new Stack();
+        usernameStack.add(usernameField);
+        usernameStack.add(usernameErrorLayer);
+
+        form.add(usernameStack).height(fieldHeight).padBottom(SPACE_1).row();
+        passwordError = kit.whiteLabel("", ERROR_COLOR, 0.7f);
+        passwordError.setVisible(false);
+
+        Table passwordErrorLayer = new Table();
+        passwordErrorLayer.setTouchable(Touchable.disabled);
+        passwordErrorLayer.bottom().left();
+        passwordErrorLayer.add(passwordError).padLeft(24).padBottom(4);
+
+        Stack pwStack = kit.passwordWithEye(passwordField);
+        pwStack.add(passwordErrorLayer);
+        form.add(pwStack).height(fieldHeight).padBottom(SPACE_2 * 1.5f).row();
+
         form.add(loginButton).height(heightFor(loginTexture)).padBottom(SPACE_1).row();
 
 
@@ -124,13 +155,22 @@ public class LoginScreen extends AuthScreen {
         String username = usernameField.getText().trim();
         String password = passwordField.getText();
 
-        if (username.isEmpty() || password.isEmpty()) {
-            showMessage("Bitte Name und Passwort eingeben", ERROR_COLOR);
+        if (username.isEmpty()) {
+            usernameError.setText("Please enter your name");
+            usernameError.setVisible(true);
+            passwordError.setVisible(false);
             return;
         }
-        Session.setUsername(username); // MVP: Name für die Lobby merken
-
-        showMessage("Bitte warten...", INFO_COLOR);
+        if (password.isEmpty()) {
+            passwordError.setText("Please enter your password");
+            passwordError.setVisible(true);
+            usernameError.setVisible(false);
+            return;
+        }
+        usernameError.setVisible(false);
+        passwordError.setVisible(false);
+        Session.setUsername(username);
+       // showMessage("Please wait...", INFO_COLOR);
         setBusy(true);
 
         sendLoginRequest(username, password);
@@ -280,13 +320,15 @@ public class LoginScreen extends AuthScreen {
     }
 
     private void onLoginFailed(String message) {
-
         Gdx.app.postRunnable(() -> {
-
-            statusLabel.setText(
-                "Fehler: " + message
-            );
-
+            if (message.contains("Verbindung") || message.contains("Serverfehler") || message.contains("abgebrochen")) {
+                statusLabel.setText(message);
+                passwordError.setVisible(false);
+            } else {
+                passwordError.setText("Wrong username or password");
+                passwordError.setVisible(true);
+            }
+            usernameError.setVisible(false);
             setBusy(false);
         });
     }
