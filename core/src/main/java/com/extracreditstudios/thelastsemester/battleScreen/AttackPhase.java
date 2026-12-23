@@ -26,8 +26,8 @@ public class AttackPhase {
     private final PerkAnimation perkAnimation;
     private final TurnLabel turnLabel;
 
-    // turn number of the events that were already played (so nothing is animated twice)
-    private int playedTurn = -1;
+    // turn number + status of the events that were already played (so nothing is animated twice)
+    private String playedKey = "";
     // time (ms) when the attack animations of the last turn are over
     private long playbackEnd = 0L;
 
@@ -43,11 +43,12 @@ public class AttackPhase {
     // plays the events of a snapshot, but only once per turn
     // (the server keeps sending them until the next turn)
     public void playIfNew(MatchDTO m) {
+        String key = m.turnNumber() + "|" + m.status();
         if (m.lastTurnEvents() == null || m.lastTurnEvents().isEmpty()
-            || m.turnNumber() == playedTurn) {
+            || key.equals(playedKey)) {
             return;
         }
-        playedTurn = m.turnNumber();
+        playedKey = key;
         play(m);
     }
 
