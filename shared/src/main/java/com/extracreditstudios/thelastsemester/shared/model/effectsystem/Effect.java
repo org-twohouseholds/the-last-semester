@@ -1,7 +1,9 @@
 package com.extracreditstudios.thelastsemester.shared.model.effectsystem;
 
 import com.extracreditstudios.thelastsemester.shared.model.CharacterInstance;
+import com.extracreditstudios.thelastsemester.shared.model.Lobby;
 import com.extracreditstudios.thelastsemester.shared.model.Match;
+import com.extracreditstudios.thelastsemester.shared.model.Player;
 
 public record Effect(String name, String description, EffectType type, EffectTiming timing, int turnDuration,
                      double value) {
@@ -40,6 +42,16 @@ public record Effect(String name, String description, EffectType type, EffectTim
             case DMG_REDUCTION:
                 source.setDmgReduction((source.getDmgReduction() * this.value));
                 break;
+        }
+
+        Lobby lobby =source.getTournamentParticipation().getPlayer().getLobby();
+        if(lobby == null || lobby.getTournament() == null){
+            return;
+        }
+
+        Match match = lobby.getTournament().getCurrentMatchFromTournamentParticipant(source.getTournamentParticipation());
+        if(match != null) {
+            match.addEffectToLastTurtEvents(source.getTournamentParticipation(), target.getTournamentParticipation());
         }
     }
 }

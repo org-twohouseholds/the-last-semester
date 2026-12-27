@@ -8,7 +8,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.BracketMatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
-import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -147,12 +147,12 @@ public class Match {
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
         Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
         executeAction(first, second);
-        applyAfterAbilityEffects(first, second);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
 
         if (!second.getCharacterInstance().isDefeated()) {
             Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
             executeAction(second, first);
-            applyAfterAbilityEffects(second, first);
+            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
         }
         pendingActions.clear();
 
@@ -261,7 +261,7 @@ public class Match {
         }
         lastTurnEvents.add(new TurnEventDTO(
             lastTurnEvents.size(),
-            EventType.DAMAGE,
+            null, //Bei Abilities muss kein EffectType angegeben werden, da je Ability sowiso einzeln Animiert wird über den Namen
             actor.getPlayer().getPlayerId().toString(),
             target.getPlayer().getPlayerId().toString(),
             ability.name(),
@@ -272,42 +272,17 @@ public class Match {
     }
 
     /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
-    private void applyAfterAbilityEffects(TournamentParticipation actor,
-                                            TournamentParticipation opponent) {
-        CharacterInstance source = actor.getCharacterInstance();
-        CharacterInstance target = opponent.getCharacterInstance();
-        if (source.isDefeated() || target.isDefeated()) {
-            return;
-        }
-
+    public void addEffectToLastTurtEvents(TournamentParticipation actor,
+                                          TournamentParticipation opponent) {
         Ability ability = pendingActions.get(actor);
-        int hpBefore = source.getCurrentHP();
-        int energyBefore = source.getCurrentEnergy();
-
-        Lobby.effectSystem.applyEffects(source, target, EffectTiming.AFTER_ABILITY);
 
         String actorId = actor.getPlayer().getPlayerId().toString();
+
         for (String effectName : ability.effects()) {
             Effect effect = Lobby.effectSystem.getRegistry().getEffect(effectName);
-            if (effect.timing() != EffectTiming.AFTER_ABILITY) {
-                continue;
-            }
-
-            EventType type;
-            int amount;
-            if (effect.type() == EffectType.HEAL) {
-                type = EventType.HEAL;
-                amount = source.getCurrentHP() - hpBefore;
-            } else if (effect.type() == EffectType.ENERGY_GAIN) {
-                type = EventType.ENERGY_GAIN;
-                amount = source.getCurrentEnergy() - energyBefore;
-            } else {
-                continue;
-            }
-
             lastTurnEvents.add(new TurnEventDTO(
-                lastTurnEvents.size(), type, actorId, actorId, ability.name(),
-                amount, source.getCurrentHP(), source.getCurrentEnergy()
+                lastTurnEvents.size(), effect.type(), actorId, actorId, null,
+                effect.value(), actor.getCharacterInstance().getCurrentHP(), actor.getCharacterInstance().getCurrentEnergy()
             ));
         }
 }

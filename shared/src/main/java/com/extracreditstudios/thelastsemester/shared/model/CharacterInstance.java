@@ -21,6 +21,7 @@ public class CharacterInstance {
     private int maxEnergy;
     private double dmgAmplification;
     private double dmgReduction;
+    private TournamentParticipation tournamentParticipation;
 
     public CharacterInstance(Character character) {
         this.character = character;
@@ -190,5 +191,13 @@ public class CharacterInstance {
         this.maxEnergy = maxEnergy;
     }
 
+    //Dieser Setter sollte nur von dem TournamentParticipation Konstruktor aufgerufen werden
+    public void setTournamentParticipation(TournamentParticipation tournamentParticipation) {
+        this.tournamentParticipation = tournamentParticipation;
+    }
+
+    public TournamentParticipation getTournamentParticipation(){
+        return this.tournamentParticipation;
+    }
 
 }
