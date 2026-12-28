@@ -7,6 +7,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,8 +76,10 @@ public class AttackPhase {
                 hitsOpponent.add(false);
                 i = keys.size() - 1;
             }
-            if (e.type() == EventType.DAMAGE) {
-                damages.set(i, damages.get(i) + e.amount());
+            //effektType == null => is Ability => amount = dmg (Alles was kein damage macht wie Heals, Energy_Gains etc. werden über effects abgebildet)
+            //Zusätzlich gibt es Effects die damage machen können
+            if ( (e.type() == null && e.amount() > 0) || e.type() == EffectType.DMG ) {
+                damages.set(i, damages.get(i) + ((int) e.amount()));
                 hitsOpponent.set(i, true);
             }
         }
