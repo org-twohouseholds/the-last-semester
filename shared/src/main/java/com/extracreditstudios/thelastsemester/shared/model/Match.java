@@ -245,6 +245,7 @@ public class Match {
         if(actor.getCharacterInstance().isDefeated() ||  target.getCharacterInstance().isDefeated()) {
             return;
         }
+
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
 
@@ -256,9 +257,9 @@ public class Match {
 
             defender.takeDamage(damage, actor.getCharacterInstance());
 
-            Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
-            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
         }
+
+        //has to be added for every Ability, not just the ones that deal damage
         lastTurnEvents.add(new TurnEventDTO(
             lastTurnEvents.size(),
             null, //Bei Abilities muss kein EffectType angegeben werden, da je Ability sowiso einzeln Animiert wird über den Namen
@@ -269,6 +270,12 @@ public class Match {
             target.getCharacterInstance().getCurrentHP(),
             target.getCharacterInstance().getCurrentEnergy()
         ));
+
+        //Has to be after ability is added to lastTurnEvents
+        if (ability.baseDamage() != 0) {
+            Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
+            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
+        }
     }
 
     // Passive effects can trigger after pendingActions has been cleared.
