@@ -31,6 +31,7 @@ import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -84,6 +85,7 @@ class TrophyTest {
             server.stop();
         }
         serverLobbies().clear();
+        serverPlayers().clear();
     }
 
     @BeforeEach
@@ -93,6 +95,7 @@ class TrophyTest {
              Statement statement = connection.createStatement()) {
             statement.executeUpdate("TRUNCATE TABLE account");
         }
+        serverPlayers().clear();
     }
 
     @Test
@@ -102,9 +105,8 @@ class TrophyTest {
         Account firstAccount = AccountStore.getAccount(dataSource, "first_trophy_user");
         Account secondAccount = AccountStore.getAccount(dataSource, "second_trophy_user");
 
-        assertTrue(AccountStore.incrementTrophies(dataSource, secondAccount.id()));
-        assertTrue(AccountStore.incrementTrophies(dataSource, secondAccount.id()));
-
+        assertTrue(AccountStore.setTrophyCount(dataSource, secondAccount.id(), secondAccount.trophyCount()+1));
+        assertTrue(AccountStore.setTrophyCount(dataSource, secondAccount.id(), 2));
         HttpResponse<String> firstResponse = getTrophyCount(firstToken);
         JsonNode firstBody = JSON.readTree(firstResponse.body());
         assertEquals(200, firstResponse.statusCode());
@@ -135,7 +137,7 @@ class TrophyTest {
 
     @Test
     void incrementingMissingAccountReturnsFalseAndReadingItReturnsNotFound() throws Exception {
-        assertFalse(AccountStore.incrementTrophies(dataSource, Long.MAX_VALUE));
+        assertFalse(AccountStore.setTrophyCount(dataSource, Long.MAX_VALUE, 2));
         assertThrows(NotFoundResponse.class,
                 () -> AccountStore.getTrophyCount(dataSource, Long.MAX_VALUE));
     }
@@ -328,7 +330,14 @@ class TrophyTest {
         assertEquals(1, trophyCount(sessionToken));
     }
 
-    private static Lobby finishedLobby(long accountId) {
+    @SuppressWarnings("unchecked")
+    private static Map<Long, Player> serverPlayers() throws ReflectiveOperationException {
+        Field field = Server.class.getDeclaredField("account2Player");
+        field.setAccessible(true);
+        return (Map<Long, Player>) field.get(null);
+    }
+
+    private static Lobby finishedLobby(long accountId) throws ReflectiveOperationException {
         Lobby lobby = lobbyWithPlayers(accountId);
         Match finalMatch = lobby.getTournament().getCurrentBracket().get(0);
         TournamentParticipation winnerParticipation = finalMatch.getParticipantA().getPlayer()
@@ -360,7 +369,7 @@ class TrophyTest {
         return lobby;
     }
 
-    private static Lobby lobbyWithPlayers(long accountId) {
+    private static Lobby lobbyWithPlayers(long accountId) throws ReflectiveOperationException {
         // 2 places, so the only match in the first round is the final
         Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false, 2);
         Player winner = new Player(accountId, "tournament_winner");
@@ -370,6 +379,7 @@ class TrophyTest {
         lobby.addPlayer(winner);
         lobby.addPlayer(opponent);
         lobby.startTournament();
+        serverPlayers().put(accountId, winner);
         return lobby;
     }
 
