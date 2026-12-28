@@ -286,8 +286,6 @@ public class Server {
                     .orElseThrow(() -> new NotFoundResponse("Match not found"));
                 participant = participantOf(match, account.id());
             }
-
-            // Muss, weil Thread wie mehrere HTTP Anfragen funktionieren
             synchronized (match) {
                 if (request.turn() != match.getTurnNumber()) {
                     throw new ConflictResponse("The requested turn is no longer current");
@@ -306,20 +304,31 @@ public class Server {
         });
     }
 
+    private record AccountPlayer(Account account, Player player) {}
+
+    private static AccountPlayer getOrCreatePlayerFromAccount(Context ctx, DataSource ds) throws SQLException {
+        String sessionToken = checkAndGetSessionToken(ctx);
+        String sessionTokenHash = SessionTokens.hash(sessionToken);
+        Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
+        Player player = account2Player.computeIfAbsent(account.id(), id -> {
+            Player newPlayer = new Player(account.id(), account.username());
+            newPlayer.setTrophyCount(account.trophyCount());
+            return newPlayer;
+        });
+        return new AccountPlayer(account, player);
+    }
+
     private static void setupCreatePrivateLobby(Javalin server, DataSource ds) {
         server.post("/api/lobby/create", ctx -> {
-            String sessionToken = checkAndGetSessionToken(ctx);
-            String sessionTokenHash = SessionTokens.hash(sessionToken);
-            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            AccountPlayer accountPlayer = getOrCreatePlayerFromAccount(ctx, ds);
             LobbyDTO snapshot;
             synchronized (lobbies) {
-                if(player.getLobby() != null) {
+                if(accountPlayer.player().getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
                 }
-                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(accountPlayer.account().selected_character_id());
                 Lobby lobby = createLobby(true);
-                joinLobby(player, lobby, characterInstance);
+                joinLobby(accountPlayer.player(), lobby, characterInstance);
                 snapshot = lobby.toLobbyDto();
             }
             ctx.json(snapshot);
@@ -391,12 +400,9 @@ public class Server {
 
     private static void setupJoinLobby(Javalin server, DataSource ds) {
         server.post("/api/lobby/join", ctx -> {
-            String sessionToken = checkAndGetSessionToken(ctx);
-            String sessionTokenHash = SessionTokens.hash(sessionToken);
-            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            AccountPlayer accountPlayer = getOrCreatePlayerFromAccount(ctx, ds);
             synchronized (lobbies) {
-                if (player.getLobby() != null) {
+                if (accountPlayer.player().getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
                 }
                 Lobby lobby = lobbies.stream()
@@ -405,8 +411,8 @@ public class Server {
                     .filter(l -> !l.isPrivate())
                     .findFirst()
                     .orElseGet(() -> createLobby(false));
-                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
-                joinLobby(player, lobby, characterInstance);
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(accountPlayer.account().selected_character_id());
+                joinLobby(accountPlayer.player(), lobby, characterInstance);
             }
             ctx.status(204);
         });
@@ -414,13 +420,10 @@ public class Server {
 
     private static void setupJoinLobbyViaId(Javalin server, DataSource ds) {
         server.post("/api/lobby/{lobbyId}/join", ctx -> {
-            String sessionToken = checkAndGetSessionToken(ctx);
-            String sessionTokenHash = SessionTokens.hash(sessionToken);
-            Account account = AccountStore.getAccountBySessionTokenHash(ds, sessionTokenHash);
-            Player player = account2Player.computeIfAbsent(account.id(), id -> new Player(account.id(), account.username()));
+            AccountPlayer accountPlayer = getOrCreatePlayerFromAccount(ctx, ds);
             String lobbyId = ctx.pathParam("lobbyId");
             synchronized (lobbies) {
-                if (player.getLobby() != null) {
+                if (accountPlayer.player().getLobby() != null) {
                     throw new ConflictResponse("Already in a lobby");
                 }
                 Lobby lobby = lobbies.stream().filter(l -> l.getLobbyID().equals(lobbyId))
@@ -431,8 +434,8 @@ public class Server {
                 if(lobby.getPlayerList().size() >= lobby.getMaxPlayers()) {
                     throw new ConflictResponse("Lobby is already full");
                 }
-                CharacterInstance characterInstance = GameContent.newCharacterInstance(account.selected_character_id());
-                joinLobby(player, lobby, characterInstance);
+                CharacterInstance characterInstance = GameContent.newCharacterInstance(accountPlayer.account().selected_character_id());
+                joinLobby(accountPlayer.player(), lobby, characterInstance);
             }
             ctx.status(204);
         });
@@ -488,11 +491,16 @@ public class Server {
     private static void awardTrophy(DataSource ds, long accountId) {
         trophyAwardExecutor.execute(() -> {
             try {
-                if (!AccountStore.incrementTrophies(ds, accountId)) {
+                Player player = account2Player.get(accountId);
+                int trophyCount = player.getTrophyCount() + 1;
+                if (!DBHelper.runWithRetry(() -> AccountStore.setTrophyCount(ds, accountId, trophyCount))) {
                     System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
                         "Could not award tournament trophy: account " + accountId + " not found");
                 }
-            } catch (SQLException e) {
+                else{
+                    player.setTrophyCount(trophyCount);
+                }
+            } catch (SQLException | RuntimeException e ) {
                 System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
                     "Could not persist tournament trophy for account " + accountId, e);
             }
