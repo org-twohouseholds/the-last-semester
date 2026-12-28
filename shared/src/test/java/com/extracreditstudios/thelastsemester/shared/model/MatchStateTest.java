@@ -7,12 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.extracreditstudios.thelastsemester.shared.data.GameContent;
-import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
-import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 
-import java.util.ArrayList;
+import org.junit.jupiter.api.BeforeEach;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -20,20 +20,28 @@ import org.junit.jupiter.api.Test;
 class MatchStateTest {
     private final Ability basic = new Ability("Basic", 10, 0, 5, List.of(), "description", 2 );
     private final Ability perk = new Ability("Own Perk", 20, 5, 9, List.of(), "description", 2 );
-    private final TournamentParticipation alice = fighter("Alice");
-    private final TournamentParticipation bob = fighter("Bob");
-    private final List<TournamentParticipation> participations = setUpLobby();
-    private final EffectSystem effectSystem = new EffectSystem();
-    private final Lobby lobby = new Lobby("LOBBY_ID", 20000L, false);
-    private final Tournament tournament = new Tournament(participations, lobby);
-    private final Match match = new Match(alice, bob, tournament);
-    private long currentTime = System.currentTimeMillis();
+    private TournamentParticipation alice;
+    private TournamentParticipation bob;
+    private Lobby lobby;
+    private Tournament tournament;
+    private Match match;
+    private final long currentTime = System.currentTimeMillis();
 
-    private List<TournamentParticipation> setUpLobby(){
-        List<TournamentParticipation>  participations = new ArrayList<>();
-        participations.add(alice);
-        participations.add(bob);
-        return participations;
+    @BeforeEach
+    void setUpLobby() {
+        lobby = new Lobby("LOBBY_ID", 20000L, false, 2);
+        for (String name : List.of("Alice", "Bob")) {
+            Player player = new Player(null, name);
+            player.setLobby(lobby);
+            player.setCharacterInstance(new CharacterInstance(new Character("Test", 100, 50, basic)));
+            lobby.addPlayer(player);
+        }
+        lobby.startTournament();
+        lobby.setPhase(GamePhase.FIGHT);
+        tournament = lobby.getTournament();
+        alice = tournament.getParticipants().get(0);
+        bob = tournament.getParticipants().get(1);
+        match = tournament.getCurrentBracket().get(0);
     }
 
     private TournamentParticipation fighter(String name) {
@@ -134,11 +142,12 @@ class MatchStateTest {
     @Test
     void mensaSpecialReportsDamageThenActualSelfHealing() {
         List<TurnEventDTO> events = playAgainstBasic(equipShopAbility("Mensa Special"));
-        assertEquals(List.of(EventType.DAMAGE, EventType.DAMAGE, EventType.HEAL),
-            events.stream().map(TurnEventDTO::type).toList());
+        assertEquals(3, events.size());
+        assertEquals("Basic", events.get(0).abilityName());
+        assertEquals("Mensa Special", events.get(1).abilityName());
         String aliceId = alice.getPlayer().getPlayerId().toString();
-        assertEquals(new TurnEventDTO(2, EventType.HEAL, aliceId, aliceId,
-            "Mensa Special", 10, 100, 46), events.get(2));
+        assertEquals(new TurnEventDTO(2, EffectType.HEAL, aliceId, aliceId,
+            null, 10, 100, 46), events.get(2));
     }
 
     @Test
@@ -147,15 +156,33 @@ class MatchStateTest {
         playAgainstBasic(equipShopAbility("Power Nap")); // Spend four energy.
         for (int expectedGain : List.of(4, 0)) {
             List<TurnEventDTO> events = playAgainstBasic(drink);
-            TurnEventDTO gain = events.stream().filter(e -> e.type() == EventType.ENERGY_GAIN)
+            TurnEventDTO gain = events.stream().filter(e -> e.type() == EffectType.ENERGY_GAIN)
                 .findFirst().orElseThrow();
             String aliceId = alice.getPlayer().getPlayerId().toString();
             assertEquals(aliceId, gain.actorId());
             assertEquals(aliceId, gain.targetId());
-            assertEquals(drink.name(), gain.abilityName());
+            assertNull(gain.abilityName());
+            assertTrue(events.stream().anyMatch(e -> drink.name().equals(e.abilityName())));
             assertEquals(expectedGain, gain.amount());
             assertEquals(50, gain.targetEnergyAfter());
         }
+    }
+
+    @Test
+    void powerNapRecordsEachEffectOnce() {
+        List<TurnEventDTO> events = playAgainstBasic(equipShopAbility("Power Nap"));
+        assertEquals("Power Nap", events.get(1).abilityName());
+        assertEquals(List.of(EffectType.DMG_AMPLIFICATION, EffectType.HEAL),
+            events.stream().skip(2).map(TurnEventDTO::type).toList());
+    }
+
+    @Test
+    void turnEndRegenerationWorksAfterChoicesAreCleared() {
+        alice.getCharacterInstance().putActiveEffect(new ActiveEffect("Energy Regeneration", -1));
+        alice.getCharacterInstance().addPerk(perk);
+        List<TurnEventDTO> events = playAgainstBasic(perk);
+        assertEquals(EffectType.ENERGY_GAIN, events.get(2).type());
+        assertTrue(events.get(2).amount() > 0);
     }
 
     @Test
