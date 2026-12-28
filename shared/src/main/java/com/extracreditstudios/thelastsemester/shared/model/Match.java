@@ -271,21 +271,16 @@ public class Match {
         ));
     }
 
-    /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
-    public void addEffectToLastTurtEvents(TournamentParticipation actor,
-                                          TournamentParticipation opponent) {
-        Ability ability = pendingActions.get(actor);
-
-        String actorId = actor.getPlayer().getPlayerId().toString();
-
-        for (String effectName : ability.effects()) {
-            Effect effect = Lobby.effectSystem.getRegistry().getEffect(effectName);
-            lastTurnEvents.add(new TurnEventDTO(
-                lastTurnEvents.size(), effect.type(), actorId, actorId, null,
-                effect.value(), actor.getCharacterInstance().getCurrentHP(), actor.getCharacterInstance().getCurrentEnergy()
-            ));
-        }
-}
+    // Passive effects can trigger after pendingActions has been cleared.
+    public synchronized void recordEffect(TournamentParticipation actor, TournamentParticipation recipient,
+                                          EffectType type, double amount) {
+        CharacterInstance affected = recipient.getCharacterInstance();
+        lastTurnEvents.add(new TurnEventDTO(
+            lastTurnEvents.size(), type, actor.getPlayer().getPlayerId().toString(),
+            recipient.getPlayer().getPlayerId().toString(), null, amount,
+            affected.getCurrentHP(), affected.getCurrentEnergy()
+        ));
+    }
 
     public static int calculateDamage(CharacterInstance actor, CharacterInstance target, double value) {
         return (int) (actor.getDmgAmplification() * target.getDmgReduction() * value);
