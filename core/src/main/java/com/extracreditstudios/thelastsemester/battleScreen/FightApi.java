@@ -225,7 +225,7 @@ public final class FightApi {
             e.getString("actorId", null),
             e.getString("targetId", null),
             e.getString("abilityName", ""),
-            e.getInt("amount", 0),
+            e.getDouble("amount", 0),
             e.getInt("targetHpAfter", 0),
             e.getInt("targetEnergyAfter", 0)
         );
