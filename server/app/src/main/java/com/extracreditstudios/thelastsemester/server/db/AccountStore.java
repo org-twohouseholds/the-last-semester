@@ -131,7 +131,7 @@ public class AccountStore {
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
                 return new Account(rs.getLong("id"), rs.getString("username"), rs.getString("password_hash"),
-                    rs.getString("session_token_hash"), rs.getInt("selected_character_id"));
+                    rs.getString("session_token_hash"), rs.getInt("selected_character_id"), rs.getInt("trophy_count"));
             }
         }
         throw new NotFoundResponse("Account with username: " + username + " not found");
@@ -145,7 +145,7 @@ public class AccountStore {
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return new Account(rs.getLong("id"), rs.getString("username"), rs.getString("password_hash"),
-                        rs.getString("session_token_hash"), rs.getInt("selected_character_id"));
+                        rs.getString("session_token_hash"), rs.getInt("selected_character_id"), rs.getInt("trophy_count"));
                 }
             }
         }
@@ -166,11 +166,12 @@ public class AccountStore {
         throw new NotFoundResponse("Account not found");
     }
 
-    public static boolean incrementTrophies(DataSource ds, long accountId) throws SQLException {
+    public static boolean setTrophyCount(DataSource ds, long accountId, int trophyCount) throws SQLException {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
-                 "UPDATE account SET trophy_count = trophy_count + 1 WHERE id = ?")) {
-            ps.setLong(1, accountId);
+                 "UPDATE account SET trophy_count = ? WHERE id = ?")) {
+            ps.setInt(1, trophyCount);
+            ps.setLong(2, accountId);
             return ps.executeUpdate() == 1;
         }
     }

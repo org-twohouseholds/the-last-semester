@@ -6,6 +6,7 @@ public class Player {
     private Long accountId;
     private final UUID playerId = UUID.randomUUID();
     private String username;
+    private int trophyCount;
 
     private CharacterInstance characterInstance;
     private boolean bot;
@@ -52,6 +53,14 @@ public class Player {
 
     public void setLobby(Lobby lobby) {
         this.lobby = lobby;
+    }
+
+    public int getTrophyCount() {
+        return trophyCount;
+    }
+
+    public void setTrophyCount(int trophyCount) {
+        this.trophyCount = trophyCount;
     }
 
     public void setCharacterInstance(CharacterInstance characterInstance) {
