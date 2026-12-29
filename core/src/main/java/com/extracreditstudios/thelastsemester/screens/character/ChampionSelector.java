@@ -1,9 +1,12 @@
 package com.extracreditstudios.thelastsemester.screens.character;
 
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Cell;
@@ -29,6 +32,7 @@ public class ChampionSelector extends Table {
 
     private static final float START_WIDTH = 280f;
     private static final float START_HEIGHT = 260f;
+    private static final float MIN_SWIPE_DISTANCE = 40f; // 10 % der normalen Bühnenbreite
     private static final float ARROW_SIZE = 44f;
     private static final float ARROW_DISTANCE = 12f; // Abstand zwischen Pfeil und Charakter
 
@@ -71,11 +75,13 @@ public class ChampionSelector extends Table {
         championImage.setScaling(Scaling.fit); // ohne Verzerrung
         championImage.setTouchable(Touchable.disabled);
 
+        Runnable previous = () -> select(selectedIndex - 1);
+        Runnable next = () -> select(selectedIndex + 1);
+        championView.setTouchable(Touchable.enabled);
+        championView.addListener(swipeListener(previous, next));
 
-        championView.setTouchable(Touchable.disabled);
-
-        Button left = arrowButton(arrowTexture, !arrowPointsLeft, () -> select(selectedIndex - 1));
-        Button right = arrowButton(arrowTexture, arrowPointsLeft, () -> select(selectedIndex + 1));
+        Button left = arrowButton(arrowTexture, !arrowPointsLeft, previous);
+        Button right = arrowButton(arrowTexture, arrowPointsLeft, next);
 
         leftCell = add(left).size(ARROW_SIZE);
         championCell = add((Actor) championView)
@@ -85,6 +91,37 @@ public class ChampionSelector extends Table {
         rightCell = add(right).size(ARROW_SIZE);
 
         showSelected();
+    }
+
+    static InputListener swipeListener(Runnable previous, Runnable next) {
+        return new InputListener() {
+            private float startX;
+            private float startY;
+
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                if (pointer != 0 || button != Input.Buttons.LEFT) {
+                    return false;
+                }
+                startX = x;
+                startY = y;
+                return true;
+            }
+
+            @Override
+            public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
+                float dx = x - startX;
+                if (event.isTouchFocusCancel() || Math.abs(dx) < MIN_SWIPE_DISTANCE
+                    || Math.abs(dx) <= Math.abs(y - startY)) {
+                    return;
+                }
+                if (dx < 0) {
+                    next.run();
+                } else {
+                    previous.run();
+                }
+            }
+        };
     }
 
     public void setSelectionListener(SelectionListener listener) {
