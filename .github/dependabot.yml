@@ -1,11 +1,15 @@
 version: 2
 updates:
   - package-ecosystem: gradle
-    directory: /
+    # server/app has its own build.gradle.kts that the root scan misses.
+    directories: ["/", "/server/app"]
     target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Only used for GraalVM native builds, which are off (enableGraalNative=false).
+      - dependency-name: "org.graalvm.buildtools.native*"
     groups:
       gradle-minor-and-patch:
         update-types: [minor, patch]
@@ -24,3 +28,7 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # The project targets Java 17; keep the runtime on 17.
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
