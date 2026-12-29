@@ -179,6 +179,10 @@ public class Lobby {
             return;
         }
         playerList.remove(player);
+        if (isShowingBotRoster()) {
+            // Keep the lobby full without restarting the countdown when someone quits.
+            fillWithBots();
+        }
     }
 
     // the player's place in the running tournament, or null if there is none or they are already out
@@ -200,7 +204,11 @@ public class Lobby {
         }
     }
 
-    public void startTournament() {
+    private boolean isShowingBotRoster() {
+        return phase == GamePhase.LOBBY && playerList.stream().anyMatch(Player::isBot);
+    }
+
+    private void fillWithBots() {
         while (playerList.size() < maxPlayers) {
             // a random name nobody in the lobby has, so bots look like real players
             List<String> taken = playerList.stream().map(Player::getUsername).toList();
@@ -211,6 +219,10 @@ public class Lobby {
             bot.setCharacterInstance(GameContent.newCharacterInstance(characterId));
             playerList.add(bot);
         }
+    }
+
+    public void startTournament() {
+        fillWithBots();
         List<TournamentParticipation> participants = this.playerList.stream()
             .map(player -> new TournamentParticipation(player.getCharacterInstance(), player)).toList();
         this.tournament = new Tournament(participants, this);
@@ -234,14 +246,18 @@ public class Lobby {
 
             case LOBBY:
                 boolean isFull = playerList.size() >= maxPlayers;
-                if (isFull || now >= deadlineMillis) {
-                    if (playerList.isEmpty()) {
-                        finished = true;
-                        break;
-                    }
+                if (now < deadlineMillis && (!isFull || isShowingBotRoster())) {
+                    break;
+                }
+                if (playerList.isEmpty()) {
+                    finished = true;
+                } else if (!isFull) {
+                    fillWithBots();
+                    enterPhase(GamePhase.LOBBY, now + BalanceConfig.LOBBY_BOT_PREVIEW_MILLIS);
+                } else {
                     startTournament();
                     enterAnimation(GamePhase.SHOP, now, BalanceConfig.ANIMATION_TO_SHOP_MILLIS);
-                } // else wird vom Server Player hinzugefügt oder entfernt
+                }
                 break;
 
             case FIGHT:
