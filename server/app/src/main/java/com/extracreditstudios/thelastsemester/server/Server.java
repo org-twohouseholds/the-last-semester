@@ -493,12 +493,10 @@ public class Server {
             try {
                 Player player = account2Player.get(accountId);
                 int trophyCount = player.getTrophyCount() + 1;
+                player.setTrophyCount(trophyCount);
                 if (!DBHelper.runWithRetry(() -> AccountStore.setTrophyCount(ds, accountId, trophyCount))) {
                     System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
                         "Could not award tournament trophy: account " + accountId + " not found");
-                }
-                else{
-                    player.setTrophyCount(trophyCount);
                 }
             } catch (SQLException | RuntimeException e ) {
                 System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,

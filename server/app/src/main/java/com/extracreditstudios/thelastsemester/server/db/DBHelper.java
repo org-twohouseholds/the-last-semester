@@ -27,7 +27,7 @@ public class DBHelper {
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     System.getLogger(DBHelper.class.getName()).log(System.Logger.Level.ERROR,
-                        "Retry-Thread was interrupted.", e);
+                        "Retry-Thread was interrupted.", interrupted);
                     throw e;
                 }
                 delayMs *=2;
