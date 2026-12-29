@@ -46,8 +46,7 @@ public class TournamentBracket {
     private static final Color TEXT_COLOR =
         new Color(67f / 255f, 75f / 255f, 46f / 255f, 1f);
 
-    private static final Color GOLD_LINE =
-        new Color(0xC8 / 255f, 0xA8 / 255f, 0x50 / 255f, 1f);
+    private static final Color HIGHLIGHT_COLOR = Color.valueOf("1244D4");
 
     private static final float FRAME_W = 430f;
     private static final float FRAME_H = 932f;
@@ -73,7 +72,7 @@ public class TournamentBracket {
     private SceneView scene;
     private int myPairIndex = -1;
 
-    private ArrayList<Image> goldLines = new ArrayList<>();
+    private ArrayList<Image> highlightedLines = new ArrayList<>();
 
     private DesignKit storedKit;
     private Table[] cardActors;
@@ -167,7 +166,7 @@ public class TournamentBracket {
         Texture nodTex = kit.texture(NOD_FILE);
         Texture greenTex = kit.texture(DesignKit.BUTTON_GREEN);
         Texture lineTex = kit.solidTexture(LINE_COLOR);
-        Texture goldLineTex = kit.solidTexture(GOLD_LINE);
+        Texture highlightTex = kit.solidTexture(HIGHLIGHT_COLOR);
 
         scene = new SceneView(FRAME_W, FRAME_H, bgTex);
         cardActors = new Table[count];
@@ -223,16 +222,16 @@ public class TournamentBracket {
 
         // Linien und Nodes (delegiert)
         BracketLineDrawer lineDrawer = new BracketLineDrawer(scene);
-        lineDrawer.draw(kit, lineTex, goldLineTex, nodTex, cx, cy, myPairIndex);
-        goldLines = lineDrawer.getGoldLines();
+        lineDrawer.draw(kit, lineTex, highlightTex, nodTex, cx, cy, myPairIndex);
+        highlightedLines = lineDrawer.getHighlightedLines();
         float finalX = lineDrawer.getFinalX();
         float finalY = lineDrawer.getFinalY();
 
-        // Gold-Linien pulsieren
-        for (Image gl : goldLines) {
-            gl.addAction(Actions.forever(
+        // Eigene Paarung auch während des Pulsierens deutlich hervorheben
+        for (Image line : highlightedLines) {
+            line.addAction(Actions.forever(
                 Actions.sequence(
-                    Actions.alpha(0.3f, 1.2f),
+                    Actions.alpha(0.85f, 1.2f),
                     Actions.alpha(1f, 1.2f)
                 )
             ));
@@ -408,9 +407,9 @@ public class TournamentBracket {
             }
         }
 
-        for (Image gl : goldLines) {
-            gl.clearActions();
-            gl.addAction(Actions.alpha(0.3f, duration));
+        for (Image line : highlightedLines) {
+            line.clearActions();
+            line.addAction(Actions.alpha(0.3f, duration));
         }
 
         if (onDone != null && cardActors != null && cardActors.length > 0 && cardActors[0] != null) {
