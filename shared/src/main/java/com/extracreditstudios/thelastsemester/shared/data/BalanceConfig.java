@@ -60,6 +60,9 @@ public final class BalanceConfig {
 
     public static final double HEAL_ON_ATTACK_ALCOHOLIC = 6;
 
+    /** Time to see the full lobby after bots join, allowing for one-second client polls. */
+    public static final long LOBBY_BOT_PREVIEW_MILLIS = 3000L;
+
     /** Length of the shop phase in milliseconds. */
     public static final long SHOP_MILLIS = 15000L;
 
