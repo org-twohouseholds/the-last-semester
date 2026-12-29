@@ -123,16 +123,24 @@ public class FinaleBracket {
             GameCharacter character = players[i].character();
             Texture charTex = kit.texture(character.imagePath());
 
+            float extraLift = 20f;
+            float sizeReduce = 0f;
+            String path = character.imagePath().toLowerCase();
+            if (path.contains("alcoholic") || path.contains("hacker") || path.contains("esoteric")) {
+                extraLift = 10f;
+                sizeReduce = 20f;
+            }
+
             Image avatar = new Image(charTex);
             avatar.setScaling(Scaling.fit);
             avatar.setTouchable(Touchable.disabled);
             scene.add(avatar);
 
-            float avatarH = fpH + 60f;
-            float avatarW = fpW + 60f;
+            float avatarH = fpH + 60f - sizeReduce;
+            float avatarW = fpW + 60f - sizeReduce;
 
             float avatarBottom = panelCy + fpH / 2f + 10f;
-            float avatarCy = avatarBottom - avatarH / 2f + 30f;
+            float avatarCy = avatarBottom - avatarH / 2f + 30f - extraLift;
 
             scene.placeCentered(avatar, cardCxArr[i], avatarCy, avatarW, avatarH);
 

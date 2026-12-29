@@ -120,6 +120,29 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void wrongDeletePasswordsAtLengthLimitsReturnForbidden() throws Exception {
+        String token = JSON.readTree(login(USERNAME, PASSWORD).body()).get("session_token").asText();
+        for (int length : new int[]{15, 128}) {
+            String password = "x".repeat(length);
+            for (String path : new String[]{"/api/account/delete", "/api/account/delete-with-credentials"}) {
+                String username = path.endsWith("credentials") ? "\"username\":\"" + USERNAME + "\"," : "";
+                HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
+                    .header("protocol-version", Protocol.VERSION)
+                    .header("Authorization", "Bearer " + token)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                        "{" + username + "\"password\":\"" + password + "\"}"))
+                    .build();
+                HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    request, HttpResponse.BodyHandlers.ofString());
+
+                assertEquals(403, response.statusCode(), path);
+                assertFalse(response.body().contains(password), path);
+            }
+        }
+    }
+
+    @Test
     void wrongPasswordReturnsUnauthorized() throws Exception {
         HttpResponse<String> response =
             login(USERNAME, "WrongPassword123!");

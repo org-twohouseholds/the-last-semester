@@ -22,21 +22,22 @@ class LobbyShopTest {
     @Test
     void aFullLobbyEntersShopAndPollingKeepsEachPlayersOffersStable() {
         long now = System.currentTimeMillis();
-        startShop(now);
+        long shopStart = startShop(now);
+
 
         assertEquals(GamePhase.SHOP, lobby.getPhase());
         ShopDTO initial = lobby.getShopState(alice);
         assertEquals("SHOP_TEST", initial.lobbyId());
-        assertEquals(now + BalanceConfig.SHOP_MILLIS, initial.deadlineMillis().longValue());
+        assertEquals(shopStart + BalanceConfig.SHOP_MILLIS, initial.deadlineMillis().longValue());
         assertEquals(2, initial.offers().size());
         assertNull(initial.selectedOfferIndex());
         assertEquals(initial, lobby.getShopState(alice));
-        lobby.tick(now + 1);
+        lobby.tick(shopStart + 1);
         assertEquals(initial, lobby.getShopState(alice));
         assertThrows(UnsupportedOperationException.class, () -> initial.offers().clear());
 
         ShopDTO bobBefore = lobby.getShopState(bob);
-        assertTrue(lobby.selectShopAbility(alice, initial.stateVersion(), 0, now + 1));
+        assertTrue(lobby.selectShopAbility(alice, initial.stateVersion(), 0, shopStart + 1));
         assertEquals(bobBefore, lobby.getShopState(bob));
         assertNull(initial.selectedOfferIndex());
         assertEquals(Integer.valueOf(0), lobby.getShopState(alice).selectedOfferIndex());
@@ -47,18 +48,18 @@ class LobbyShopTest {
         long now = System.currentTimeMillis();
         assertFalse(lobby.selectShopAbility(alice, 0, 0, now));
         assertThrows(IllegalStateException.class, () -> lobby.getShopState(alice));
-        startShop(now);
+        long shopStart = startShop(now);
 
         ShopDTO initial = lobby.getShopState(alice);
         Player outsider = player("Outsider");
         assertThrows(IllegalArgumentException.class, () -> lobby.getShopState(outsider));
         assertThrows(IllegalArgumentException.class,
-            () -> lobby.selectShopAbility(outsider, initial.stateVersion(), 0, now));
+            () -> lobby.selectShopAbility(outsider, initial.stateVersion(), 0, shopStart));
         assertThrows(IllegalArgumentException.class, () -> lobby.getShopState(null));
 
         long lobbyVersion = lobby.getStateVersion();
-        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion() - 1, 0, now));
-        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion(), -1, now));
+        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion() - 1, 0, shopStart));
+        assertFalse(lobby.selectShopAbility(alice, initial.stateVersion(), -1, shopStart));
         assertFalse(lobby.selectShopAbility(alice, initial.stateVersion(), 0, initial.deadlineMillis()));
         assertEquals(initial, lobby.getShopState(alice));
         assertEquals(lobbyVersion, lobby.getStateVersion());
@@ -66,23 +67,26 @@ class LobbyShopTest {
         assertTrue(lobby.selectShopAbility(alice, initial.stateVersion(), 0, initial.deadlineMillis() - 1));
         assertTrue(lobby.getStateVersion() > lobbyVersion);
         ShopDTO selected = lobby.getShopState(alice);
-        assertFalse(lobby.selectShopAbility(alice, selected.stateVersion(), 1, now));
+        assertFalse(lobby.selectShopAbility(alice, selected.stateVersion(), 1, shopStart));
         assertEquals(selected, lobby.getShopState(alice));
     }
 
     @Test
     void timeoutKeepsConfirmedChoicesAndAssignsOneOfferToTheOtherPlayer() {
         long now = System.currentTimeMillis();
-        startShop(now);
+        long shopStart = startShop(now);
         ShopDTO aliceShop = lobby.getShopState(alice);
         ShopDTO bobShop = lobby.getShopState(bob);
-        assertTrue(lobby.selectShopAbility(alice, aliceShop.stateVersion(), 0, now));
+        assertTrue(lobby.selectShopAbility(alice, aliceShop.stateVersion(), 0, shopStart));
 
         long deadline = aliceShop.deadlineMillis();
         lobby.tick(deadline);
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+        long fightStart = deadline + BalanceConfig.ANIMATION_TO_FIGHT_MILLIS;
+        lobby.tick(fightStart);
 
         assertEquals(GamePhase.FIGHT, lobby.getPhase());
-        assertEquals(deadline + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
+        assertEquals(fightStart + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
         assertEquals(2, alice.getCharacterInstance().getAbilities().size());
         assertEquals(aliceShop.offers().get(0), alice.getCharacterInstance().getAbilities().get(1).toDTO());
         assertEquals(2, bob.getCharacterInstance().getAbilities().size());
@@ -94,12 +98,12 @@ class LobbyShopTest {
         assertEquals(bobShop.offers().get(bobParticipant.getSelectedOfferIndex()),
             bob.getCharacterInstance().getAbilities().get(1).toDTO());
         Match match = lobby.getTournament().getCurrentBracket().get(0);
-        assertEquals(deadline + Match.TURN_DURATION_MILLIS, match.getTurnDeadlineMillis().longValue());
+        assertEquals(fightStart + Match.TURN_DURATION_MILLIS, match.getTurnDeadlineMillis().longValue());
         assertEquals(1, match.getTurnNumber());
 
         assertFalse(lobby.selectShopAbility(bob, bobShop.stateVersion(), 0, deadline));
         assertThrows(IllegalStateException.class, () -> lobby.getShopState(bob));
-        lobby.tick(deadline + 1);
+        lobby.tick(fightStart + 1);
         assertEquals(2, bob.getCharacterInstance().getAbilities().size());
         assertEquals(1, match.getTurnNumber());
     }
@@ -107,19 +111,23 @@ class LobbyShopTest {
     @Test
     void fightStartsEarlyOnlyAfterBothPlayersHaveSelected() {
         long now = System.currentTimeMillis();
-        startShop(now);
+        long shopStart = startShop(now);
         ShopDTO aliceShop = lobby.getShopState(alice);
         ShopDTO bobShop = lobby.getShopState(bob);
 
-        assertTrue(lobby.selectShopAbility(alice, aliceShop.stateVersion(), 0, now + 1));
-        lobby.tick(now + 2);
+        assertTrue(lobby.selectShopAbility(alice, aliceShop.stateVersion(), 0, shopStart + 1));
+        lobby.tick(shopStart + 2);
         assertEquals(GamePhase.SHOP, lobby.getPhase());
         assertEquals(bobShop, lobby.getShopState(bob));
         assertEquals(1, bob.getCharacterInstance().getAbilities().size());
 
-        assertTrue(lobby.selectShopAbility(bob, bobShop.stateVersion(), 1, now + 3));
-        long fightStart = now + 4;
-        assertTrue(fightStart < aliceShop.deadlineMillis());
+        assertTrue(lobby.selectShopAbility(bob, bobShop.stateVersion(), 1, shopStart + 3));
+        long shopEnd = shopStart + 4;
+        assertTrue(shopEnd < aliceShop.deadlineMillis());
+        lobby.tick(shopEnd);
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+
+        long fightStart = shopEnd + BalanceConfig.ANIMATION_TO_FIGHT_MILLIS;
         lobby.tick(fightStart);
 
         assertEquals(GamePhase.FIGHT, lobby.getPhase());
@@ -140,22 +148,32 @@ class LobbyShopTest {
             bob.getCharacterInstance().addPerk(pool.get(i));
         }
         long now = System.currentTimeMillis();
-        startShop(now);
+        long shopStart = startShop(now);
         assertTrue(lobby.getShopState(alice).offers().isEmpty());
         assertTrue(lobby.getShopState(bob).offers().isEmpty());
 
-        lobby.tick(now + 1);
+        long shopEnd = shopStart + 1;
+        lobby.tick(shopEnd);                      // everyone is ready, the shop ends at once
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+
+        long fightStart = shopEnd + BalanceConfig.ANIMATION_TO_FIGHT_MILLIS;
+        lobby.tick(fightStart);
 
         assertEquals(GamePhase.FIGHT, lobby.getPhase());
-        assertEquals(now + 1 + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
+        assertEquals(fightStart + BalanceConfig.FIGHT_MILLIS, lobby.getDeadlineMillis().longValue());
         assertEquals(4, alice.getCharacterInstance().getAbilities().size());
         assertEquals(4, bob.getCharacterInstance().getAbilities().size());
     }
 
-    private void startShop(long now) {
+    private long startShop(long now) {
         lobby.addPlayer(alice);
         lobby.addPlayer(bob);
         lobby.tick(now);
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+        long shopStart = now + BalanceConfig.ANIMATION_TO_SHOP_MILLIS;
+        lobby.tick(shopStart);
+        assertEquals(GamePhase.SHOP, lobby.getPhase());
+        return shopStart;
     }
 
     private Player player(String name) {

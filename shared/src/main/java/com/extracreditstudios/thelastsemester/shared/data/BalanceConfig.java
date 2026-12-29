@@ -69,6 +69,9 @@ public final class BalanceConfig {
     /** Wait after the last fight of a round, so every client can see how its own fight ended. */
     public static final long ROUND_END_PAUSE_MILLIS = 4500L;
 
+    /** Time to display the finished tournament before removing its lobby. */
+    public static final long TOURNAMENT_FINISHED_MILLIS = 60000L;
+
     /** Most turns of a fight between two bots. Then the bot with more HP wins. */
     public static final int BOT_MATCH_MAX_TURNS = 100;
 
@@ -84,6 +87,12 @@ public final class BalanceConfig {
 
     /** Length of one turn in milliseconds. */
     public static final long TURN_MILLIS = 12000L;
+
+    /** Length of animation on switching to the shop in milliseconds*/
+    public static final long ANIMATION_TO_SHOP_MILLIS = 4500L;
+
+    /** Length of animation on switching to the fight in milliseconds*/
+    public static final long ANIMATION_TO_FIGHT_MILLIS = 9500L;
 
     private BalanceConfig() {
     }

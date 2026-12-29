@@ -35,6 +35,11 @@ public class TournamentBracket {
     private static final String ROUND2_MAN_FILE = FOLDER + "char_bracket.png";
     private static final String ROUND2_BUBBLE_FILE = FOLDER + "bubble_bracket.png";
 
+    // Für Runde 1: Fade in der Matches
+    public Table[] getCardActors() { return cardActors; }
+    public Image[] getAvatarActors() { return avatarActors; }
+    public Image[] getGlowActors() { return glowActors; }
+
     private static final Color LINE_COLOR =
         new Color(90f / 255f, 100f / 255f, 62f / 255f, 1f);
 
@@ -279,7 +284,8 @@ public class TournamentBracket {
             GameCharacter character = players[i].character();
             Texture charTex = kit.texture(character.imagePath());
 
-            boolean isEsoteric = character.imagePath().toLowerCase().contains("esoteric");
+            boolean isEsoteric = character.imagePath().toLowerCase().contains("esoteric")
+                || character.imagePath().toLowerCase().contains("forever");
             float avatarSize = isEsoteric ? ESOTERIC_AVATAR_SIZE : CARD_AVATAR_SIZE;
 
             TextureRegionDrawable cropped = DesignKit.cropFigure(

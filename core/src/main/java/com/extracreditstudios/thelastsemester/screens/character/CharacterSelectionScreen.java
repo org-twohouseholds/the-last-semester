@@ -14,6 +14,7 @@ import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.*;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.uicore.SceneView;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 
 
 public class CharacterSelectionScreen extends BaseScreen {
@@ -28,7 +29,19 @@ public class CharacterSelectionScreen extends BaseScreen {
     // nur 2 character
     // MVP: nur diese Charaktere sind sichtbar (Index in GameCharacter.ALL). Für alle vier: {0, 1, 2, 3}
     //private static final int[] VISIBLE = {0,2};
-    public static final int[] VISIBLE = {0,2};
+
+    // Sichtbar sind automatisch alle Charaktere, die der Server schon kann (GameContent)
+    public static final int[] VISIBLE = GameCharacter.ALL.stream()
+        .filter(c -> GameContent.isImplemented(c.contentId()))
+        .mapToInt(c -> c.index)
+        .toArray();
+
+    // Bei mehr als 4 Charakteren: 4 Reihen, Zettel dafür kleiner
+    private static final boolean MANY = VISIBLE.length > 4;
+    private static final float CARD_SCALE = MANY ? 0.58f : 1f;
+    private static final float FIRST_ROW_Y = 205f; // Mitte der obersten Reihe (von oben)
+    private static final float ROW_GAP = 155f;     // Abstand zwischen den Reihen
+
     // MVP: die zwei Zettel um so viel nach oben schieben (0 = wie vorher)
     private static final float CARDS_UP = 100f;
 
@@ -105,11 +118,14 @@ public class CharacterSelectionScreen extends BaseScreen {
 
             float x = slot % 2 == 0 ? 92 : 284;
             // float y = slot / 2 == 0 ? 544 : 272;
-            float y = (slot / 2 == 0 ? 544 : 272) - CARDS_UP;
+            float y = MANY ? FIRST_ROW_Y + (slot / 2) * ROW_GAP
+                : (slot / 2 == 0 ? 544 : 272) - CARDS_UP;
             slot++;
 
             scene.add(card);
             scene.placeCentered(card, x, y, 144, anchorHeight);
+            card.setOrigin(Align.center);
+            card.setScale(CARD_SCALE);
         }
 
         stage.addActor(scene);

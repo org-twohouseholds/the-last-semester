@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
@@ -35,7 +36,7 @@ public class TournamentIntroScreen extends BaseScreen {
     private static final String BUBBLE_FILE = "finaldesign_data/Sprechblase.png";
 
     private static final String TEXT =
-        "Only one of you\ncan be the Valedictorian.\nMay the games begin!";
+        "Only one of you\ncan be the Valedictorian.\nSo choose your\nability wisely!!";
 
     // Maße wie im Figma-Frame (430 x 932), x von links, y von oben
     private static final float FRAME_W = 430f;
@@ -107,28 +108,26 @@ public class TournamentIntroScreen extends BaseScreen {
         scene.add(text);
         scene.placeCentered(text, TEXT_CENTER_X, TEXT_CENTER_Y, TEXT_W, TEXT_H);
 
+        // Neuer Text
+        text.addAction(Actions.sequence(
+            Actions.delay(3f),
+            Actions.fadeOut(0.2f),
+            Actions.run(() -> text.setText("...May the games begin!")),
+            Actions.fadeIn(0.2f),
+            Actions.delay(0.9f),
+            Actions.fadeOut(0.2f),
+            Actions.run(() -> {
+                finished = true;
+                game.goTo(new ShopScreen(game, players));
+            })
+        ));
+
         stage.addActor(scene);
         scene.toBack();
     }
 
     @Override
     public void render(float delta) {
-        if (!finished) {
-            timeLeft -= delta;
-            if (timeLeft <= 0f) {
-                finished = true;
-                // Test, um Spiel zu skippen:
-                // game.goTo(new BattleScreen(game, TEST_PLAYERS));
-                if (SKIP_BATTLE) {
-                    game.goTo(new ResultScreen(game,
-                        DEMO_WIN ? ResultScreen.ResultType.ROUND_WON : ResultScreen.ResultType.ELIMINATED,
-                        TEST_PLAYERS));
-                } else {
-                    // after the intro comes the shop, the shop then starts the battle
-                    game.goTo(new ShopScreen(game, players));
-                }
-            }
-        }
         super.render(delta);
     }
 

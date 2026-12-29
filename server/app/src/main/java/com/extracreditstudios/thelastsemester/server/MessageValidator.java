@@ -31,15 +31,27 @@ public class MessageValidator {
     }
 
     public static ChangePassword.Request validateChangePasswordRequest(Context ctx) {
-        return ctx.bodyValidator(ChangePassword.Request.class)
-            .check(r -> r.old_password() != null
-                    && !r.old_password().isEmpty(),
-                "Old password is required")
-            .check(r -> r.new_password() != null
-                    && r.new_password().length() >= 15
-                    && r.new_password().length() <= 128,
-                "New password must be 15-128 characters long")
-            .get();
+        ChangePassword.Request request;
+        try {
+            request = REQUEST_BODY_READER.forType(ChangePassword.Request.class).readValue(ctx.body());
+        } catch (JsonProcessingException ignored) {
+            throw new BadRequestResponse("Invalid password change request");
+        }
+        if (request == null) {
+            throw new BadRequestResponse("A JSON body with two passwords is required");
+        }
+        if (!validatePassword(request.old_password())) {
+            throw passwordError("Old password", request.old_password());
+        }
+        if (!validatePassword(request.new_password())) {
+            throw passwordError("New password", request.new_password());
+        }
+        return request;
+    }
+
+    private static BadRequestResponse passwordError(String field, String password) {
+        return new BadRequestResponse(field + (password == null || password.isEmpty()
+                ? " is required" : " must be 15-128 characters long"));
     }
 
     private static final ObjectReader REQUEST_BODY_READER = new ObjectMapper()
@@ -50,7 +62,7 @@ public class MessageValidator {
         try {
             JsonNode body = REQUEST_BODY_READER.readValue(ctx.body());
             JsonNode password = body.path("password");
-            if (body.isObject() && password.isTextual() && !password.textValue().isEmpty()) {
+            if (body.isObject() && password.isTextual() && validatePassword(password.textValue())) {
                 return body;
             }
         } catch (JsonProcessingException ignored) {
@@ -143,7 +155,7 @@ public class MessageValidator {
         return ctx.bodyValidator(SelectShopAbility.Request.class)
             .check(r -> r.lobbyId() != null && !r.lobbyId().isBlank(), "Lobby ID is required")
             .check(r -> r.stateVersion() >= 0, "State version must be non-negative")
-            .check(r -> r.offerIndex() >= 0, "Offer index must be non-negative")
+            .check(r -> r.offerIndex() >= 0, "Invalid offer index")
             .get();
     }
 

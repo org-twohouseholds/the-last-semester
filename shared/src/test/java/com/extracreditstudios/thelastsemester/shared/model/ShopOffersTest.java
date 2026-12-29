@@ -97,12 +97,53 @@ class ShopOffersTest {
         assertEquals(4, full.getCharacterInstance().getAbilities().size());
     }
 
+    @Test
+    void firstShopAlwaysIncludesADamagingAbilityWhenOneIsAvailable() {
+        Ability damaging = ability("Hit", 20);
+        List<Ability> pool = List.of(
+            damaging,
+            ability("Buff A", 0),
+            ability("Buff B", 0),
+            ability("Buff C", 0),
+            ability("Buff D", 0)
+        );
+
+        for (int i = 0; i < 30; i++) {
+            TournamentParticipation participant = participant("Player " + i);
+            participant.generateShopOffers(pool);
+            List<Ability> offers = participant.getShopOffers();
+            assertEquals(2, offers.size());
+            assertTrue(offers.stream().anyMatch(ability -> ability.baseDamage() > 0));
+            assertTrue(offers.get(0) != offers.get(1));
+        }
+    }
+
+    @Test
+    void shopFallsBackToNonDamagingAbilitiesWhenNoneWithDamageAreAvailable() {
+        Ability ownedHit = ability("Owned Hit", 20);
+        Ability buffA = ability("Buff A", 0);
+        Ability buffB = ability("Buff B", 0);
+
+        TournamentParticipation participant = participant("Alice");
+        participant.getCharacterInstance().addPerk(ownedHit);
+        participant.generateShopOffers(List.of(ownedHit, buffA, buffB));
+
+        List<Ability> offers = participant.getShopOffers();
+        assertEquals(2, offers.size());
+        assertFalse(offers.contains(ownedHit));
+        assertTrue(offers.containsAll(List.of(buffA, buffB)));
+    }
+
     private TournamentParticipation participant(String name) {
         return new TournamentParticipation(
             new CharacterInstance(new Character("Test", 100, 10, basic)), new Player(null, name));
     }
 
     private Ability ability(String name) {
-        return new Ability(name, 10, 0, 5, List.of(), "Test ability", 0);
+        return ability(name, 10);
+    }
+
+    private Ability ability(String name, int baseDamage) {
+        return new Ability(name, baseDamage, 0, 5, List.of(), "Test ability", 0);
     }
 }

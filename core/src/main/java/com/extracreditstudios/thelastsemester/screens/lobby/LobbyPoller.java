@@ -27,7 +27,7 @@ public final class LobbyPoller {
 
     private static final String TAG = "LobbyPoller";
     private static final float UNAVAILABLE_AFTER_SECONDS = 10f;
-    private static final Set<String> GAME_STARTED_PHASES = Set.of("FIGHT", "SHOP", "FINISHED");
+    private static final Set<String> GAME_STARTED_PHASES = Set.of("FIGHT", "SHOP", "ANIMATION",  "FINISHED");
 
     public record Snapshot(List<LobbyPlayer> players, Long deadlineMillis, int maxPlayers,
                            String lobbyId, boolean isPrivate) {}

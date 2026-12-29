@@ -276,7 +276,10 @@ public class Server {
                 Player player = account2Player.get(account.id());
                 Lobby lobby = checkAndGetLobby(player);
                 if (!Objects.equals(lobby.getLobbyID(), request.lobbyId())) {
-                    throw new NotFoundResponse("Match not found");
+                    throw new NotFoundResponse("Lobby not found");
+                }
+                if(lobby.getPhase() != GamePhase.FIGHT){
+                    throw new ConflictResponse("You can only select ability in a fight");
                 }
                 match = findMatch(lobby, account.id())
                     .filter(candidate -> Objects.equals(candidate.getMatchId(), request.matchId()))
@@ -338,8 +341,16 @@ public class Server {
                     throw new ConflictResponse(
                         "The lobby ID in the request does not match the player's current lobby");
                 }
-                if (!lobby.selectShopAbility(
-                    player, request.stateVersion(), request.offerIndex(), System.currentTimeMillis())) {
+                long now = System.currentTimeMillis();
+                if (!lobby.selectShopAbility(player, request.stateVersion(), request.offerIndex(), now)) {
+                    if (lobby.getPhase() == GamePhase.SHOP && lobby.getDeadlineMillis() != null
+                            && now < lobby.getDeadlineMillis()) {
+                        ShopDTO shop = lobby.getShopState(player);
+                        if (request.stateVersion() == shop.stateVersion() && shop.selectedOfferIndex() == null
+                                && request.offerIndex() >= shop.offers().size()) {
+                            throw new BadRequestResponse("Invalid offer index");
+                        }
+                    }
                     throw new ConflictResponse("The shop selection can no longer be applied");
                 }
             }
@@ -458,9 +469,9 @@ public class Server {
             for(Lobby lobby : lobbies){
                 try {
                     lobby.tick(now);
+                    lobby.claimTrophyAward().ifPresent(trophyWinnerAccountIds::add);
                     if (lobby.isFinished()) {
                         removeLobby(lobby);
-                        lobby.getTournamentWinnerAccountId().ifPresent(trophyWinnerAccountIds::add);
                     }
                 }
                 catch (Exception e){
@@ -470,18 +481,22 @@ public class Server {
             }
         }
         for (Long accountId : trophyWinnerAccountIds) {
-            trophyAwardExecutor.execute(() -> {
-                try {
-                    if (!AccountStore.incrementTrophies(ds, accountId)) {
-                        System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
-                            "Could not award tournament trophy: account " + accountId + " not found");
-                    }
-                } catch (SQLException e) {
-                    System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
-                        "Could not persist tournament trophy for account " + accountId, e);
-                }
-            });
+            awardTrophy(ds, accountId);
         }
+    }
+
+    private static void awardTrophy(DataSource ds, long accountId) {
+        trophyAwardExecutor.execute(() -> {
+            try {
+                if (!AccountStore.incrementTrophies(ds, accountId)) {
+                    System.getLogger(Server.class.getName()).log(System.Logger.Level.WARNING,
+                        "Could not award tournament trophy: account " + accountId + " not found");
+                }
+            } catch (SQLException e) {
+                System.getLogger(Server.class.getName()).log(System.Logger.Level.ERROR,
+                    "Could not persist tournament trophy for account " + accountId, e);
+            }
+        });
     }
 
     private static void removeLobby(Lobby lobby){
@@ -497,18 +512,19 @@ public class Server {
     }
 
     /** Only call while the lock on `Server.lobbies` is held. */
-    private static void leaveLobby(Lobby lobby, Player player){
-        //TODO: was ist mit Shop-Phase???
+    private static void leaveLobby(Lobby lobby, Player player, DataSource ds){
         Long accountId = player.getAccountId();
         findMatch(lobby, accountId).filter(m -> m.getStatus() != MatchStatus.FINISHED)
             .ifPresent(m -> m.determineAutoWinner(
                 participantOf(m, accountId) == m.getParticipantA()
                     ? m.getParticipantB() : m.getParticipantA()));
+        lobby.finishTournamentIfFinalDecided(System.currentTimeMillis());
         lobby.removePlayer(player);
         player.setLobby(null);
         lobby.incrementStateVersion();
         if (lobby.getPlayerList().stream().allMatch(Player::isBot)) {
             removeLobby(lobby);
+            lobby.claimTrophyAward().ifPresent(winnerId -> awardTrophy(ds, winnerId));
         }
     }
 
@@ -521,7 +537,7 @@ public class Server {
             Player player = account2Player.get(account.id());
             synchronized (lobbies) {
                 Lobby lobby = checkAndGetLobby(player);
-                leaveLobby(lobby, player);
+                leaveLobby(lobby, player, ds);
             }
             ctx.status(204);
         });

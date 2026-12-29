@@ -49,6 +49,7 @@ public class DesignKit implements Disposable {
     public static final String LOBBY_BACKGROUND = FOLDER + "lobby_backgrounds.png";
     public static final String LOBBY_BACKGROUNDS2 = FOLDER + "lobby_backgrounds2.png";
     public static final String SETTINGS_BACKGROUND = FOLDER + "setting_background.png";
+    public static final String LOG_BACKGROUND = FOLDER + "background_character.png";
     public static final String TABLE = FOLDER + "table.png";
     public static final String BANNER_Y = FOLDER + "banner_y.png";
 
@@ -67,6 +68,7 @@ public class DesignKit implements Disposable {
 
     public static final String TEXT_FIELD = FOLDER + "Rectangle 259.png";
     public static final String POPUP_NOTE = FOLDER + "zettel_big.png";
+    public static final String TROPHY = FOLDER + "trophy.png";
 
  /*   public static final String[] CHAMPION_IMAGES = {
         FOLDER + "the_esoteric.png",
@@ -81,7 +83,11 @@ public class DesignKit implements Disposable {
         FOLDER + "the_bitter_one.png",
         FOLDER + "the_esoteric.png",
         FOLDER + "the_hacker.png",
-        FOLDER + "the_alcoholic.png"
+        FOLDER + "the_alcoholic.png",
+        FOLDER + "the_forever_student.png",
+        FOLDER + "the_ghost.png",
+        FOLDER + "the_sleeping_pill.png",
+        FOLDER + "the_sweet_grandma.png"
     };
 
     public static final String[] PROFILE_PICS = {

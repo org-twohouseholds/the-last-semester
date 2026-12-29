@@ -17,6 +17,8 @@ import com.badlogic.gdx.utils.Timer;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
+import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
@@ -182,23 +184,49 @@ public class ShopScreen extends BaseScreen {
                 if (disposed || selectionMade) {
                     return;
                 }
-                // 409 right at the start: the server may not have opened the shop yet -> try again
-                // between rounds the shop opens only after all matches of the round are done -> wait up to ~3 minutes
-                int maxTries = (losers != null) ? 180 : MAX_LOAD_TRIES;
-                if (code == 409 && loadTries < maxTries) {
-                    Timer.schedule(new Timer.Task() {
+                if (code == 409) {
+                    LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
                         @Override
-                        public void run() {
-                            if (!disposed && !selectionMade) {
-                                loadOffers();
+                        public void received(boolean finished) {
+                            if (disposed || selectionMade) {
+                                return;
+                            }
+                            if (finished) {
+                                selectionMade = true;
+                                game.goTo(new FinalWinner(game));
+                            } else {
+                                retryOffersOrShowError(message);
                             }
                         }
-                    }, 1f);
+
+                        @Override
+                        public void failed(String ignored) {
+                            if (!disposed && !selectionMade) {
+                                retryOffersOrShowError(message);
+                            }
+                        }
+                    });
                     return;
                 }
                 showError(message);
             }
         });
+    }
+
+    private void retryOffersOrShowError(String message) {
+        int maxTries = (losers != null) ? 180 : MAX_LOAD_TRIES;
+        if (loadTries >= maxTries) {
+            showError(message);
+            return;
+        }
+        Timer.schedule(new Timer.Task() {
+            @Override
+            public void run() {
+                if (!disposed && !selectionMade) {
+                    loadOffers();
+                }
+            }
+        }, 1f);
     }
 
     // creates one button per offer with damage, energy and speed

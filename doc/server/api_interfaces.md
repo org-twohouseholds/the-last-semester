@@ -58,7 +58,7 @@
   - output: HTTP status code
 - select action
   - `POST /api/fight/select`
-  - input: header w/ protocol version & session token + `{ tournament, fight, turn, actionIndex }`
+  - input: header w/ protocol version & session token + `{ lobbyId, matchId, turn, ability }`
   - output: HTTP status code
 - (create lobby)
 - (kick lobby member)
@@ -168,7 +168,7 @@ Example response:
 - password (register/login): 15-128 characters
 - old password: must not be empty
 - new password: 15-128 characters
-- password (delete account): must not be empty
+- password (both account deletion endpoints): 15-128 characters
 - session token: 44 characters in Base64 format
 - character ID: integer between 0 and 3 (mapping not decided yet)
 
@@ -188,20 +188,23 @@ Example response:
   - `401` missing or invalid token format
 - delete account
   - `204` account deleted
-  - `400` invalid request body
+  - `400` invalid request body, including a password outside 15-128 characters (`Expected a JSON body with a password`)
   - `401` missing or invalid session token
-  - `403` incorrect password
+  - `403` `Incorrect password`
   - `409` account changed before deletion
 - delete account with username and password
   - `204` account deleted
-  - `400` invalid request body
-  - `403` unknown username or incorrect password
+  - `400` invalid request body, including a password outside 15-128 characters (`Expected a JSON body with a password`)
+  - `403` `Invalid credentials` for an unknown username or incorrect password
   - `409` account changed before deletion
 - change password
   - `204` password changed
-  - `400` invalid input
+  - `400` JSON body is `null` (`A JSON body with two passwords is required`)
+  - `400` missing, null or empty password (`Old password is required` or `New password is required`)
+  - `400` non-empty old or new password outside the allowed length (`Old password must be 15-128 characters long` or `New password must be 15-128 characters long`)
+  - `400` malformed request (`Invalid password change request`)
   - `401` missing or invalid session token
-  - `403` incorrect old password
+  - `403` incorrect old password of valid length
   - `409` concurrent changes
 - select character
   - `204` character selected
@@ -223,6 +226,20 @@ Example response:
   - `200` match state returned successfully
   - `401` missing or invalid session token
   - `409` player is not in a lobby or not in a match
+- select action
+  - `204` ability submitted
+  - `400` invalid request or unavailable ability
+  - `401` missing or invalid session token
+  - `404` `Lobby not found` if `lobbyId` does not match the player's current lobby
+  - `404` `Match not found` if the player has no matching `matchId` in that lobby
+  - `409` player is not in a lobby, turn is stale or action cannot be submitted
+- choose perk
+  - `204` perk selected
+  - `400` invalid request, including a negative `offerIndex` (`Invalid offer index`)
+  - `401` missing or invalid session token
+  - `400` `Invalid offer index` if the zero-based index is at least the number of offers in the current open shop
+  - `409` `The shop selection can no longer be applied` for a closed shop, stale version or completed selection
+  - `409` player is not in a lobby or the lobby ID does not match
 - all API endpoints
   - `426` missing or incorrect protocol version
 
@@ -234,7 +251,7 @@ Example response:
 - changing the password does not invalidate the current session
 - deleting an account also removes its session token
 - character selection is stored in the account table
-- tournament and shop endpoints are planned but not implemented in the current server version
+- tournament endpoints are planned but not implemented in the current server version
 - `GET /api/account` is not implemented yet
 
 ### Open questions

@@ -11,6 +11,7 @@ import com.extracreditstudios.thelastsemester.server.security.Passwords;
 import com.extracreditstudios.thelastsemester.server.security.SessionTokens;
 import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
+import com.extracreditstudios.thelastsemester.shared.model.GamePhase;
 import com.extracreditstudios.thelastsemester.shared.model.Lobby;
 import com.extracreditstudios.thelastsemester.shared.model.Match;
 import com.extracreditstudios.thelastsemester.shared.model.Player;
@@ -206,6 +207,87 @@ class TrophyTest {
         awaitTrophyAwards();
 
         assertEquals(1, trophyCount(sessionToken));
+    }
+
+    @Test
+    void trophyIsAwardedBeforeLobbyExpiresAndOnlyOnce() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = finishedLobby(account.id());
+        long now = System.currentTimeMillis();
+        lobby.setDeadlineMillis(now + 60_000L);
+        serverLobbies().add(lobby);
+
+        tickLobbies(now, dataSource);
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
+        assertTrue(serverLobbies().contains(lobby));
+
+        tickLobbies(now + 100, dataSource);
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
+
+        tickLobbies(now + 60_000L, dataSource);
+        assertFalse(serverLobbies().contains(lobby));
+    }
+
+    @Test
+    void leavingFinishedLobbyAwardsWinnerBeforeRemoval() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = finishedLobby(account.id());
+        serverLobbies().add(lobby);
+        Method leave = Server.class.getDeclaredMethod("leaveLobby", Lobby.class, Player.class, DataSource.class);
+        leave.setAccessible(true);
+        for (Player player : java.util.List.copyOf(lobby.getPlayerList())) {
+            leave.invoke(null, lobby, player, dataSource);
+        }
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(sessionToken));
+        assertFalse(serverLobbies().contains(lobby));
+    }
+
+    @Test
+    void leavingFinalDuringFightFinishesTournament() throws Exception {
+        verifyFinalForfeit(GamePhase.FIGHT, false);
+    }
+
+    @Test
+    void leavingFinalDuringShopFinishesTournament() throws Exception {
+        verifyFinalForfeit(GamePhase.SHOP, false);
+    }
+
+    @Test
+    void winnerCanLeaveBeforeNextTick() throws Exception {
+        verifyFinalForfeit(GamePhase.SHOP, true);
+    }
+
+    private static void verifyFinalForfeit(GamePhase phase, boolean leaveWinnerImmediately) throws Exception {
+        String token = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        Lobby lobby = lobbyWithPlayers(account.id());
+        lobby.setPhase(phase);
+        serverLobbies().add(lobby);
+        Player winner = lobby.getPlayerList().get(0);
+        Player opponent = lobby.getPlayerList().get(1);
+        Method leave = Server.class.getDeclaredMethod("leaveLobby", Lobby.class, Player.class, DataSource.class);
+        leave.setAccessible(true);
+
+        leave.invoke(null, lobby, opponent, dataSource);
+        assertEquals(GamePhase.FINISHED, lobby.getPhase());
+        assertEquals(winner, lobby.getTournamentWinner());
+        assertTrue(serverLobbies().contains(lobby));
+        if (leaveWinnerImmediately) {
+            leave.invoke(null, lobby, winner, dataSource);
+            assertFalse(serverLobbies().contains(lobby));
+        } else {
+            Method tick = Server.class.getDeclaredMethod("tickLobbies", long.class, DataSource.class);
+            tick.setAccessible(true);
+            tick.invoke(null, System.currentTimeMillis(), dataSource);
+            assertTrue(serverLobbies().contains(lobby));
+        }
+        awaitTrophyAwards();
+        assertEquals(1, trophyCount(token));
     }
 
     @Test

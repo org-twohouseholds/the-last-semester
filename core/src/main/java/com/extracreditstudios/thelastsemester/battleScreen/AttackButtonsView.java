@@ -23,11 +23,15 @@ public class AttackButtonsView {
 
     private static final float BUTTON_W = 165f;
     private static final float BUTTON_H = 85f;
-    private static final float BUTTON_PAD = 6f;
-    private static final float PAD_BOTTOM = 0f;
+    private static final float BUTTON_PAD = 2f;
+    private static final float PAD_BOTTOM = 10f;
     // height of the area at the bottom that the buttons can use (up to two rows).
     // SceneView keeps the characters above it, so the buttons never cover their feet.
     static final float AREA_HEIGHT = PAD_BOTTOM + 2 * (BUTTON_H + 2 * BUTTON_PAD);
+    // the part of the area that the buttons really cover (two rows of buttons without the outer
+    // padding); the label on top of the buttons uses this
+    static final float BLOCK_Y = PAD_BOTTOM + BUTTON_PAD;
+    static final float BLOCK_H = 2 * BUTTON_H + 2 * BUTTON_PAD;
     //stores all attack buttons
     private final TextButton[] buttons;
     private final Table table;
@@ -60,11 +64,12 @@ public class AttackButtonsView {
         style.disabledFontColor = Color.BLACK;
 
         Table table = new Table();
-        table.setFillParent(true);
-        // oben verankert: Platz für 2 Reihen bis zum unteren Rand, die erste Reihe bleibt immer stehen
-        // anchored at the bottom: one row sits directly at the bottom, two rows on top of each other.
-        // This also keeps the buttons in place when the screen size changes.
-        table.bottom().padBottom(PAD_BOTTOM);
+        // the table is exactly as high as two rows and sits at the bottom of the screen.
+        // The rows are anchored at its top, so the first row never moves when a second row is added
+        // (and the buttons stay in place when the screen size changes).
+        table.setSize(stage.getWidth(), AREA_HEIGHT);
+        table.setPosition(0f, 0f);
+        table.top();
 
         buttons = new TextButton[abilities.size()];
 
