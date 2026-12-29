@@ -30,6 +30,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLTransientException;
 import java.sql.Statement;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +38,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterAll;
@@ -96,6 +98,65 @@ class TrophyTest {
             statement.executeUpdate("TRUNCATE TABLE account");
         }
         serverPlayers().clear();
+    }
+
+    @Test
+    void trophyAwardIsRetriedAfterTransientDatabaseFailures() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        serverLobbies().add(finishedLobby(account.id()));
+
+        AtomicInteger connectionAttempts = new AtomicInteger();
+        DataSource flakyDataSource = (DataSource) Proxy.newProxyInstance(
+            DataSource.class.getClassLoader(), new Class<?>[] {DataSource.class},
+            (proxy, method, args) -> {
+                if (method.getName().equals("getConnection")
+                    && connectionAttempts.incrementAndGet() < 3) {
+                    throw new SQLTransientException("temporary");
+                }
+                try {
+                    return method.invoke(dataSource, args);
+                } catch (InvocationTargetException e) {
+                    throw e.getCause();
+                }
+            });
+
+        tickLobbies(System.currentTimeMillis(), flakyDataSource);
+        awaitTrophyAwards();
+
+        assertEquals(3, connectionAttempts.get());
+        assertEquals(1, trophyCount(sessionToken));
+    }
+
+    @Test
+    void failedTrophyIsRecoveredByNextWin() throws Exception {
+        String sessionToken = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+
+        AtomicInteger connectionAttempts = new AtomicInteger();
+        DataSource brokenDataSource = (DataSource) Proxy.newProxyInstance(
+            DataSource.class.getClassLoader(), new Class<?>[] {DataSource.class},
+            (proxy, method, args) -> {
+                connectionAttempts.incrementAndGet();
+                throw new SQLTransientException("database down");
+            });
+
+        serverLobbies().add(finishedLobby(account.id()));
+        Player cachedPlayer = serverPlayers().get(account.id());
+        tickLobbies(System.currentTimeMillis(), brokenDataSource);
+        awaitTrophyAwards();
+
+        assertEquals(3, connectionAttempts.get());
+        assertEquals(0, trophyCount(sessionToken));
+        assertEquals(1, cachedPlayer.getTrophyCount());
+
+        serverLobbies().add(finishedLobby(account.id()));
+        serverPlayers().put(account.id(), cachedPlayer);
+        tickLobbies(System.currentTimeMillis(), dataSource);
+        awaitTrophyAwards();
+
+        assertEquals(2, trophyCount(sessionToken));
+        assertEquals(2, cachedPlayer.getTrophyCount());
     }
 
     @Test
