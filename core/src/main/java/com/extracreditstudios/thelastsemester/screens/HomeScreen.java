@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.utils.Scaling;
@@ -67,19 +68,15 @@ public class HomeScreen extends BaseScreen {
 
         Image title = new Image(titleTexture);
         title.setScaling(Scaling.fit);
+        title.setTouchable(Touchable.disabled);
         root.add(title).width(titleWidth).height(titleHeight).padTop(4).row();
 
+        // Der flexible Platz unter dem Titel liegt über der Charakter-Auswahl.
         if (firstVisit) {
-            title.addAction(Actions.sequence(
-                Actions.delay(1.0f),
-                Actions.fadeOut(0.5f)
-            ));
+            addNavigationHint();
         } else {
-            title.getColor().a = 0f;
+            root.add().expandY().row();
         }
-
-        // flexibler Platz schiebt die Buttons nach unten
-        root.add().expandY().row();
 
         // Characters und Attacks nebeneinander, zusammen so breit wie Join. Ohne Lücke, weil
         // Name und Punkte der Charakter-Auswahl hinter diesen Buttons liegen und sonst durchschauen.
@@ -99,12 +96,32 @@ public class HomeScreen extends BaseScreen {
 
         // Ebenen: erst die Charakter-Auswahl nach hinten, dann den Hintergrund noch weiter
         addCarousel(stageW, stageH, stageH - headerHeight - footerHeight, footerHeight);
+        firstVisit = false;
 
         Image background = new Image(kit.texture(DesignKit.HOME_BACKGROUND));
         background.setScaling(Scaling.fill);
         background.setFillParent(true);
         stage.addActor(background);
         background.toBack();
+    }
+
+    private void addNavigationHint() {
+        Texture bubble = kit.texture("finaldesign_data/bubble_bracket.png");
+        float width = 144f;
+        float height = width * DesignKit.aspect(bubble);
+
+        Table hint = new Table();
+        hint.setBackground(new TextureRegionDrawable(bubble));
+        hint.setTouchable(Touchable.disabled);
+        hint.add(kit.whiteLabel("Use the\narrows to pick\na character!", Color.BLACK, 0.85f))
+            .padBottom(height * 0.26f);
+        root.add(hint).size(width, height).expandY().top().left().padTop(4).padLeft(20).row();
+
+        hint.getColor().a = 0f;
+        hint.addAction(Actions.sequence(
+            Actions.delay(1.8f), Actions.fadeIn(0.3f),
+            Actions.delay(3.0f), Actions.fadeOut(0.8f), Actions.removeActor()
+        ));
     }
 
     private void addCarousel(float stageW, float stageH, float availableHeight, float footerHeight) {
@@ -153,7 +170,7 @@ public class HomeScreen extends BaseScreen {
         stage.addActor(layer);
         layer.toBack();
 
-        // --- Glow + Bubble nur beim allerersten Besuch ---
+        // --- Glow nur beim allerersten Besuch ---
         if (firstVisit) {
             Actor leftArrow = selector.getCells().get(0).getActor();
             Actor rightArrow = selector.getCells().get(2).getActor();
@@ -182,35 +199,6 @@ public class HomeScreen extends BaseScreen {
                 ));
                 layer.addActor(glow);
             }
-
-            // --- Sprechblase ---
-            Texture bubbleTex = kit.texture("finaldesign_data/bubble_bracket.png");
-            Image bubble = new Image(bubbleTex);
-            float bubbleW = 240f;
-            float bubbleH = bubbleW * DesignKit.aspect(bubbleTex);
-            float bubbleX = (stageW - bubbleW) / 2f + 10f;
-            float bubbleY = selector.getY() + selector.getHeight() - 120f;
-            bubble.setBounds(bubbleX, bubbleY, bubbleW, bubbleH);
-
-            Label hintText = kit.whiteLabel("You can also\nchoose your\ncharacter here!", Color.BLACK, 1.2f);
-            hintText.setAlignment(Align.center);
-            hintText.setBounds(bubbleX, bubbleY + bubbleH * 0.4f, bubbleW, bubbleH * 0.5f);
-            bubble.getColor().a = 0f;
-            hintText.getColor().a = 0f;
-
-            bubble.addAction(Actions.sequence(
-                Actions.delay(1.8f), Actions.fadeIn(0.3f),
-                Actions.delay(3.0f), Actions.fadeOut(0.8f), Actions.removeActor()
-            ));
-            hintText.addAction(Actions.sequence(
-                Actions.delay(1.8f), Actions.fadeIn(0.3f),
-                Actions.delay(3.0f), Actions.fadeOut(0.8f), Actions.removeActor()
-            ));
-
-            layer.addActor(bubble);
-            layer.addActor(hintText);
-
-            firstVisit = false;
         }
 
         // --- Ausgewaehlter Name ---
