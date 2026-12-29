@@ -18,6 +18,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 
 import java.util.List;
 
@@ -160,7 +161,7 @@ public class ChampionSelector extends Table {
         Texture texture = textures[selectedIndex];
 
         championImage.setDrawable(new TextureRegionDrawable(texture));
-        championView.setAspect(texture.getWidth() / (float) texture.getHeight());
+        championView.setCharacter(getSelected(), texture.getWidth() / (float) texture.getHeight());
     }
 
     private Button arrowButton(Texture texture, boolean flip, Runnable action) {
@@ -184,27 +185,34 @@ public class ChampionSelector extends Table {
     }
 
 
-    private static class ChampionView extends WidgetGroup {
+    static class ChampionView extends WidgetGroup {
 
         private final Image image;
         private float aspect = 0.5f; // Breite / Höhe des Bildes
+        private float portraitScale = 1f;
 
         ChampionView(Image image) {
             this.image = image;
             addActor(image);
         }
 
-        void setAspect(float aspect) {
+        void setCharacter(GameCharacter character, float aspect) {
             this.aspect = aspect;
+            // Diese beiden Figuren sind auf den gleich großen Bildern breiter gezeichnet.
+            portraitScale = switch (character.contentId()) {
+                case GameContent.SWEET_GRANDMA -> 0.70f;
+                case GameContent.SLEEPING_PILL -> 0.80f;
+                default -> 1f;
+            };
             invalidate();
         }
 
         @Override
         public void layout() {
-            float h = getHeight();
+            float h = getHeight() * portraitScale;
             float w = h * aspect;
 
-            image.setBounds((getWidth() - w) / 2f, 0f, w, h);
+            image.setBounds((getWidth() - w) / 2f, (getHeight() - h) / 2f, w, h);
         }
     }
 }
