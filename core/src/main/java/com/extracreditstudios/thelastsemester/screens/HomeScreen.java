@@ -50,18 +50,23 @@ public class HomeScreen extends BaseScreen {
         float titleWidth = stageW * 0.55f;
         float titleHeight = titleWidth * DesignKit.aspect(titleTexture);
 
+        // Auch bei einer Aussparung für die Frontkamera 10 Einheiten Abstand lassen.
+        float unitsPerPixel = stageH / Math.max(1, stage.getViewport().getScreenHeight());
+        float safeTop = Gdx.graphics.getSafeInsetTop() * unitsPerPixel;
+        float iconTop = Math.max(32f, safeTop + 10f);
+
         // Kopf: Zahnrad und Titel, Fuss: zwei Buttons
-        float headerHeight = 10 + 64 + 4 + titleHeight;
+        float headerHeight = iconTop + 64 + 4 + titleHeight;
         float footerHeight = 2 * buttonHeight + 18 + 40;
 
         // Zahnrad rechts oben
         Image gear = kit.imageOnly(kit.texture(DesignKit.GEAR), () -> game.goTo(new SettingsScreen(game)));
-        root.add(gear).size(64).expandX().right().padTop(10).padRight(12).row();
+        root.add(gear).size(64).expandX().right().padTop(iconTop).padRight(12).row();
 
         // Trophäen links oben
         Table trophyLayer = new Table();
         trophyLayer.setFillParent(true);
-        trophyLayer.top().left().pad(10, 12, 0, 0); // oben, links, unten, rechts
+        trophyLayer.top().left().pad(iconTop, 12, 0, 0); // oben, links, unten, rechts
         trophyLayer.add(TrophyApi.createBadge(kit));
         stage.addActor(trophyLayer);
 
