@@ -1,9 +1,12 @@
 package com.extracreditstudios.thelastsemester.screens.character;
 
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Button;
 import com.badlogic.gdx.scenes.scene2d.ui.Cell;
@@ -15,6 +18,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
+import com.extracreditstudios.thelastsemester.shared.data.GameContent;
 
 import java.util.List;
 
@@ -29,6 +33,7 @@ public class ChampionSelector extends Table {
 
     private static final float START_WIDTH = 280f;
     private static final float START_HEIGHT = 260f;
+    private static final float MIN_SWIPE_DISTANCE = 40f; // 10 % der normalen Bühnenbreite
     private static final float ARROW_SIZE = 44f;
     private static final float ARROW_DISTANCE = 12f; // Abstand zwischen Pfeil und Charakter
 
@@ -71,11 +76,13 @@ public class ChampionSelector extends Table {
         championImage.setScaling(Scaling.fit); // ohne Verzerrung
         championImage.setTouchable(Touchable.disabled);
 
+        Runnable previous = () -> select(selectedIndex - 1);
+        Runnable next = () -> select(selectedIndex + 1);
+        championView.setTouchable(Touchable.enabled);
+        championView.addListener(swipeListener(previous, next));
 
-        championView.setTouchable(Touchable.disabled);
-
-        Button left = arrowButton(arrowTexture, !arrowPointsLeft, () -> select(selectedIndex - 1));
-        Button right = arrowButton(arrowTexture, arrowPointsLeft, () -> select(selectedIndex + 1));
+        Button left = arrowButton(arrowTexture, !arrowPointsLeft, previous);
+        Button right = arrowButton(arrowTexture, arrowPointsLeft, next);
 
         leftCell = add(left).size(ARROW_SIZE);
         championCell = add((Actor) championView)
@@ -85,6 +92,37 @@ public class ChampionSelector extends Table {
         rightCell = add(right).size(ARROW_SIZE);
 
         showSelected();
+    }
+
+    static InputListener swipeListener(Runnable previous, Runnable next) {
+        return new InputListener() {
+            private float startX;
+            private float startY;
+
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                if (pointer != 0 || button != Input.Buttons.LEFT) {
+                    return false;
+                }
+                startX = x;
+                startY = y;
+                return true;
+            }
+
+            @Override
+            public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
+                float dx = x - startX;
+                if (event.isTouchFocusCancel() || Math.abs(dx) < MIN_SWIPE_DISTANCE
+                    || Math.abs(dx) <= Math.abs(y - startY)) {
+                    return;
+                }
+                if (dx < 0) {
+                    next.run();
+                } else {
+                    previous.run();
+                }
+            }
+        };
     }
 
     public void setSelectionListener(SelectionListener listener) {
@@ -123,7 +161,7 @@ public class ChampionSelector extends Table {
         Texture texture = textures[selectedIndex];
 
         championImage.setDrawable(new TextureRegionDrawable(texture));
-        championView.setAspect(texture.getWidth() / (float) texture.getHeight());
+        championView.setCharacter(getSelected(), texture.getWidth() / (float) texture.getHeight());
     }
 
     private Button arrowButton(Texture texture, boolean flip, Runnable action) {
@@ -147,27 +185,34 @@ public class ChampionSelector extends Table {
     }
 
 
-    private static class ChampionView extends WidgetGroup {
+    static class ChampionView extends WidgetGroup {
 
         private final Image image;
         private float aspect = 0.5f; // Breite / Höhe des Bildes
+        private float portraitScale = 1f;
 
         ChampionView(Image image) {
             this.image = image;
             addActor(image);
         }
 
-        void setAspect(float aspect) {
+        void setCharacter(GameCharacter character, float aspect) {
             this.aspect = aspect;
+            // Diese beiden Figuren sind auf den gleich großen Bildern breiter gezeichnet.
+            portraitScale = switch (character.contentId()) {
+                case GameContent.SWEET_GRANDMA -> 0.70f;
+                case GameContent.SLEEPING_PILL -> 0.80f;
+                default -> 1f;
+            };
             invalidate();
         }
 
         @Override
         public void layout() {
-            float h = getHeight();
+            float h = getHeight() * portraitScale;
             float w = h * aspect;
 
-            image.setBounds((getWidth() - w) / 2f, 0f, w, h);
+            image.setBounds((getWidth() - w) / 2f, (getHeight() - h) / 2f, w, h);
         }
     }
 }

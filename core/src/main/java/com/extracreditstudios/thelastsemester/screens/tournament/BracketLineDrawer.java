@@ -20,7 +20,7 @@ public class BracketLineDrawer {
     private static final float CARD_W = 240f;
 
     private final SceneView scene;
-    private final ArrayList<Image> goldLines = new ArrayList<>();
+    private final ArrayList<Image> highlightedLines = new ArrayList<>();
     private final ArrayList<float[]> pendingNodes = new ArrayList<>();
 
     private float finalX;
@@ -31,25 +31,25 @@ public class BracketLineDrawer {
     }
 
     /**
-     * Zeichnet den kompletten Bracket-Baum: Linien, Nodes, Gold-Hervorhebung.
+     * Zeichnet den kompletten Bracket-Baum: Linien, Nodes, Hervorhebung der eigenen Paarung.
      */
     public void draw(
         DesignKit kit,
         Texture lineTex,
-        Texture goldLineTex,
+        Texture highlightTex,
         Texture nodTex,
         float[] cx,
         float[] cy,
         int myPairIndex
     ) {
-        drawBracketLines(kit, lineTex, goldLineTex, nodTex, cx, cy, myPairIndex);
+        drawBracketLines(kit, lineTex, highlightTex, nodTex, cx, cy, myPairIndex);
         flushNodes(kit, nodTex);
     }
 
     private void drawBracketLines(
         DesignKit kit,
         Texture lineTex,
-        Texture goldLineTex,
+        Texture highlightTex,
         Texture nodTex,
         float[] cx,
         float[] cy,
@@ -68,7 +68,7 @@ public class BracketLineDrawer {
 
             boolean isMyPair = (i == myPairIndex);
 
-            Texture tex = isMyPair ? goldLineTex : lineTex;
+            Texture tex = isMyPair ? highlightTex : lineTex;
 
             float topCy = cy[i * 2];
             float botCy = cy[i * 2 + 1];
@@ -92,7 +92,7 @@ public class BracketLineDrawer {
         }
 
         if (midX.length >= 2) {
-            connectPoints(kit, lineTex, goldLineTex, nodTex, midX, midY, midIsMyPath);
+            connectPoints(kit, lineTex, highlightTex, nodTex, midX, midY, midIsMyPath);
         } else {
             finalX = midX[0];
             finalY = midY[0];
@@ -102,7 +102,7 @@ public class BracketLineDrawer {
     private void connectPoints(
         DesignKit kit,
         Texture lineTex,
-        Texture goldLineTex,
+        Texture highlightTex,
         Texture nodTex,
         float[] px,
         float[] py,
@@ -150,30 +150,30 @@ public class BracketLineDrawer {
         }
 
         if (midX.length >= 2) {
-            connectPoints(kit, lineTex, goldLineTex, nodTex, midX, midY, midIsMyPath);
+            connectPoints(kit, lineTex, highlightTex, nodTex, midX, midY, midIsMyPath);
         } else {
             finalX = midX[0];
             finalY = midY[0];
         }
     }
 
-    private void addHLine(Texture tex, float x, float cy, float length, boolean isGold) {
+    private void addHLine(Texture tex, float x, float cy, float length, boolean highlighted) {
         Image line = new Image(tex);
         line.setTouchable(Touchable.disabled);
         scene.add(line);
         scene.placeTopLeft(line, x, cy - LINE_W / 2f, length, LINE_W);
-        if (isGold) {
-            goldLines.add(line);
+        if (highlighted) {
+            highlightedLines.add(line);
         }
     }
 
-    private void addVLine(Texture tex, float cx, float topY, float botY, boolean isGold) {
+    private void addVLine(Texture tex, float cx, float topY, float botY, boolean highlighted) {
         Image line = new Image(tex);
         line.setTouchable(Touchable.disabled);
         scene.add(line);
         scene.placeTopLeft(line, cx - LINE_W / 2f, topY, LINE_W, botY - topY);
-        if (isGold) {
-            goldLines.add(line);
+        if (highlighted) {
+            highlightedLines.add(line);
         }
     }
 
@@ -191,8 +191,8 @@ public class BracketLineDrawer {
         pendingNodes.clear();
     }
 
-    public ArrayList<Image> getGoldLines() {
-        return goldLines;
+    public ArrayList<Image> getHighlightedLines() {
+        return highlightedLines;
     }
 
     public float getFinalX() {
