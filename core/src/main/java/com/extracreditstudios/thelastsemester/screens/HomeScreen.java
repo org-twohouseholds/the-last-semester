@@ -19,6 +19,7 @@ import com.extracreditstudios.thelastsemester.screens.character.CharacterSelecti
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.JoinLobbyScreen;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
+import com.extracreditstudios.thelastsemester.screens.settings.LoginScreen;
 import com.extracreditstudios.thelastsemester.screens.settings.SettingsScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.badlogic.gdx.graphics.Color;
@@ -68,7 +69,7 @@ public class HomeScreen extends BaseScreen {
         Table trophyLayer = new Table();
         trophyLayer.setFillParent(true);
         trophyLayer.top().left().pad(iconTop, 12, 0, 0); // oben, links, unten, rechts
-        trophyLayer.add(TrophyApi.createBadge(kit));
+        trophyLayer.add(TrophyApi.createBadge(kit, this::sessionExpired));
         stage.addActor(trophyLayer);
 
         Image title = new Image(titleTexture);
@@ -328,6 +329,15 @@ public class HomeScreen extends BaseScreen {
         }
         codeField = null;
         codeStatus = null;
+    }
+
+    /** Server kennt den Token nicht mehr: abmelden und zum Login. */
+    private void sessionExpired() {
+        if (game.getScreen() != this) {
+            return; // Spieler ist schon auf einem anderen Screen
+        }
+        Session.end();
+        game.goTo(new LoginScreen(game));
     }
 
     @Override

@@ -48,6 +48,11 @@ public final class TrophyApi {
 
     /** Icon and number side by side. Shows the last known value (or "-") and refreshes itself. */
     public static Table createBadge(DesignKit kit) {
+        return createBadge(kit, null);
+    }
+
+    /** Wie oben. onSessionExpired läuft, wenn der Server den Token ablehnt (401). */
+    public static Table createBadge(DesignKit kit, Runnable onSessionExpired) {
         Image icon = new Image(kit.texture(DesignKit.TROPHY));
         icon.setScaling(Scaling.fit);
 
@@ -70,6 +75,9 @@ public final class TrophyApi {
                 // the old value (or "-") stays; nothing to show the player
                 count.setText(NO_VALUE);
                 Gdx.app.log(TAG, "Trophies not loaded: " + message);
+                if (code == STATUS_UNAUTHORIZED && onSessionExpired != null) {
+                    onSessionExpired.run();
+                }
             }
         });
 
