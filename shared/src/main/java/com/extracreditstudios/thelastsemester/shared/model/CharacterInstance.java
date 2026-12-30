@@ -52,13 +52,16 @@ public class CharacterInstance {
         currentEnergy -= ability.energyCost();
 
         for(String effectName : ability.effects()){
-            ActiveEffect effect = new  ActiveEffect(effectName, effectRegistry.getEffect(effectName).turnDuration());
+            // Reusing a perk refreshes its effect instead of stacking healing on every hit.
+            activeEffects.removeIf(active -> active.getRemainingTurns() >= 0
+                && active.getEffectName().equals(effectName));
+            ActiveEffect effect = new ActiveEffect(effectName, effectRegistry.getEffect(effectName).turnDuration());
             activeEffects.add(effect);
         }
     }
 
     public void resetStats(){
-        // back to the start values, so a passive like the Grandma's (+1 max HP per hit)
+        // back to the start values, so a passive like the Grandma's (extra max HP per hit)
         // does not carry over into the next round
         maxHP = character.baseHealth();
         maxEnergy = character.baseEnergy();

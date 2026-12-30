@@ -2,10 +2,13 @@ package com.extracreditstudios.thelastsemester.shared.model;
 
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.Effect;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -18,19 +21,48 @@ public final class BotChoice {
     }
 
     public static Ability pick(CharacterInstance self, CharacterInstance opponent) {
-        List<Ability> usable = self.getAbilities().stream().filter(self::canUse).toList();
-        ThreadLocalRandom random = ThreadLocalRandom.current();
+        return pick(self, opponent, ThreadLocalRandom.current());
+    }
 
-        if (random.nextDouble() >= BalanceConfig.BOT_SENSIBLE_CHANCE) {
-            return usable.get(random.nextInt(usable.size()));
-        }
-
+    static Ability pick(CharacterInstance self, CharacterInstance opponent, Random random) {
+        List<Ability> usable = new ArrayList<>(self.getAbilities().stream().filter(self::canUse).toList());
+        boolean sensible = random.nextDouble() < BalanceConfig.BOT_SENSIBLE_CHANCE;
         // 1. Can it finish the opponent now? Take the hit that does it.
         Ability strongest = usable.stream()
             .max(Comparator.comparingInt(a -> damage(self, opponent, a)))
             .orElseThrow();
-        if (damage(self, opponent, strongest) >= opponent.getCurrentHP()) {
+        if (sensible && damage(self, opponent, strongest) >= opponent.getCurrentHP()) {
             return strongest;
+        }
+
+        // Only spend a turn on setup when it can pay off.
+        for (Ability ability : List.copyOf(usable)) {
+            if (ability.baseDamage() != 0 || ability.effects().size() != 1) {
+                continue;
+            }
+            String name = ability.effects().get(0);
+            Effect effect = Lobby.effectSystem.getRegistry().getEffect(name);
+            if (effect == null) {
+                continue;
+            }
+            if (effect.timing() == EffectTiming.AFTER_DMG_TAKEN && effect.type() == EffectType.HEAL) {
+                if (sensible && self.getActiveEffects().stream().noneMatch(active -> active.getEffectName().equals(name))
+                    && self.getCurrentHP() == self.getMaxHP()) {
+                    return ability;
+                }
+                usable.remove(ability);
+            } else if (effect.type() == EffectType.ENERGY_GAIN) {
+                if (sensible && self.getAbilities().stream().anyMatch(hit ->
+                    hit.energyCost() > self.getCurrentEnergy() + BalanceConfig.ENERGY_REGEN_PER_TURN
+                        && hit.baseDamage() > 2 * strongest.baseDamage())) {
+                    return ability;
+                }
+                usable.remove(ability);
+            }
+        }
+
+        if (!sensible) {
+            return usable.get(random.nextInt(usable.size()));
         }
 
         // 2. Low on HP? Heal if it can.

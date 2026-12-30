@@ -16,13 +16,13 @@ class EffectTextTest {
 
     @Test
     void passivesShowTheirValueAndWhenTheyTrigger() {
-        assertEquals("+1 energy every turn",
+        assertEquals("+2 energy every turn",
             EffectText.value(GameContent.passiveEffects(GameContent.HACKER).get(0)));
-        assertEquals("+4 HP every turn",
+        assertEquals("+3 HP every turn",
             EffectText.value(GameContent.passiveEffects(GameContent.BITTER_ONE).get(0)));
-        assertEquals("5 damage to the opponent when you are hit",
+        assertEquals("3 damage to the opponent when you are hit",
             EffectText.value(GameContent.passiveEffects(GameContent.ESOTERIC).get(0)));
-        assertEquals("+6 HP per attack",
+        assertEquals("+3 HP per attack",
             EffectText.value(GameContent.passiveEffects(GameContent.ALCOHOLIC).get(0)));
     }
 

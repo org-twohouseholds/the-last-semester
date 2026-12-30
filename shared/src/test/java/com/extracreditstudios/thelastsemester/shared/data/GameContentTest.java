@@ -20,7 +20,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** The first game content: two characters, four perks and the basic attack. */
+/** Character passives, perk effects and basic attack. */
 class GameContentTest {
 
     private EffectSystem effectSystem;
@@ -163,7 +163,7 @@ class GameContentTest {
     // Both pay the energy of Deadline Panic. At the end of the turn both regain the regeneration,
     // The Hacker additionally gets the energy of his passive.
     @Test
-    void theHackerRegainsTwoEnergyPerTurnAndTheBitterOneOne() {
+    void onlyTheHackerRegainsExtraEnergy() {
         Ability deadlinePanic = perk("Deadline Panic");
         CharacterInstance hackerInstance = GameContent.newCharacterInstance(GameContent.HACKER);
         hackerInstance.addPerk(deadlinePanic);
@@ -217,5 +217,20 @@ class GameContentTest {
         playTurn(match, hacker, basic, bitter, basic);
         bitterHp = bitterHp - basic.baseDamage() + passiveHeal;
         assertEquals(bitterHp, bitterInstance.getCurrentHP());
+    }
+
+    @Test
+    void lockingInDoesNotStackOrCarryOver() {
+        CharacterInstance fighter = GameContent.newCharacterInstance(GameContent.HACKER);
+        CharacterInstance attacker = GameContent.newCharacterInstance(GameContent.GHOST);
+        Ability locking = perk("Locking in");
+        fighter.addPerk(locking);
+        fighter.useAbility(locking, effectSystem.getRegistry());
+        fighter.useAbility(locking, effectSystem.getRegistry());
+        fighter.takeDamage(15, attacker);
+        assertEquals(fighter.getMaxHP() - 15 + (int) BalanceConfig.HEAL_ON_DMG_HEAL, fighter.getCurrentHP());
+        fighter.resetStats();
+        fighter.takeDamage(15, attacker);
+        assertEquals(fighter.getMaxHP() - 15, fighter.getCurrentHP());
     }
 }

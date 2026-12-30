@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** One 1v1 fight. Both sides choose in secret, then the turn is resolved. */
@@ -128,6 +129,10 @@ public class Match {
 
     /** Executes both chosen actions, the faster one first. */
     public synchronized void resolveTurn(long currentTime) {
+        resolveTurn(currentTime, ThreadLocalRandom.current());
+    }
+
+    synchronized void resolveTurn(long currentTime, Random random) {
         if (status != MatchStatus.IN_PROGRESS) {
             throw new IllegalStateException("The match has already finished");
         }
@@ -141,7 +146,7 @@ public class Match {
         }
 
         lastTurnEvents.clear();
-        TournamentParticipation first = findFasterCombatant();
+        TournamentParticipation first = findFasterCombatant(random);
         TournamentParticipation second = first == participantA ? participantB : participantA;
 
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
@@ -231,13 +236,13 @@ public class Match {
         return usable.get((int) (Math.random() * usable.size()));
     }
 
-    private TournamentParticipation findFasterCombatant() {
+    private TournamentParticipation findFasterCombatant(Random random) {
 
         //If both have the same speed its random who comes first
         if (pendingActions.get(participantB).speed() > pendingActions.get(participantA).speed()) {
             return participantB;
         }else if(pendingActions.get(participantB).speed() == pendingActions.get(participantA).speed()){
-            return Math.random() < 0.5 ? participantA : participantB;
+            return random.nextBoolean() ? participantA : participantB;
         }
         return participantA;
     }
