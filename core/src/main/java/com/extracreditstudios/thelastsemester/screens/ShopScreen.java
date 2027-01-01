@@ -47,10 +47,12 @@ public class ShopScreen extends BaseScreen {
 
     // server connection (see ShopApi)
     private static final int MAX_LOAD_TRIES = 3;
+    private static final int BETWEEN_ROUND_TRIES = 180;
     private static final float AUTO_PICK_SECONDS = 1f; // pick before the server deadline
     private static final float CHECK_INTERVAL_SECONDS = 1f;
     private int loadTries = 0;
     private boolean resolvingConflict;
+    private int consecutiveLoadFailures;
     private boolean autoPickDone = false;
     private float checkTimer = 0f;
     private boolean checkRunning = false;
@@ -210,6 +212,7 @@ public class ShopScreen extends BaseScreen {
                     return;
                 }
                 if (code == 409) {
+                    consecutiveLoadFailures = 0;
                     resolvingConflict = true;
                     LobbyApi.getTournamentResult(result -> {
                         if (disposed || selectionMade) return;
@@ -224,9 +227,24 @@ public class ShopScreen extends BaseScreen {
                     });
                     return;
                 }
-                showError(message);
+                switch (loadFailureAction(code, losers != null, ++consecutiveLoadFailures, loadTries)) {
+                    case RETRY_OFFERS -> retryOffers();
+                    case SHOW_ERROR -> showError(message);
+                    case ROUTE_RESULT -> {
+                        selectionMade = true;
+                        routeResult(LobbyApi.TournamentResult.UNVERIFIED);
+                    }
+                }
             }
         });
+    }
+
+    static LoadAction loadFailureAction(int code, boolean betweenRounds, int failures, int tries) {
+        boolean temporary = code == 0 || code == 408 || (code >= 500 && code < 600);
+        if (!betweenRounds || !temporary) return LoadAction.SHOW_ERROR;
+        // A persistent outage must not start a fight on a local error countdown.
+        return failures < MAX_LOAD_TRIES && tries < BETWEEN_ROUND_TRIES
+            ? LoadAction.RETRY_OFFERS : LoadAction.ROUTE_RESULT;
     }
 
     private void routeResult(LobbyApi.TournamentResult result) {
@@ -245,15 +263,15 @@ public class ShopScreen extends BaseScreen {
         }
     }
 
-    enum ConflictAction { RETRY_OFFERS, SHOW_ERROR, ROUTE_RESULT }
+    enum LoadAction { RETRY_OFFERS, SHOW_ERROR, ROUTE_RESULT }
 
-    static ConflictAction conflictAction(LobbyApi.TournamentResult result, int tries, boolean betweenRounds) {
-        int maxTries = betweenRounds ? 180 : MAX_LOAD_TRIES;
+    static LoadAction conflictAction(LobbyApi.TournamentResult result, int tries, boolean betweenRounds) {
+        int maxTries = betweenRounds ? BETWEEN_ROUND_TRIES : MAX_LOAD_TRIES;
         return switch (result) {
-            case RUNNING -> tries < maxTries ? ConflictAction.RETRY_OFFERS : ConflictAction.SHOW_ERROR;
+            case RUNNING -> tries < maxTries ? LoadAction.RETRY_OFFERS : LoadAction.SHOW_ERROR;
             // An unknown outcome must end at manual recovery, never the timed error screen.
-            case UNVERIFIED -> tries < maxTries ? ConflictAction.RETRY_OFFERS : ConflictAction.ROUTE_RESULT;
-            case EXPIRED, WON, LOST -> ConflictAction.ROUTE_RESULT;
+            case UNVERIFIED -> tries < maxTries ? LoadAction.RETRY_OFFERS : LoadAction.ROUTE_RESULT;
+            case EXPIRED, WON, LOST -> LoadAction.ROUTE_RESULT;
         };
     }
 

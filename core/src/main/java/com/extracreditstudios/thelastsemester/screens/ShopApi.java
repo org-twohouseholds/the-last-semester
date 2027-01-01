@@ -30,6 +30,8 @@ public final class ShopApi {
 
     private static final String TAG = "ShopApi";
 
+    static final int LOAD_CANCELLED = -1;
+
     private static final int STATUS_OK = 200;
     private static final int STATUS_NO_CONTENT = 204;
     private static final int STATUS_UNAUTHORIZED = 401;
@@ -58,7 +60,7 @@ public final class ShopApi {
     public static void load(LongSupplier elapsedNanos, LoadListener listener) {
         String token = Session.getToken();
         if (token == null || token.isBlank()) {
-            loadFailed(listener, 0, "Not logged in.");
+            loadFailed(listener, STATUS_UNAUTHORIZED, "Not logged in.");
             return;
         }
 
@@ -100,7 +102,7 @@ public final class ShopApi {
 
             @Override
             public void cancelled() {
-                loadFailed(listener, 0, "Request cancelled.");
+                loadFailed(listener, LOAD_CANCELLED, "Request cancelled.");
             }
         });
     }
