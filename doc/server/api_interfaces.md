@@ -96,6 +96,7 @@ Example response:
 
 - match polling
   - `GET /api/fight`
+  - Protocol 2.0.0 treats `lastTurnEvents` entries whose `abilityName` starts with `Passive: ` as effects. Apply them in sequence without playing an attack animation.
   - input: header w/ protocol version & session token
   - output: JSON response
 
@@ -158,7 +159,7 @@ Example response:
 ### Protocol and authentication
 
 - local testing URL: `http://127.0.0.1:7070` (requires local port mapping)
-- protocol version: `1.0.0`
+- protocol version: `2.0.0`
 - protocol header: `protocol-version`
 - session token header: `Authorization: Bearer <session_token>`
 - JSON requests: `Content-Type: application/json`

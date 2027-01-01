@@ -76,7 +76,7 @@ needed.
 ```sh
 ./gradlew :server:app:installDist
 docker compose -p loadtest -f server/docker-compose.yml -f loadtest/docker-compose.loadtest.yml up -d --build db app
-curl http://localhost:7070/protocol-version   # {"protocolVersion":"1.0.0"}
+curl http://localhost:7070/protocol-version   # {"protocolVersion":"2.0.0"}
 ```
 
 On Windows, run the commands in Git Bash.
@@ -104,7 +104,7 @@ On macOS and Windows, replace `--network host` with `-e BASE_URL=http://host.doc
 | `PLAYERS` | `100` | concurrent players (`load`), maximum (`stress`), logins (`login`) |
 | `DURATION` | `10m` | how long `load` keeps all players busy |
 | `BASE_URL` | `http://localhost:7070` | server address |
-| `PROTOCOL_VERSION` | `1.0.0` | must match `Protocol.VERSION` |
+| `PROTOCOL_VERSION` | `2.0.0` | must match `Protocol.VERSION` |
 | `USER_PREFIX` | `lt` | prefix of the test accounts |
 
 Each game has a 12-minute deadline starting before character selection. The smoke

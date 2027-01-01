@@ -118,9 +118,12 @@ class ServerTest {
             "GET, /api/auth/login",
             "POST, /api/auth/login",
             "POST, /api/character/select",
+            "GET, /api/lobby",
+            "GET, /api/fight",
+            "POST, /api/fight/select",
     })
     void apiPathsRejectWrongProtocolVersion(String method, String path) throws Exception {
-        HttpRequest.Builder request = request(method, path).header("protocol-version", "0.0.0");
+        HttpRequest.Builder request = request(method, path).header("protocol-version", "1.0.0");
 
         assertEquals(426, send(request).statusCode());
     }

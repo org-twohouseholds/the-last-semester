@@ -17,6 +17,7 @@ import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 
 public class LoginScreen extends AuthScreen {
@@ -24,7 +25,6 @@ public class LoginScreen extends AuthScreen {
     private static final String LOGIN_URL =
         "https://the-last-semester.twohouseholds.com/api/auth/login";
 
-    private static final String PROTOCOL_VERSION = "1.0.0";
     private static final String FIELD_USERNAME = "username";
     private static final String FIELD_PASSWORD = "password";
     private static final String FIELD_TOKEN = "session_token";
@@ -200,7 +200,7 @@ public class LoginScreen extends AuthScreen {
                 .method(Net.HttpMethods.POST)
                 .url(LOGIN_URL)
                 .header("Content-Type", "application/json")
-                .header("protocol-version", PROTOCOL_VERSION)
+                .header("protocol-version", Protocol.VERSION)
                 .content(body.toJson(JsonWriter.OutputType.json))
                 .timeout(10000)
                 .build();

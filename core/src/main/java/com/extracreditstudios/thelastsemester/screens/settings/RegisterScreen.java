@@ -15,6 +15,7 @@ import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 import java.util.regex.Pattern;
 
@@ -24,7 +25,6 @@ public class RegisterScreen extends AuthScreen {
     private static final String REGISTER_URL =
         "https://the-last-semester.twohouseholds.com/api/auth/register";
 
-    private static final String PROTOCOL_VERSION = "1.0.0";
     private static final String FIELD_USERNAME = "username";
     private static final String FIELD_PASSWORD = "password";
 
@@ -203,7 +203,7 @@ public class RegisterScreen extends AuthScreen {
                 .method(Net.HttpMethods.POST)
                 .url(REGISTER_URL)
                 .header("Content-Type", "application/json")
-                .header("protocol-version", PROTOCOL_VERSION)
+                .header("protocol-version", Protocol.VERSION)
                 .content(body.toJson(JsonWriter.OutputType.json))
                 .timeout(10000)
                 .build();

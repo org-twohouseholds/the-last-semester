@@ -4,13 +4,12 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 public final class Logout {
 
 
     private static final String LOGOUT_URL = "https://the-last-semester.twohouseholds.com/api/auth/logout";
-
-    private static final String PROTOCOL_VERSION = "1.0.0";
 
     private static final String TOKEN_HEADER = "Authorization";
     private static final String TOKEN_PREFIX = "Bearer ";
@@ -33,7 +32,7 @@ public final class Logout {
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.POST)
             .url(LOGOUT_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header(TOKEN_HEADER, TOKEN_PREFIX + token)
             .timeout(10000) // nach 10 Sekunden aufgeben
             .build();

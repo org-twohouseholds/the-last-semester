@@ -14,6 +14,7 @@ import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 // Settings-Screen: Menü mit vier Einträgen (Privacy, Passwort ändern, Log Out, Konto löschen)
 // und Bestätigungs-Popups. Oben links der Back-Pfeil.
@@ -23,8 +24,6 @@ public class SettingsScreen extends BaseScreen {
 
     private static final String DELETE_ACCOUNT_URL =
         "https://the-last-semester.twohouseholds.com/api/account/delete";
-
-    private static final String PROTOCOL_VERSION = "1.0.0";
 
     //private static final String PRIVACY_POLICY_URL = "https://the-last-semester.twohouseholds.com/privacy/index.html";
 
@@ -229,7 +228,7 @@ public class SettingsScreen extends BaseScreen {
             new HttpRequestBuilder().newRequest()
                 .method(Net.HttpMethods.POST)
                 .url(DELETE_ACCOUNT_URL)
-                .header("protocol-version", PROTOCOL_VERSION)
+                .header("protocol-version", Protocol.VERSION)
                 .header("Authorization", "Bearer " + token)
                 .header("Content-Type", "application/json")
                 .content(jsonBody)

@@ -6,7 +6,7 @@
 //
 // Usage: see loadtest/README.md. Options are environment variables:
 //   BASE_URL          server address              (default http://localhost:7070)
-//   PROTOCOL_VERSION  value of the protocol header (default 1.0.0)
+//   PROTOCOL_VERSION  value of the protocol header (default 2.0.0)
 //   PROFILE           smoke | load | stress | login (default smoke)
 //   PLAYERS           concurrent players for load, maximum for stress (default 100)
 //   DURATION          how long load keeps PLAYERS busy                 (default 10m)
@@ -18,7 +18,7 @@ import { Counter, Trend } from 'k6/metrics';
 import exec from 'k6/execution';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:7070';
-const PROTOCOL_VERSION = __ENV.PROTOCOL_VERSION || '1.0.0';
+const PROTOCOL_VERSION = __ENV.PROTOCOL_VERSION || '2.0.0';
 const PROFILE = __ENV.PROFILE || 'smoke';
 const PLAYERS = parseInt(__ENV.PLAYERS || '100', 10);
 const DURATION = __ENV.DURATION || '10m';
