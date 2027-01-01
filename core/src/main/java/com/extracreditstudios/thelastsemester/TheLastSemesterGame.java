@@ -8,6 +8,7 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 import com.extracreditstudios.thelastsemester.battleScreen.Attack;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
@@ -16,6 +17,21 @@ import com.extracreditstudios.thelastsemester.screens.uicore.UiAssets;
 import com.extracreditstudios.thelastsemester.screens.settings.LoginScreen;
 
 public class TheLastSemesterGame extends Game {
+
+    // Android supplies a monotonic clock that keeps advancing during deep sleep.
+    private final LongSupplier elapsedNanos;
+
+    public TheLastSemesterGame() {
+        this(System::nanoTime);
+    }
+
+    public TheLastSemesterGame(LongSupplier elapsedNanos) {
+        this.elapsedNanos = elapsedNanos;
+    }
+
+    public long elapsedNanos() {
+        return elapsedNanos.getAsLong();
+    }
 
     private Skin skin;
     private Preferences prefs;

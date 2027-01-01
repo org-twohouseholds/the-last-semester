@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.android;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
@@ -15,6 +16,6 @@ public class AndroidLauncher extends AndroidApplication {
         configuration.useImmersiveMode = true; // Recommended, but not required.
         configuration.useAccelerometer = false; // vom Spiel nicht genutzt
         configuration.useCompass = false;       // vom Spiel nicht genutzt
-        initialize(new TheLastSemesterGame(), configuration);
+        initialize(new TheLastSemesterGame(SystemClock::elapsedRealtimeNanos), configuration);
     }
 }
