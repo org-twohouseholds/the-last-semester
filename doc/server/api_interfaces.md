@@ -167,7 +167,7 @@ Example response:
 
 - username: 3-20 characters (letters, digits and underscore)
 - password (register/login): 15-128 characters
-  - old password: 15-128 characters
+- old password: 15-128 characters
 - new password: 15-128 characters
 - password (both account deletion endpoints): 15-128 characters
 - session token: 44 characters in Base64 format
