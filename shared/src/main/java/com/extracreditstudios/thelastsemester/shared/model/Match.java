@@ -8,7 +8,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.BracketMatchDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
-import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -147,19 +147,18 @@ public class Match {
         //For every point in the Match for which a EventTiming exists, there has to be a call to apply the Effect through the effectSystem
         Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
         executeAction(first, second);
-        applyAfterAbilityEffects(first, second);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
 
         if (!second.getCharacterInstance().isDefeated()) {
             Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.BEFORE_ABILITY);
             executeAction(second, first);
-            applyAfterAbilityEffects(second, first);
+            Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_ABILITY);
         }
         pendingActions.clear();
 
         Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_TURN);
         Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_TURN);
 
-        //Es wird nur davon ausgegangen, das man am ende der Runde sterben kann, es wird nicht berücksichtigkt, wer zuerst stirbt
         if (first.getCharacterInstance().isDefeated() || second.getCharacterInstance().isDefeated()) {
             status = MatchStatus.FINISHED;
             if(participantA.getCharacterInstance().isDefeated()) {
@@ -246,70 +245,49 @@ public class Match {
         if(actor.getCharacterInstance().isDefeated() ||  target.getCharacterInstance().isDefeated()) {
             return;
         }
+
         Ability ability = pendingActions.get(actor);
         actor.getCharacterInstance().useAbility(ability, Lobby.effectSystem.getRegistry());
+
+        int hpLost = 0;
         if(ability.baseDamage() != 0) {
             CharacterInstance defender = target.getCharacterInstance();
             int damage = calculateDamage(actor.getCharacterInstance(), defender, ability.baseDamage());
-            int hpLost = Math.min(damage, defender.getCurrentHP());
+            hpLost = Math.min(damage, defender.getCurrentHP());
 
             defender.takeDamage(damage, actor.getCharacterInstance());
 
-            lastTurnEvents.add(new TurnEventDTO(
-                lastTurnEvents.size(),
-                EventType.DAMAGE,
-                actor.getPlayer().getPlayerId().toString(),
-                target.getPlayer().getPlayerId().toString(),
-                ability.name(),
-                hpLost,
-                defender.getCurrentHP(),
-                defender.getCurrentEnergy()
-            ));
+        }
+
+        //has to be added for every Ability, not just the ones that deal damage
+        lastTurnEvents.add(new TurnEventDTO(
+            lastTurnEvents.size(),
+            null, //Bei Abilities muss kein EffectType angegeben werden, da je Ability sowiso einzeln Animiert wird über den Namen
+            actor.getPlayer().getPlayerId().toString(),
+            target.getPlayer().getPlayerId().toString(),
+            ability.name(),
+            hpLost,
+            target.getCharacterInstance().getCurrentHP(),
+            target.getCharacterInstance().getCurrentEnergy()
+        ));
+
+        //Has to be after ability is added to lastTurnEvents
+        if (ability.baseDamage() != 0) {
             Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
             Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
         }
     }
 
-    /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
-    private void applyAfterAbilityEffects(TournamentParticipation actor,
-                                            TournamentParticipation opponent) {
-        CharacterInstance source = actor.getCharacterInstance();
-        CharacterInstance target = opponent.getCharacterInstance();
-        if (source.isDefeated() || target.isDefeated()) {
-            return;
-        }
-
-        Ability ability = pendingActions.get(actor);
-        int hpBefore = source.getCurrentHP();
-        int energyBefore = source.getCurrentEnergy();
-
-        Lobby.effectSystem.applyEffects(source, target, EffectTiming.AFTER_ABILITY);
-
-        String actorId = actor.getPlayer().getPlayerId().toString();
-        for (String effectName : ability.effects()) {
-            Effect effect = Lobby.effectSystem.getRegistry().getEffect(effectName);
-            if (effect.timing() != EffectTiming.AFTER_ABILITY) {
-                continue;
-            }
-
-            EventType type;
-            int amount;
-            if (effect.type() == EffectType.HEAL) {
-                type = EventType.HEAL;
-                amount = source.getCurrentHP() - hpBefore;
-            } else if (effect.type() == EffectType.ENERGY_GAIN) {
-                type = EventType.ENERGY_GAIN;
-                amount = source.getCurrentEnergy() - energyBefore;
-            } else {
-                continue;
-            }
-
-            lastTurnEvents.add(new TurnEventDTO(
-                lastTurnEvents.size(), type, actorId, actorId, ability.name(),
-                amount, source.getCurrentHP(), source.getCurrentEnergy()
-            ));
-        }
-}
+    // Passive effects can trigger after pendingActions has been cleared.
+    public synchronized void recordEffect(TournamentParticipation actor, TournamentParticipation recipient,
+                                          EffectType type, double amount) {
+        CharacterInstance affected = recipient.getCharacterInstance();
+        lastTurnEvents.add(new TurnEventDTO(
+            lastTurnEvents.size(), type, actor.getPlayer().getPlayerId().toString(),
+            recipient.getPlayer().getPlayerId().toString(), null, amount,
+            affected.getCurrentHP(), affected.getCurrentEnergy()
+        ));
+    }
 
     public static int calculateDamage(CharacterInstance actor, CharacterInstance target, double value) {
         return (int) (actor.getDmgAmplification() * target.getDmgReduction() * value);

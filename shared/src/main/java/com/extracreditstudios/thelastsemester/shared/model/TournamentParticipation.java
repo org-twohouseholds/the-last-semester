@@ -22,6 +22,7 @@ public class TournamentParticipation {
     public TournamentParticipation(CharacterInstance character, Player player) {
         this.character = character;
         this.player = player;
+        this.character.setTournamentParticipation(this);
     }
 
     // Creates 2 offers that this participant hasnt seen yet

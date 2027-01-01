@@ -10,7 +10,6 @@ import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
-import com.extracreditstudios.thelastsemester.shared.messages.game.EventType;
 import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
 import com.extracreditstudios.thelastsemester.shared.model.MatchStatus;
 
@@ -18,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.badlogic.gdx.utils.JsonWriter;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectType;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -221,11 +221,11 @@ public final class FightApi {
     private static TurnEventDTO parseTurnEvent(JsonValue e) {
         return new TurnEventDTO(
             e.getInt("sequence", 0),
-            EventType.valueOf(e.getString("type")),
+            EffectType.valueOf(e.getString("type")),
             e.getString("actorId", null),
             e.getString("targetId", null),
             e.getString("abilityName", ""),
-            e.getInt("amount", 0),
+            e.getDouble("amount", 0),
             e.getInt("targetHpAfter", 0),
             e.getInt("targetEnergyAfter", 0)
         );

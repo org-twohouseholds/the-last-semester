@@ -79,6 +79,17 @@ public class Tournament {
         bracket.add(firstRoundBracket);
     }
 
+    public Match getCurrentMatchFromTournamentParticipant(TournamentParticipation tournamentParticipation){
+        if (tournamentParticipation.isEliminated() == true){
+            return null;
+        }
+        return getCurrentBracket().stream().filter(match -> {
+            if(match.getParticipantA() == tournamentParticipation || match.getParticipantB() == tournamentParticipation){
+                return true;
+            }else return false;
+        }).findFirst().orElse(null);
+    }
+
     public synchronized BracketDTO getBracketDTO() {
         return new BracketDTO(currentRound, bracket.stream()
             .map(round -> round.stream()
