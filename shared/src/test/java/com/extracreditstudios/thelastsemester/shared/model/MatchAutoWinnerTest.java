@@ -64,6 +64,33 @@ class MatchAutoWinnerTest {
     }
 
     @Test
+    void forfeitDoesNotRepeatLastTurn() {
+        resolveAndFinish(false);
+    }
+
+    @Test
+    void timeoutDoesNotRepeatLastTurn() {
+        resolveAndFinish(true);
+    }
+
+    private void resolveAndFinish(boolean timeout) {
+        assertTrue(match.submitAbility(alice, attack));
+        assertTrue(match.submitAbility(bob, attack));
+        match.resolveTurn(currentTime);
+        MatchDTO before = match.getState(alice);
+        if (timeout) {
+            match.finishByTimeout();
+        } else {
+            match.determineAutoWinner(alice);
+        }
+        MatchDTO after = match.getState(alice);
+        assertFalse(before.lastTurnEvents().isEmpty());
+        assertTrue(after.lastTurnEvents().isEmpty());
+        assertEquals(before.self(), after.self());
+        assertEquals(before.opponent(), after.opponent());
+    }
+
+    @Test
     void invalidParticipantsCannotEndTheMatch() {
         assertTrue(match.submitAbility(alice, attack));
         MatchDTO before = match.getState(alice);

@@ -20,6 +20,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.scenes.scene2d.Action;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -45,48 +46,70 @@ public class PerkAnimation implements Disposable {
     }
 
     // attacker attacks target with the given attack; damage is the HP the target lost
-    public void play(Image attacker, Image target, String attackName, int damage) {
+    public void play(Image attacker, Image target, String attackName, int damage, Action feedback) {
         switch (attackName) {
             case "Copy & Paste":
-                copyPaste(attacker, target, damage);
+                copyPaste(attacker, target);
                 break;
             case "Mensa Special":
-                mensaSpecial(attacker, target, damage);
+                mensaSpecial(attacker, target);
                 break;
             case "Deadline Panic":
-                deadlinePanic(attacker, target, damage);
+                deadlinePanic(attacker, target);
                 break;
             case "All-Nighter":
-                allNighter(attacker, target, damage);
+                allNighter(attacker, target);
                 break;
             case "Cheating a Test":
-                cheatingATest(attacker, target, damage);
+                cheatingATest(attacker, target);
                 break;
             case "Power Nap":
                 powerNap(attacker);
-                break;
+                attacker.addAction(sequence(delay(1.1f), feedback));
+                return;
             case "Devour Energy Drinks":
                 devourEnergyDrinks(attacker, target);
-                break;
+                attacker.addAction(sequence(delay(1.1f), feedback));
+                return;
             case "Locking in":
                 lockingIn(attacker);
-                break;
+                attacker.addAction(sequence(delay(1.1f), feedback));
+                return;
             default:
-                basicAttack(attacker, target, damage);
+                basicAttack(attacker, target);
                 break;
         }
+        float impact = impactDelay(attackName);
+        target.addAction(hit(impact, feedback));
+        if (damage > 0) {
+            popText("-" + damage, target, Color.RED, impact);
+        }
+    }
+
+    static float impactDelay(String attackName) {
+        return switch (attackName) {
+            case "Copy & Paste" -> 0.55f;
+            case "Deadline Panic" -> 1.0f;
+            case "All-Nighter" -> 1.35f;
+            case "Cheating a Test" -> 0.9f;
+            default -> 0.12f; // Basic attack and Mensa Special lunge
+        };
+    }
+
+    void playPassive(Image affected, String effect, int hpChange) {
+        String change = hpChange > 0 ? "+" + hpChange : Integer.toString(hpChange);
+        popText(effect + " " + change, affected, hpChange > 0 ? Color.GREEN : Color.RED, 0f);
     }
 
     // ---------- attacks ----------
 
     // short step towards the target and back
-    private void basicAttack(Image attacker, Image target, int damage) {
+    private void basicAttack(Image attacker, Image target) {
         lunge(attacker, target);
-        hit(target, damage, 0.12f);
     }
 
     // a transparent copy of the attacker slides to the target ("Ctrl+C" -> "Ctrl+V")
-    private void copyPaste(Image attacker, Image target, int damage) {
+    private void copyPaste(Image attacker, Image target) {
         popText("Ctrl+C", attacker, Color.WHITE, 0f);
 
         Image ghost = new Image(attacker.getDrawable());
@@ -105,14 +128,12 @@ public class PerkAnimation implements Disposable {
         ));
 
         popText("Ctrl+V", target, Color.WHITE, 0.55f);
-        hit(target, damage, 0.55f);
     }
 
     // step towards the target and hit, then burger, fries and a donut fall onto the attacker
     // (the healing is shown at the status bar)
-    private void mensaSpecial(Image attacker, Image target, int damage) {
+    private void mensaSpecial(Image attacker, Image target) {
         lunge(attacker, target);
-        hit(target, damage, 0.12f);
 
         // like rain: left and right start high, the middle one lower, all falling together
         fallingObject(textures.burgerTexture, 40f, 32f, Color.WHITE, attacker, -30f, 20f, 0.5f, 0.5f, 0.1f, 200f);
@@ -122,7 +143,7 @@ public class PerkAnimation implements Disposable {
 
     // alarm clock with a racing hand above the attacker, the attacker turns black,
     // then steps forward and hits hard
-    private void deadlinePanic(Image attacker, Image target, int damage) {
+    private void deadlinePanic(Image attacker, Image target) {
         float dir = direction(attacker, target);
 
         alarmClock(attacker, 0f, 1.0f, 4f);
@@ -133,12 +154,11 @@ public class PerkAnimation implements Disposable {
             moveBy(-dir * 45f, 0f, 0.2f, Interpolation.pow2Out),
             color(Color.WHITE, 0.3f)
         ));
-        hit(target, damage, 1.0f);
     }
 
     // from night to day: a big moon sinks while a big sun rises, the attacker goes through
     // glow from black to yellow, then steps forward and hits hard
-    private void allNighter(Image attacker, Image target, int damage) {
+    private void allNighter(Image attacker, Image target) {
         float dir = direction(attacker, target);
 
         Image moon = overhead(textures.moonTexture, 80f, 80f, attacker);
@@ -167,12 +187,11 @@ public class PerkAnimation implements Disposable {
             moveBy(dir * 45f, 0f, 0.1f, Interpolation.pow2In),
             moveBy(-dir * 45f, 0f, 0.2f, Interpolation.pow2Out)
         ));
-        hit(target, damage, 1.35f);
     }
 
     // step towards the target, papers (the test answers) rain down on it
     // (the healing is shown at the status bar)
-    private void cheatingATest(Image attacker, Image target, int damage) {
+    private void cheatingATest(Image attacker, Image target) {
         popText("Psst!", attacker, Color.WHITE, 0f);
         lunge(attacker, target);
 
@@ -181,7 +200,6 @@ public class PerkAnimation implements Disposable {
         fallingObject(textures.paperTexture, 21f, 27f, Color.WHITE, target, 30f, 180f, 0.6f, 0.5f, 0f);
         fallingObject(textures.paperTexture, 21f, 27f, Color.WHITE, target, -15f, 180f, 0.75f, 0.5f, 0f);
 
-        hit(target, damage, 0.9f);
     }
 
     // a clock above the attacker moves on by one hour, "Zzz" next to it, the attacker turns
@@ -264,20 +282,16 @@ public class PerkAnimation implements Disposable {
         ));
     }
 
-    // target flashes red, shakes and shows the damage number
-    private void hit(Image target, int damage, float startDelay) {
-        target.addAction(sequence(
-            delay(startDelay),
+    // Run the first bar update on the same frame as the flash.
+    static Action hit(float impact, Action feedback) {
+        return sequence(delay(impact), parallel(feedback, sequence(
             color(HIT_COLOR, 0.05f),
             moveBy(8f, 0f, 0.04f),
             moveBy(-16f, 0f, 0.04f),
             moveBy(16f, 0f, 0.04f),
             moveBy(-8f, 0f, 0.04f),
             color(Color.WHITE, 0.25f)
-        ));
-        if (damage > 0) {
-            popText("-" + damage, target, Color.RED, startDelay);
-        }
+        )));
     }
 
     // text that appears above a player, rises and fades out

@@ -170,8 +170,8 @@ public class Match {
         }
         pendingActions.clear();
 
-        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_TURN);
-        Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_TURN);
+        Lobby.effectSystem.applyEffects(first.getCharacterInstance(), second.getCharacterInstance(), EffectTiming.AFTER_TURN, this::recordPassive);
+        Lobby.effectSystem.applyEffects(second.getCharacterInstance(), first.getCharacterInstance(), EffectTiming.AFTER_TURN, this::recordPassive);
 
         //Es wird nur davon ausgegangen, das man am ende der Runde sterben kann, es wird nicht berücksichtigkt, wer zuerst stirbt
         if (first.getCharacterInstance().isDefeated() || second.getCharacterInstance().isDefeated()) {
@@ -230,6 +230,8 @@ public class Match {
         TournamentParticipation loser = winner == participantA ? participantB : participantA;
         loser.eliminate();
         pendingActions.clear();
+        // No turn was resolved by this timeout or forfeit.
+        lastTurnEvents.clear();
         status = MatchStatus.FINISHED;
         stateVersion++;
         return winner;
@@ -267,7 +269,7 @@ public class Match {
             int damage = calculateDamage(actor.getCharacterInstance(), defender, ability.baseDamage());
             int hpLost = Math.min(damage, defender.getCurrentHP());
 
-            defender.takeDamage(damage, actor.getCharacterInstance());
+            // Capture the direct hit before takeDamage applies reflection or healing.
 
             lastTurnEvents.add(new TurnEventDTO(
                 lastTurnEvents.size(),
@@ -276,12 +278,23 @@ public class Match {
                 target.getPlayer().getPlayerId().toString(),
                 ability.name(),
                 hpLost,
-                defender.getCurrentHP(),
+                defender.getCurrentHP() - hpLost,
                 defender.getCurrentEnergy()
             ));
-            Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED);
-            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED);
+            defender.takeDamage(damage, actor.getCharacterInstance(), this::recordPassive);
+            Lobby.effectSystem.applyEffects(actor.getCharacterInstance(), target.getCharacterInstance(), EffectTiming.AFTER_ATTACK_USED, this::recordPassive);
+            Lobby.effectSystem.applyEffects(target.getCharacterInstance(), actor.getCharacterInstance(), EffectTiming.AFTER_ATTACK_RECEIVED, this::recordPassive);
         }
+    }
+
+    private void recordPassive(CharacterInstance source, Effect effect, int delta) {
+        TournamentParticipation actor = source == participantA.getCharacterInstance() ? participantA : participantB;
+        TournamentParticipation target = delta > 0 ? actor : (actor == participantA ? participantB : participantA);
+        CharacterInstance affected = target.getCharacterInstance();
+        lastTurnEvents.add(new TurnEventDTO(lastTurnEvents.size(), delta > 0 ? EventType.HEAL : EventType.DAMAGE,
+            actor.getPlayer().getPlayerId().toString(), target.getPlayer().getPlayerId().toString(),
+            TurnEventDTO.PASSIVE_PREFIX + effect.name(), Math.abs(delta),
+            affected.getCurrentHP(), affected.getCurrentEnergy()));
     }
 
     /// Wendet Effekte nach der Fähigkeit an und erfasst Heilung und Energiegewinn als Zugereignisse
@@ -303,6 +316,12 @@ public class Match {
         for (String effectName : ability.effects()) {
             Effect effect = Lobby.effectSystem.getRegistry().getEffect(effectName);
             if (effect.timing() != EffectTiming.AFTER_ABILITY) {
+                // Locking in costs energy now but heals only on later hits.
+                if (ability.baseDamage() == 0 && effect.type() == EffectType.HEAL
+                        && effect.timing() == EffectTiming.AFTER_DMG_TAKEN) {
+                    lastTurnEvents.add(new TurnEventDTO(lastTurnEvents.size(), EventType.HEAL,
+                        actorId, actorId, ability.name(), 0, source.getCurrentHP(), source.getCurrentEnergy()));
+                }
                 continue;
             }
 

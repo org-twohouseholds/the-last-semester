@@ -1,5 +1,6 @@
 package com.extracreditstudios.thelastsemester.battleScreen;
 
+import com.badlogic.gdx.scenes.scene2d.Action;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -10,6 +11,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.TurnEventDTO;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 // The attack phase of a turn: plays the attacks of the last resolved turn one after the other
 // (label, animation, bars). It knows nothing about the server or the end of the match.
@@ -17,8 +19,7 @@ public class AttackPhase {
 
     // seconds between the start of two attacks, so the animations do not overlap
     private static final float GAP = 2.0f;
-    // seconds after the start of an attack animation until the hit lands
-    private static final float HIT_TIME = 1.1f;
+
 
     private final Stage stage;
     private final SceneView sceneView;
@@ -57,50 +58,60 @@ public class AttackPhase {
         return Math.max(0f, (playbackEnd - System.currentTimeMillis()) / 1000f);
     }
 
-    // plays the animations of the last resolved turn one after the other (one animation per attack)
-    private void play(MatchDTO m) {
-        List<TurnEventDTO> events = m.lastTurnEvents();
-
-        // several events of the same attack (e.g. damage + heal) belong to one animation
+    // A passive or delayed heal stays with the action that triggered it, even if its
+    // actor is the defender. Only a new ability starts another animation.
+    static List<List<TurnEventDTO>> groupEvents(List<TurnEventDTO> events) {
+        List<List<TurnEventDTO>> groups = new ArrayList<>();
         List<String> keys = new ArrayList<>();
-        List<TurnEventDTO> firstEvents = new ArrayList<>();
-        List<Integer> damages = new ArrayList<>();
-        List<Boolean> hitsOpponent = new ArrayList<>();
-        for (TurnEventDTO e : events) {
-            String key = e.actorId() + "|" + e.abilityName();
-            int i = keys.indexOf(key);
-            if (i < 0) {
+        for (TurnEventDTO event : events) {
+            String key = event.actorId() + "|" + event.abilityName();
+            if (!event.abilityName().startsWith(TurnEventDTO.PASSIVE_PREFIX) && !keys.contains(key)) {
                 keys.add(key);
-                firstEvents.add(e);
-                damages.add(0);
-                hitsOpponent.add(false);
-                i = keys.size() - 1;
+                groups.add(new ArrayList<>());
             }
-            if (e.type() == EventType.DAMAGE) {
-                damages.set(i, damages.get(i) + e.amount());
-                hitsOpponent.set(i, true);
+            if (!groups.isEmpty()) {
+                groups.get(groups.size() - 1).add(event);
             }
         }
+        return groups;
+    }
+
+    static Action feedback(List<TurnEventDTO> events, Consumer<TurnEventDTO> show) {
+        var sequence = Actions.sequence();
+        for (int i = 0; i < events.size(); i++) {
+            TurnEventDTO event = events.get(i);
+            Action update = Actions.run(() -> show.accept(event));
+            sequence.addAction(i == 0 ? update : Actions.delay(0.1f, update));
+        }
+        return sequence;
+    }
+
+    private void play(MatchDTO m) {
+        List<List<TurnEventDTO>> groups = groupEvents(m.lastTurnEvents());
 
         // the bars stay where they are until the hit of the attack lands
         statusBarsView.hold(true);
 
         // remember when the last attack is over (the K.O. waits for this)
-        playbackEnd = System.currentTimeMillis() + (long) (firstEvents.size() * GAP * 1000f);
+        playbackEnd = System.currentTimeMillis() + (long) (groups.size() * GAP * 1000f);
 
         // one attack after the other
-        for (int i = 0; i < firstEvents.size(); i++) {
-            TurnEventDTO e = firstEvents.get(i);
+        for (int i = 0; i < groups.size(); i++) {
+            List<TurnEventDTO> events = groups.get(i);
+            TurnEventDTO e = events.get(0);
             boolean byPlayer = String.valueOf(e.actorId()).equals(m.self().combatantId());
             Image attacker = byPlayer ? sceneView.getPlayer() : sceneView.getEnemy();
             Image target = byPlayer ? sceneView.getEnemy() : sceneView.getPlayer();
             String name = e.abilityName();
-            int damage = damages.get(i);
+            int damage = events.stream()
+                .filter(event -> event.type() == EventType.DAMAGE
+                    && !event.abilityName().startsWith(TurnEventDTO.PASSIVE_PREFIX))
+                .mapToInt(TurnEventDTO::amount).sum();
 
             // text of the label: who did what
             String enemyName = m.opponent().name();
             String text;
-            if (hitsOpponent.get(i)) {
+            if (e.type() == EventType.DAMAGE) {
                 text = byPlayer
                     ? "You attacked " + enemyName + " with " + name
                     : enemyName + " attacked you with " + name;
@@ -116,30 +127,29 @@ public class AttackPhase {
                     if (turnLabel != null) {
                         turnLabel.show(text, GAP - 0.1f);
                     }
-                    perkAnimation.play(attacker, target, name, damage);
+                    perkAnimation.play(attacker, target, name, damage,
+                        feedback(events, event -> showEvent(m, event)));
                 })
-            ));
-        }
-
-        // when the hit lands, the bar of the fighter who was hit gets the value from the event
-        for (TurnEventDTO e : events) {
-            int attackIndex = keys.indexOf(e.actorId() + "|" + e.abilityName());
-            boolean targetIsPlayer = String.valueOf(e.targetId()).equals(m.self().combatantId());
-            CombatantDTO fighter = targetIsPlayer ? m.self() : m.opponent();
-            int hp = e.targetHpAfter();
-            int energy = e.targetEnergyAfter();
-            int maxHp = fighter.maxHP();
-            int maxEnergy = fighter.maxEnergy();
-            stage.addAction(Actions.sequence(
-                Actions.delay(attackIndex * GAP + HIT_TIME),
-                Actions.run(() -> statusBarsView.showValues(targetIsPlayer, hp, maxHp, energy, maxEnergy))
             ));
         }
 
         // after the last attack the bars follow the server again
         stage.addAction(Actions.sequence(
-            Actions.delay(firstEvents.size() * GAP),
+            Actions.delay(groups.size() * GAP),
             Actions.run(() -> statusBarsView.hold(false))
         ));
+    }
+
+    private void showEvent(MatchDTO match, TurnEventDTO event) {
+        boolean player = event.targetId().equals(match.self().combatantId());
+        CombatantDTO fighter = player ? match.self() : match.opponent();
+        statusBarsView.showValues(player, event.targetHpAfter(), fighter.maxHP(),
+            event.targetEnergyAfter(), fighter.maxEnergy());
+        if (event.abilityName().startsWith(TurnEventDTO.PASSIVE_PREFIX)) {
+            Image affected = player ? sceneView.getPlayer() : sceneView.getEnemy();
+            String effect = event.abilityName().substring(TurnEventDTO.PASSIVE_PREFIX.length());
+            int change = event.type() == EventType.DAMAGE ? -event.amount() : event.amount();
+            perkAnimation.playPassive(affected, effect, change);
+        }
     }
 }
