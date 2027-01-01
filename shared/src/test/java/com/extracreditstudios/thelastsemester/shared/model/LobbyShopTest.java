@@ -72,6 +72,42 @@ class LobbyShopTest {
     }
 
     @Test
+    void replacementBotChoosesImmediatelyAndLetsTheShopEndEarly() {
+        long shopStart = startShop(System.currentTimeMillis());
+        ShopDTO bobShop = lobby.getShopState(bob);
+        assertTrue(lobby.selectShopAbility(alice, lobby.getShopState(alice).stateVersion(), 0, shopStart));
+
+        lobby.removePlayer(bob);
+
+        Player bot = lobby.getPlayerList().stream().filter(Player::isBot).findFirst().orElseThrow();
+        Integer choice = lobby.getShopState(bot).selectedOfferIndex();
+        assertNotNull(choice);
+        assertEquals(2, bot.getCharacterInstance().getAbilities().size());
+        assertEquals(bobShop.offers().get(choice), bot.getCharacterInstance().getAbilities().get(1).toDTO());
+
+        assertTrue(shopStart + 1 < bobShop.deadlineMillis());
+        lobby.tick(shopStart + 1);
+        assertEquals(GamePhase.ANIMATION, lobby.getPhase());
+        lobby.tick(shopStart + 1 + BalanceConfig.ANIMATION_TO_FIGHT_MILLIS);
+        assertEquals(GamePhase.FIGHT, lobby.getPhase());
+        assertEquals(2, bot.getCharacterInstance().getAbilities().size());
+    }
+
+    @Test
+    void replacementBotKeepsTheDepartingPlayersConfirmedChoice() {
+        long shopStart = startShop(System.currentTimeMillis());
+        assertTrue(lobby.selectShopAbility(bob, lobby.getShopState(bob).stateVersion(), 1, shopStart));
+        ShopDTO confirmed = lobby.getShopState(bob);
+
+        lobby.removePlayer(bob);
+
+        Player bot = lobby.getPlayerList().stream().filter(Player::isBot).findFirst().orElseThrow();
+        assertEquals(confirmed, lobby.getShopState(bot));
+        assertEquals(2, bot.getCharacterInstance().getAbilities().size());
+        assertEquals(confirmed.offers().get(1), bot.getCharacterInstance().getAbilities().get(1).toDTO());
+    }
+
+    @Test
     void timeoutKeepsConfirmedChoicesAndAssignsOneOfferToTheOtherPlayer() {
         long now = System.currentTimeMillis();
         long shopStart = startShop(now);
