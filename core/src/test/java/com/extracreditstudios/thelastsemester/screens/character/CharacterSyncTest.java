@@ -73,6 +73,15 @@ class CharacterSyncTest {
     }
 
     @Test
+    void outdatedClientCannotConfirmTheCharacterBeforeJoining() {
+        Session.start("first");
+        sync.save(results::add);
+        responses.get(0).accept(CharacterApi.fromStatus(426));
+        assertEquals(List.of(UPDATE_REQUIRED), results);
+        assertFalse(Session.isCharacterSynced());
+    }
+
+    @Test
     void switchingAccountsDoesNotSaveOrJoinForTheNewAccount() {
         Session.start("first");
         sync.save(results::add);

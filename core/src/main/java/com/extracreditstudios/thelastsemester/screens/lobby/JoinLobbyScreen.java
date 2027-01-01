@@ -85,6 +85,7 @@ public class JoinLobbyScreen extends BaseScreen {
                 case SAVED -> join.run();
                 case LOGIN_REQUIRED -> error.accept(Session.isLoggedIn()
                     ? "Please log in again." : "Please log in first.");
+                case UPDATE_REQUIRED -> error.accept("Please update the game.");
                 case FAILED -> error.accept("Could not save your character. Please try again.");
             }
         };
