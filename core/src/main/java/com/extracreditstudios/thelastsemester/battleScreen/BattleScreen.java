@@ -2,16 +2,25 @@ package com.extracreditstudios.thelastsemester.battleScreen;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.extracreditstudios.thelastsemester.screens.HomeScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.shared.data.BalanceConfig;
@@ -75,28 +84,26 @@ public class BattleScreen extends ScreenAdapter {
 
     private String lobbyId;
 
-    // next round: the match we just won, the server still sends it until the round is over
-    private final String finishedMatchId;
+    private BattleRecovery recovery;
+    private Table timeoutMenu;
     private static final String WAITING_TEXT = "Waiting for the next round...";
 
     public BattleScreen(TheLastSemesterGame game, String[] players, GameCharacter playerCharacter,
                         GameCharacter enemyCharacter) {
-        this(game, players, playerCharacter, enemyCharacter, null);
-    }
-
-    // finishedMatchId: snapshots of this match are ignored, the screen waits for the next one
-    public BattleScreen(TheLastSemesterGame game, String[] players, GameCharacter playerCharacter,
-                        GameCharacter enemyCharacter, String finishedMatchId) {
         this.game = game;
         this.players = players;
         this.playerCharacter = playerCharacter;
         this.enemyCharacter = enemyCharacter;
-        this.finishedMatchId = finishedMatchId;
     }
 
     @Override
     public void show() {
 
+        recovery = new BattleRecovery(System.nanoTime(), LobbyApi::quit, () -> {
+            if (game.getScreen() != this) return;
+            Session.setLobbyId(null);
+            game.goTo(new HomeScreen(game));
+        });
         viewport = new ExtendViewport(WORLD_W, WORLD_H, MAX_WORLD_W, 0);
         stage = new Stage(viewport);
         drawables = new UiDrawableFactory();
@@ -117,17 +124,42 @@ public class BattleScreen extends ScreenAdapter {
         passiveAnimation = new PassiveAnimation(stage, attackFont);
         Gdx.input.setInputProcessor(stage);
 
-        // get the lobby ID from the server, it is needed when sending an attack
+        lobbyId = Session.getLobbyId();
+        if (lobbyId == null || lobbyId.isBlank()) {
+            lobbyId = null;
+            requestLobbyId();
+        } else {
+            BattleEnding.setLobby(lobbyId);
+        }
+    }
+
+    private boolean active() {
+        return game.getScreen() == this && recovery.active();
+    }
+
+    private void requestLobbyId() {
+        if (!active()) return;
         LobbyApi.getLobbyId(new LobbyApi.LobbyIdListener() {
             @Override
             public void received(String lobbyId) {
+                if (!active()) return;
+                if (lobbyId == null || lobbyId.isBlank()) {
+                    failed("Missing lobby ID");
+                    return;
+                }
                 BattleScreen.this.lobbyId = lobbyId;
+                Session.setLobbyId(lobbyId);
                 BattleEnding.setLobby(lobbyId);
             }
 
             @Override
             public void failed(String message) {
+                if (!active()) return;
                 Gdx.app.error("BattleScreen", message);
+                // Only retry after the previous request completes. Stage actions
+                // stop when we leave the battle, and never replay a tap.
+                stage.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.delay(
+                    1f, com.badlogic.gdx.scenes.scene2d.actions.Actions.run(BattleScreen.this::requestLobbyId)));
             }
         });
     }
@@ -158,20 +190,28 @@ public class BattleScreen extends ScreenAdapter {
         attackButtonTexture = new Texture(Gdx.files.internal(BUTTON_PATH));
     }
 
-    // Polls the server and draws the screen. Nothing is drawn until the first snapshot has arrived
+    // Keep the initial wait visible and bounded, even when requests time out.
     @Override
     public void render(float delta) {
 
         ScreenUtils.clear(0, 0, 0, 1);
         delta = Math.min(delta, 0.05f);
 
-        pollServer(delta);
+        if (recovery.leaving()) {
+            drawWaitingText("Leaving...");
+            return;
+        }
+        if (snapshot == null && recovery.timeout(System.nanoTime())) {
+            if (timeoutMenu == null) showTimeoutMenu();
+            stage.act(delta);
+            stage.draw();
+            return;
+        }
+        if (recovery.canPoll()) pollServer(delta);
 
-        // draw nothing but black until the first snapshot has arrived
         if (snapshot == null) {
-            if (finishedMatchId != null) {
-                drawWaitingText();
-            }
+            stage.act(delta);
+            drawWaitingText(recovery.betweenRounds() ? WAITING_TEXT : "Connecting to match...");
             return;
         }
 
@@ -179,6 +219,13 @@ public class BattleScreen extends ScreenAdapter {
         checkBattleEnd();
         stage.act(delta);
         stage.draw();
+        if (lobbyId == null) {
+            Batch batch = stage.getBatch();
+            batch.begin();
+            attackFont.draw(batch, "Reconnecting to lobby...", 0f, viewport.getWorldHeight() / 2f,
+                viewport.getWorldWidth(), Align.center, false);
+            batch.end();
+        }
     }
 
     // asks the server for the current match state a few times per second
@@ -194,35 +241,84 @@ public class BattleScreen extends ScreenAdapter {
         }
         pollTimer = 0f;
 
+        boolean initialPoll = snapshot == null;
         FightApi.poll(new FightApi.PollListener() {
             @Override
             public void onSnapshot(MatchDTO m) {
-                applySnapshot(m);
+                if (active()) applySnapshot(m);
             }
 
             @Override
             public void onNoMatch() {
-                // no next match: we lost, or the tournament is over
-                if (snapshot == null || ending == null) {
-                    return;
+                if (!active()) return;
+                if (snapshot == null) {
+                    checkMembership();
+                } else if (!initialPoll && ending != null) {
+                    ending.matchGone(snapshot);
                 }
-                ending.matchGone(snapshot);
             }
 
             @Override
             public void onError(String msg) {
-                Gdx.app.error("BattleScreen", msg);
+                if (active()) Gdx.app.error("BattleScreen", msg);
             }
         });
     }
 
-    // shown between two rounds, while the other matches are still running
-    private void drawWaitingText() {
+    // A fight 409 can race a round transition. Keep the original deadline.
+    private void checkMembership() {
+        if (!recovery.canPoll()) return;
+        recovery.checkBracket();
+        LobbyApi.getBracket(new LobbyApi.BracketListener() {
+            @Override
+            public void received(LobbyApi.BracketInfo info) {
+                if (active() && snapshot == null) {
+                    recovery.bracketReceived(info, Session.getUsername());
+                }
+            }
+
+            @Override
+            public void failed(String message) {
+                if (!active() || snapshot != null) return;
+                recovery.finishBracketCheck();
+                Gdx.app.error("BattleScreen", message);
+            }
+        });
+    }
+
+    private void showTimeoutMenu() {
+        timeoutMenu = new Table();
+        timeoutMenu.setFillParent(true);
+        timeoutMenu.setBackground(drawables.solid(Color.BLACK, 0));
+        timeoutMenu.add(new Label("Match connection timed out", new Label.LabelStyle(attackFont, Color.WHITE)))
+            .padBottom(20).row();
+        addTimeoutButton("Retry", () -> recovery.retry(() ->
+            game.goTo(new BattleScreen(game, players, playerCharacter, enemyCharacter))));
+        addTimeoutButton("Quit tournament", recovery::leave);
+        stage.addActor(timeoutMenu);
+    }
+
+    private void addTimeoutButton(String text, Runnable action) {
+        TextButton.TextButtonStyle style = new TextButton.TextButtonStyle();
+        style.up = new TextureRegionDrawable(new TextureRegion(attackButtonTexture));
+        style.font = attackFont;
+        style.fontColor = Color.BLACK;
+        TextButton button = new TextButton(text, style);
+        button.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (game.getScreen() == BattleScreen.this) action.run();
+            }
+        });
+        timeoutMenu.add(button).size(240, 70).pad(5).row();
+    }
+
+    private void drawWaitingText(String text) {
         viewport.apply();
         Batch batch = stage.getBatch();
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        attackFont.draw(batch, WAITING_TEXT, 0f, viewport.getWorldHeight() / 2f,
+        attackFont.draw(batch, text, 0f, viewport.getWorldHeight() / 2f,
             viewport.getWorldWidth(), Align.center, false);
         batch.end();
     }
@@ -234,11 +330,9 @@ public class BattleScreen extends ScreenAdapter {
         }
 
         // this match is finished and its result was already shown: ignore it and wait for the next match
-        if ("FINISHED".equals(String.valueOf(m.status()))) {
-            if (m.matchId().equals(lastFinishedMatchId)) {
-                return;
-            }
-            lastFinishedMatchId = m.matchId();
+        if (m.status() == MatchStatus.FINISHED && m.matchId().equals(lastFinishedMatchId)) {
+            if (snapshot == null) recovery.previousMatchSeen();
+            return;
         }
 
         // a new match appears: we won the old one, the server already prepared the next round
@@ -257,7 +351,9 @@ public class BattleScreen extends ScreenAdapter {
             actionPending = false;
         }
         // store the new state and compare the server clock with the local clock
+        if (m.status() == MatchStatus.FINISHED) lastFinishedMatchId = m.matchId();
         snapshot = m;
+        recovery.finishBracketCheck();
         clockOffset = m.serverTimeMillis() - System.currentTimeMillis();
 
         // a new perk from the shop: build the buttons again
@@ -323,7 +419,7 @@ public class BattleScreen extends ScreenAdapter {
         float turnLeft = secondsUntil(m.turnDeadlineMillis());
 
         statusBarsView.update(m);
-        attackButtonsView.update(m, turnLeft <= 0f);
+        attackButtonsView.update(m, lobbyId == null || turnLeft <= 0f);
         countdownView.update(turnLeft);
         matchTimerView.update(secondsUntil(m.matchDeadlineMillis()));
     }
