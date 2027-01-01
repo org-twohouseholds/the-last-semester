@@ -13,6 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.FocusListener;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 /**
  * Passwort ändern: drei Felder und ein Submit-Button, darunter die Statusanzeige.
@@ -22,7 +23,7 @@ public class ChangePasswordScreen extends AuthScreen {
 
     private static final String CHANGE_PASSWORD_URL =
         "https://the-last-semester.twohouseholds.com/api/account/password";
-    private static final String PROTOCOL_VERSION = "1.0.0";
+    private static final String PROTOCOL_VERSION = Protocol.VERSION;
 
     private TextField oldPass;
     private TextField newPass;

@@ -4,12 +4,12 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 public final class CharacterApi {
 
     private static final String BASE_URL = "https://the-last-semester.twohouseholds.com/api";
     private static final String SELECT_URL = BASE_URL + "/character/select";
-    private static final String PROTOCOL_VERSION = "1.0.0";
     private static final int TIMEOUT_MS = 10000;
 
     private static final int STATUS_OK = 204;
@@ -36,7 +36,7 @@ public final class CharacterApi {
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.POST)
             .url(SELECT_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header("Authorization", "Bearer " + token)
             .header("Content-Type", "application/json")
             .content(jsonBody)

@@ -6,6 +6,7 @@ import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.extracreditstudios.thelastsemester.screens.Session;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +17,6 @@ public final class LobbyApi {
     private static final String QUIT_URL = BASE_URL + "/lobby/quit";
 
     private static final String GET_LOBBY_URL = BASE_URL + "/lobby";
-
-    private static final String PROTOCOL_VERSION = "1.0.0";
 
     static final int CONNECTION_LOST = -1;
     private static final int STATUS_OK = 204;
@@ -260,7 +259,7 @@ public final class LobbyApi {
             .newRequest()
             .method(Net.HttpMethods.GET)
             .url(GET_LOBBY_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header("Authorization", "Bearer " + token)
             .timeout(10000)
             .build();
@@ -343,7 +342,7 @@ public final class LobbyApi {
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.GET)
             .url(GET_LOBBY_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header("Authorization", "Bearer " + token)
             .timeout(10000)
             .build();
@@ -411,7 +410,7 @@ public final class LobbyApi {
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.GET)
             .url(GET_LOBBY_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header("Authorization", "Bearer " + token)
             .timeout(10000)
             .build();
@@ -472,7 +471,7 @@ public final class LobbyApi {
         Net.HttpRequest request = new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.GET)
             .url(GET_LOBBY_URL)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header("Authorization", "Bearer " + token)
             .timeout(10000)
             .build();
@@ -555,7 +554,7 @@ public final class LobbyApi {
         return new HttpRequestBuilder().newRequest()
             .method(Net.HttpMethods.POST)
             .url(url)
-            .header("protocol-version", PROTOCOL_VERSION)
+            .header("protocol-version", Protocol.VERSION)
             .header("Authorization", "Bearer " + token)
             .timeout(10000)
             .build();
