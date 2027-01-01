@@ -177,6 +177,9 @@ public class Lobby {
             bot.setCharacterInstance(participant.getCharacterInstance());
             participant.replacePlayer(bot);
             playerList.set(index, bot);
+            if (phase == GamePhase.SHOP) {
+                selectRandomOffer(participant);
+            }
             return;
         }
         playerList.remove(player);
