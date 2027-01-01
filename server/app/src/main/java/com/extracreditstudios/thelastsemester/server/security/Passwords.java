@@ -13,4 +13,11 @@ public class Passwords {
     public static boolean verify (String hash, String password) {
         return ARGON2ID.verify(hash, password.toCharArray());
     }
+
+    // Initialize once, with the same parameters as registration, before password work starts.
+    private static final String MISSING_ACCOUNT_HASH = hash("missing-account");
+
+    public static void verifyMissingAccount() {
+        verify(MISSING_ACCOUNT_HASH, "unused-password");
+    }
 }
