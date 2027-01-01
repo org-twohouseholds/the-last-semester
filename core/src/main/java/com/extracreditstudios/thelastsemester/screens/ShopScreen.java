@@ -50,6 +50,7 @@ public class ShopScreen extends BaseScreen {
     private static final float AUTO_PICK_SECONDS = 1f; // pick before the server deadline
     private static final float CHECK_INTERVAL_SECONDS = 1f;
     private int loadTries = 0;
+    private boolean resolvingConflict;
     private boolean autoPickDone = false;
     private float checkTimer = 0f;
     private boolean checkRunning = false;
@@ -185,6 +186,7 @@ public class ShopScreen extends BaseScreen {
                 if (disposed || selectionMade || picked || loadTries != attempt) {
                     return;
                 }
+                resolvingConflict = false;
                 if (shop.offers().isEmpty()) {
                     showError("The server sent no offers.");
                     return;
@@ -208,13 +210,16 @@ public class ShopScreen extends BaseScreen {
                     return;
                 }
                 if (code == 409) {
+                    resolvingConflict = true;
                     LobbyApi.getTournamentResult(result -> {
                         if (disposed || selectionMade) return;
-                        if (result == LobbyApi.TournamentResult.RUNNING) {
-                            retryOffersOrShowError(message);
-                        } else {
-                            selectionMade = true;
-                            routeResult(result);
+                        switch (conflictAction(result, loadTries, losers != null)) {
+                            case RETRY_OFFERS -> retryOffers();
+                            case SHOW_ERROR -> showError(message);
+                            case ROUTE_RESULT -> {
+                                selectionMade = true;
+                                routeResult(result);
+                            }
                         }
                     });
                     return;
@@ -240,12 +245,19 @@ public class ShopScreen extends BaseScreen {
         }
     }
 
-    private void retryOffersOrShowError(String message) {
-        int maxTries = (losers != null) ? 180 : MAX_LOAD_TRIES;
-        if (loadTries >= maxTries) {
-            showError(message);
-            return;
-        }
+    enum ConflictAction { RETRY_OFFERS, SHOW_ERROR, ROUTE_RESULT }
+
+    static ConflictAction conflictAction(LobbyApi.TournamentResult result, int tries, boolean betweenRounds) {
+        int maxTries = betweenRounds ? 180 : MAX_LOAD_TRIES;
+        return switch (result) {
+            case RUNNING -> tries < maxTries ? ConflictAction.RETRY_OFFERS : ConflictAction.SHOW_ERROR;
+            // An unknown outcome must end at manual recovery, never the timed error screen.
+            case UNVERIFIED -> tries < maxTries ? ConflictAction.RETRY_OFFERS : ConflictAction.ROUTE_RESULT;
+            case EXPIRED, WON, LOST -> ConflictAction.ROUTE_RESULT;
+        };
+    }
+
+    private void retryOffers() {
         Timer.schedule(new Timer.Task() {
             @Override
             public void run() {
@@ -295,6 +307,7 @@ public class ShopScreen extends BaseScreen {
 
     // shown on the pinboard instead of the offers when the shop could not be loaded
     private void showError(String message) {
+        resolvingConflict = false;
         Gdx.app.error("ShopScreen", "Shop could not be loaded: " + message);
         offers.clear();
         buttonTable.clearChildren();
@@ -408,7 +421,7 @@ public class ShopScreen extends BaseScreen {
 
         super.render(delta);
 
-        if (selectionMade) {
+        if (selectionMade || resolvingConflict) {
             return;
         }
 
