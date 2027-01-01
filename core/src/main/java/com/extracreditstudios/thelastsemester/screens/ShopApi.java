@@ -38,6 +38,9 @@ public final class ShopApi {
     /** Result of loading the shop. */
     public interface LoadListener {
         void loaded(ShopDTO shop);        // offers from the server
+        default void loadedAt(ShopDTO shop, long receivedNanos, long receivedMillis) {
+            loaded(shop);
+        }
         void failed(int code, String message); // code 0 = no connection / not logged in
     }
 
@@ -70,6 +73,8 @@ public final class ShopApi {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
+                long receivedNanos = System.nanoTime();
+                long receivedMillis = System.currentTimeMillis();
                 String body = response.getResultAsString(); // read on the network thread
                 Gdx.app.log(TAG, "Load response code: " + code);
 
@@ -83,7 +88,7 @@ public final class ShopApi {
                     loadFailed(listener, code, "Invalid shop data from the server.");
                     return;
                 }
-                Gdx.app.postRunnable(() -> listener.loaded(shop));
+                Gdx.app.postRunnable(() -> listener.loadedAt(shop, receivedNanos, receivedMillis));
             }
 
             @Override
@@ -183,6 +188,7 @@ public final class ShopApi {
                 }
             }
 
+            JsonValue serverTime = root.get("serverTimeMillis");
             JsonValue deadline = root.get("deadlineMillis");
             JsonValue selected = root.get("selectedOfferIndex");
             return new ShopDTO(
@@ -190,7 +196,8 @@ public final class ShopApi {
                 root.getLong("stateVersion", 0L),
                 deadline != null && deadline.isNumber() ? deadline.asLong() : null,
                 offers,
-                selected != null && selected.isNumber() ? selected.asInt() : null);
+                selected != null && selected.isNumber() ? selected.asInt() : null,
+                serverTime != null && serverTime.isNumber() ? serverTime.asLong() : null);
         } catch (SerializationException | IllegalArgumentException e) {
             Gdx.app.error(TAG, "Could not read shop JSON", e);
             return null;

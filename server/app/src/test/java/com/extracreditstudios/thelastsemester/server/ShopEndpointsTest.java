@@ -130,11 +130,13 @@ class ShopEndpointsTest {
 
     @Test
     void getShopReturnsTheAuthenticatedPlayersOffers() throws Exception {
+        long before = System.currentTimeMillis();
         HttpResponse<String> response = getShop(token);
 
         assertEquals(200, response.statusCode());
         ShopDTO shop = JSON.readValue(response.body(), ShopDTO.class);
         assertEquals(lobbyId, shop.lobbyId());
+        assertTrue(shop.serverTimeMillis() >= before && shop.serverTimeMillis() <= System.currentTimeMillis());
         assertEquals(2, shop.offers().size());
         assertNull(shop.selectedOfferIndex());
         assertTrue(shop.stateVersion() > 0);
