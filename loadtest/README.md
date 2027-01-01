@@ -107,6 +107,11 @@ On macOS and Windows, replace `--network host` with `-e BASE_URL=http://host.doc
 | `PROTOCOL_VERSION` | `1.0.0` | must match `Protocol.VERSION` |
 | `USER_PREFIX` | `lt` | prefix of the test accounts |
 
+Each game has a 12-minute deadline starting before character selection. The smoke
+test allows 13 minutes per iteration, including a minute for cleanup. During ramp-down
+and at scenario end, `load` and `stress` give ongoing iterations the same 13-minute
+grace period. Allow up to 13 minutes beyond the scheduled stages, plus account setup.
+
 Targets agreed by the team, checked as thresholds in `game.js`:
 
 - **100 concurrent players** (default of `PLAYERS`)
