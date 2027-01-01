@@ -3,6 +3,7 @@ package com.extracreditstudios.thelastsemester.shared.model;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.ActiveEffect;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectRegistry;
 import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectTiming;
+import com.extracreditstudios.thelastsemester.shared.model.effectsystem.EffectSystem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,14 +35,18 @@ public class CharacterInstance {
     }
 
     public void takeDamage(int amount, CharacterInstance attacker) {
+        takeDamage(amount, attacker, null);
+    }
+
+    void takeDamage(int amount, CharacterInstance attacker, EffectSystem.HpChange observer) {
         if (amount < 0) {
             throw new IllegalArgumentException("Damage must not be negative: " + amount);
         }
         currentHP = Math.max(0, currentHP - amount);
         // attacker is null when the damage comes from an effect
         if (attacker != null) {
-            Lobby.effectSystem.applyEffects(this, attacker, EffectTiming.AFTER_DMG_TAKEN);
-            Lobby.effectSystem.applyEffects(attacker, this, EffectTiming.AFTER_DMG_DELT);
+            Lobby.effectSystem.applyEffects(this, attacker, EffectTiming.AFTER_DMG_TAKEN, observer);
+            Lobby.effectSystem.applyEffects(attacker, this, EffectTiming.AFTER_DMG_DELT, observer);
         }
     }
 
