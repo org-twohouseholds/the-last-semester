@@ -181,8 +181,7 @@ Example response:
 - login
   - `200` login successful
   - `400` invalid input
-  - `401` incorrect password
-  - `404` account not found
+  - `401` `Invalid credentials` for an unknown username or incorrect password
 - logout
   - `204` logout completed (also for unknown tokens with valid format)
   - `401` missing or invalid token format

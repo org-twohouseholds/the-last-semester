@@ -21,6 +21,7 @@
   - account data storage
 - `LoginIntegrationTest.java`
   - successful and failed login
+  - identical `401` responses for an unknown username and an incorrect password
   - session token handling
   - login after password change
 - `SelectCharacterDbTest.java`
