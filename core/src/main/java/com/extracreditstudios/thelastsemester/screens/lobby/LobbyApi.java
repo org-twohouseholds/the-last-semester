@@ -507,6 +507,11 @@ public final class LobbyApi {
                             for (JsonValue r = rs.child; r != null; r = r.next) {
                                 List<BracketMatch> round = new ArrayList<>();
                                 for (JsonValue m = r.child; m != null; m = m.next) {
+                                    // Eliminated players may already have left the live roster.
+                                    String a = m.getString("playerACharacter", null);
+                                    String b = m.getString("playerBCharacter", null);
+                                    if (a != null && !a.isBlank()) characters.put(m.getString("playerAName"), a);
+                                    if (b != null && !b.isBlank()) characters.put(m.getString("playerBName"), b);
                                     round.add(new BracketMatch(
                                         m.getString("playerAName", ""),
                                         m.getString("playerBName", ""),
