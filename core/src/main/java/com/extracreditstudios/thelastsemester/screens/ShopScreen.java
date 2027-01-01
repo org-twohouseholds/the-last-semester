@@ -66,6 +66,10 @@ public class ShopScreen extends BaseScreen {
         return receivedNanos + remaining * 1_000_000L;
     }
 
+    static float secondsRemaining(long deadlineNanos, long nowNanos) {
+        return Math.max(0f, (deadlineNanos - nowNanos) / 1_000_000_000f);
+    }
+
     static boolean inAutoPickWindow(float secondsLeft) {
         return secondsLeft > 0f && secondsLeft <= AUTO_PICK_SECONDS;
     }
@@ -168,16 +172,16 @@ public class ShopScreen extends BaseScreen {
 
     // asks the server for this player's offers; shows an error message if that fails
     private void loadOffers() {
-        loadTries++;
-        ShopApi.load(new ShopApi.LoadListener() {
+        int attempt = ++loadTries;
+        ShopApi.load(game::elapsedNanos, new ShopApi.LoadListener() {
             @Override
             public void loaded(ShopDTO shop) {
-                loadedAt(shop, System.nanoTime(), System.currentTimeMillis());
+                loadedAt(shop, game.elapsedNanos(), System.currentTimeMillis());
             }
 
             @Override
             public void loadedAt(ShopDTO shop, long receivedNanos, long receivedMillis) {
-                if (disposed || selectionMade) {
+                if (disposed || selectionMade || picked || loadTries != attempt) {
                     return;
                 }
                 if (shop.offers().isEmpty()) {
@@ -307,7 +311,9 @@ public class ShopScreen extends BaseScreen {
 
     // a tap picks the offer; the server only accepts one pick per shop phase
     private void pick(AbilityDTO perk, TextButton button) {
-        if (picked || selectionMade) {
+        // Queued input can arrive before the first render after wake.
+        if (disposed || picked || selectionMade || closedByServer
+            || (deadlineNanos != null && secondsRemaining(deadlineNanos, game.elapsedNanos()) == 0f)) {
             return;
         }
         markPicked(button);
@@ -332,7 +338,7 @@ public class ShopScreen extends BaseScreen {
     // the server closes the shop early when everyone picked; then GET /api/shop answers 409
     private void checkShopStillOpen() {
         checkRunning = true;
-        ShopApi.load(new ShopApi.LoadListener() {
+        ShopApi.load(game::elapsedNanos, new ShopApi.LoadListener() {
             @Override
             public void loaded(ShopDTO shop) {
                 checkRunning = false; // still open, keep waiting
@@ -403,7 +409,7 @@ public class ShopScreen extends BaseScreen {
 
         // count down to the server's deadline (15 local seconds until the offers are loaded)
         if (deadlineNanos != null) {
-            timeLeft = Math.max(0f, (deadlineNanos - System.nanoTime()) / 1_000_000_000f);
+            timeLeft = secondsRemaining(deadlineNanos, game.elapsedNanos());
         } else if (losers == null || errorLabel != null || !offers.isEmpty()) {
             // between rounds: do not count down while we wait for the server to open the shop
             timeLeft -= delta;
@@ -416,7 +422,7 @@ public class ShopScreen extends BaseScreen {
         }
 
         // after picking, ask the server once per second if the shop is still open
-        if (picked && !checkRunning) {
+        if (picked && !checkRunning && timeLeft > 0f && !closedByServer) {
             checkTimer += delta;
             if (checkTimer >= CHECK_INTERVAL_SECONDS) {
                 checkTimer = 0f;

@@ -13,6 +13,7 @@ import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 /**
  * Communication between the shop screen and the server.
@@ -54,7 +55,7 @@ public final class ShopApi {
     }
 
     /** Loads this player's shop offers from the server. */
-    public static void load(LoadListener listener) {
+    public static void load(LongSupplier elapsedNanos, LoadListener listener) {
         String token = Session.getToken();
         if (token == null || token.isBlank()) {
             loadFailed(listener, 0, "Not logged in.");
@@ -73,7 +74,7 @@ public final class ShopApi {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
-                long receivedNanos = System.nanoTime();
+                long receivedNanos = elapsedNanos.getAsLong();
                 long receivedMillis = System.currentTimeMillis();
                 String body = response.getResultAsString(); // read on the network thread
                 Gdx.app.log(TAG, "Load response code: " + code);

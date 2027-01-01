@@ -1,6 +1,9 @@
 package com.extracreditstudios.thelastsemester.screens;
 
+import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,6 +27,25 @@ class ShopClockTest {
         assertEquals(42L, ShopScreen.localDeadline(shop, 42L, 115_000L).longValue());
         assertEquals(42L, ShopScreen.localDeadline(shop, 42L, 115_001L).longValue());
         assertNull(ShopScreen.localDeadline(ShopApi.parseShop("{offers:[]}"), 42L, 112_500L));
+    }
+
+    @Test
+    void sleepCountsEvenWhenTheResponseWaitsForTheRenderThread() {
+        var elapsed = new AtomicLong(42L);
+        var game = new TheLastSemesterGame(elapsed::get);
+        long received = game.elapsedNanos();
+        elapsed.addAndGet(14_500_000_000L);
+        for (String timing : new String[]{"serverTimeMillis:100000,", ""}) {
+            var shop = ShopApi.parseShop("{" + timing + "deadlineMillis:115000,offers:[]}");
+            long deadline = ShopScreen.localDeadline(shop, received, 100_000L);
+            assertEquals(0.5f, ShopScreen.secondsRemaining(deadline, game.elapsedNanos()));
+        }
+        elapsed.addAndGet(1_000_000_000L);
+        var shop = ShopApi.parseShop("{serverTimeMillis:100000,deadlineMillis:115000,offers:[]}");
+        long deadline = ShopScreen.localDeadline(shop, received, 0L);
+        float remaining = ShopScreen.secondsRemaining(deadline, game.elapsedNanos());
+        assertEquals(0f, remaining);
+        assertFalse(ShopScreen.inAutoPickWindow(remaining));
     }
 
     @Test
