@@ -33,7 +33,7 @@ const CHARACTER_IDS = [0, 1, 2, 3, 4, 5, 6, 7];
 // 60 s lobby + 3 s preview + three rounds of shop, fight and transitions
 // (15 + 150 + 4.5 + 9.5 + 4.5 s each), plus polling and network margin.
 const MAX_GAME_SECONDS = 12 * 60;
-const SMOKE_DURATION = `${MAX_GAME_SECONDS + 60}s`; // include join and cleanup
+const GAME_ITERATION_DURATION = `${MAX_GAME_SECONDS + 60}s`; // allow time for cleanup
 
 const gamesFinished = new Counter('games_finished');
 const gamesAborted = new Counter('games_aborted');
@@ -47,12 +47,14 @@ const ACCOUNTS = PROFILE === 'smoke' ? 2 : PLAYERS;
 const profiles = {
   // 2 players play one game against each other: checks that the script works.
   smoke: {
-    game: { executor: 'per-vu-iterations', vus: 2, iterations: 1, maxDuration: SMOKE_DURATION, exec: 'playGame' },
+    game: { executor: 'per-vu-iterations', vus: 2, iterations: 1, maxDuration: GAME_ITERATION_DURATION, exec: 'playGame' },
   },
   // Ramp up to PLAYERS, keep them playing for DURATION, ramp down.
   load: {
     game: {
-      executor: 'ramping-vus', exec: 'playGame', startVUs: 0, gracefulRampDown: '5m',
+      executor: 'ramping-vus', exec: 'playGame', startVUs: 0,
+      gracefulRampDown: GAME_ITERATION_DURATION,
+      gracefulStop: GAME_ITERATION_DURATION,
       stages: [
         { duration: '2m', target: PLAYERS },
         { duration: DURATION, target: PLAYERS },
@@ -63,7 +65,9 @@ const profiles = {
   // Increase the players step by step up to PLAYERS to find where the server breaks.
   stress: {
     game: {
-      executor: 'ramping-vus', exec: 'playGame', startVUs: 0, gracefulRampDown: '5m',
+      executor: 'ramping-vus', exec: 'playGame', startVUs: 0,
+      gracefulRampDown: GAME_ITERATION_DURATION,
+      gracefulStop: GAME_ITERATION_DURATION,
       stages: [
         { duration: '2m', target: Math.ceil(PLAYERS * 0.25) },
         { duration: '3m', target: Math.ceil(PLAYERS * 0.25) },
