@@ -7,8 +7,14 @@ public record ShopDTO(
     long stateVersion,
     Long deadlineMillis,
     List<AbilityDTO> offers,
-    Integer selectedOfferIndex
+    Integer selectedOfferIndex,
+    Long serverTimeMillis
 ) {
+    public ShopDTO(String lobbyId, long stateVersion, Long deadlineMillis,
+                   List<AbilityDTO> offers, Integer selectedOfferIndex) {
+        this(lobbyId, stateVersion, deadlineMillis, offers, selectedOfferIndex, null);
+    }
+
     public ShopDTO {
         offers = List.copyOf(offers);
     }

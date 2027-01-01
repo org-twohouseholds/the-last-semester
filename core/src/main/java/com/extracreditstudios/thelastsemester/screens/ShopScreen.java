@@ -56,7 +56,19 @@ public class ShopScreen extends BaseScreen {
     private String lobbyId;
     private Label errorLabel; // shown instead of the offers if the shop could not be loaded
     private long stateVersion;
-    private Long deadlineMillis;
+    private Long deadlineNanos;
+
+    static Long localDeadline(ShopDTO shop, long receivedNanos, long receivedMillis) {
+        if (shop.deadlineMillis() == null) return null;
+        // Legacy servers send only the absolute deadline. Sample both clocks at receipt.
+        long nowMillis = shop.serverTimeMillis() != null ? shop.serverTimeMillis() : receivedMillis;
+        long remaining = Math.max(0L, shop.deadlineMillis() - nowMillis);
+        return receivedNanos + remaining * 1_000_000L;
+    }
+
+    static boolean inAutoPickWindow(float secondsLeft) {
+        return secondsLeft > 0f && secondsLeft <= AUTO_PICK_SECONDS;
+    }
 
     // UI positions as a share of the screen height (0 = bottom, 1 = top).
     // They match the shop background: chalkboard and pinboard.
@@ -160,6 +172,11 @@ public class ShopScreen extends BaseScreen {
         ShopApi.load(new ShopApi.LoadListener() {
             @Override
             public void loaded(ShopDTO shop) {
+                loadedAt(shop, System.nanoTime(), System.currentTimeMillis());
+            }
+
+            @Override
+            public void loadedAt(ShopDTO shop, long receivedNanos, long receivedMillis) {
                 if (disposed || selectionMade) {
                     return;
                 }
@@ -169,7 +186,8 @@ public class ShopScreen extends BaseScreen {
                 }
                 lobbyId = shop.lobbyId();
                 stateVersion = shop.stateVersion();
-                deadlineMillis = shop.deadlineMillis();
+                deadlineNanos = localDeadline(shop, receivedNanos, receivedMillis);
+                if (deadlineNanos == null) timeLeft = 15f; // no deadline supplied
                 showOffers(shop.offers());
 
                 // already picked earlier in this shop phase (e.g. screen opened again)
@@ -384,15 +402,15 @@ public class ShopScreen extends BaseScreen {
         }
 
         // count down to the server's deadline (15 local seconds until the offers are loaded)
-        if (deadlineMillis != null) {
-            timeLeft = Math.max(0f, (deadlineMillis - System.currentTimeMillis()) / 1000f);
-        } else if (losers == null || errorLabel != null) {
+        if (deadlineNanos != null) {
+            timeLeft = Math.max(0f, (deadlineNanos - System.nanoTime()) / 1_000_000_000f);
+        } else if (losers == null || errorLabel != null || !offers.isEmpty()) {
             // between rounds: do not count down while we wait for the server to open the shop
             timeLeft -= delta;
         }
 
         // nothing picked shortly before the end -> take the first offer once (sent before the deadline)
-        if (!picked && !autoPickDone && !offers.isEmpty() && timeLeft <= AUTO_PICK_SECONDS) {
+        if (!picked && !autoPickDone && !offers.isEmpty() && inAutoPickWindow(timeLeft)) {
             autoPickDone = true;
             pick(offers.get(0), (TextButton) buttonTable.getChildren().get(0));
         }

@@ -379,7 +379,9 @@ public class Server {
                 if (lobby.getPhase() != GamePhase.SHOP) {
                     throw new ConflictResponse("Shop is not active");
                 }
-                snapshot = lobby.getShopState(player);
+                ShopDTO shop = lobby.getShopState(player);
+                snapshot = new ShopDTO(shop.lobbyId(), shop.stateVersion(), shop.deadlineMillis(),
+                    shop.offers(), shop.selectedOfferIndex(), System.currentTimeMillis());
             }
             ctx.json(snapshot);
             ctx.status(200);
