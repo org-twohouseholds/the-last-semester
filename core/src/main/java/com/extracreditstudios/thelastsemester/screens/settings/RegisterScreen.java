@@ -6,7 +6,9 @@ import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
+import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import com.extracreditstudios.thelastsemester.screens.Session;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
@@ -226,27 +228,36 @@ public class RegisterScreen extends AuthScreen {
 
                     if (code == 200 || code == 201) {
 
-                        onRegisterResult(true, "Konto erstellt!");
+                        String token = readSessionToken(response.getResultAsString());
+                        if (token == null) {
+                            onRegisterError("Account created. Please log in.");
+                            return;
+                        }
+                        Gdx.app.postRunnable(() -> {
+                            if (game.getScreen() != RegisterScreen.this) return;
+                            Session.start(token, username);
+                            setBusy(false);
+                            Gdx.input.setOnscreenKeyboardVisible(false);
+                            game.goTo(new HomeScreen(game));
+                        });
 
                     } else if (code == 409) {
 
-                        onRegisterResult(false, "Name schon vergeben");
+                        onRegisterError("Name schon vergeben");
 
                     } else if (code == 400) {
 
-                        onRegisterResult(false, "Ungültige Eingabe");
+                        onRegisterError("Ungültige Eingabe");
 
                     } else if (code == 426) {
 
-                        onRegisterResult(
-                            false,
+                        onRegisterError(
                             "Bitte Spiel aktualisieren (Protokoll-Version)"
                         );
 
                     } else {
 
-                        onRegisterResult(
-                            false,
+                        onRegisterError(
                             "Serverfehler (" + code + ")"
                         );
                     }
@@ -261,8 +272,7 @@ public class RegisterScreen extends AuthScreen {
                         t
                     );
 
-                    onRegisterResult(
-                        false,
+                    onRegisterError(
                         "Keine Verbindung zum Server"
                     );
                 }
@@ -270,8 +280,7 @@ public class RegisterScreen extends AuthScreen {
                 @Override
                 public void cancelled() {
 
-                    onRegisterResult(
-                        false,
+                    onRegisterError(
                         "Anfrage abgebrochen"
                     );
                 }
@@ -279,16 +288,21 @@ public class RegisterScreen extends AuthScreen {
         );
     }
 
-    // einzige Abweichung vom Kollegen: bei Erfolg geht es weiter zum Login-Screen
-    // (statt "Konto erstellt!" anzuzeigen)
-    public void onRegisterResult(boolean success, String message) {
-        Gdx.app.postRunnable(() -> {
-            setBusy(false);
+    static String readSessionToken(String body) {
+        try {
+            String token = new JsonReader().parse(body).getString("session_token", null);
+            return token != null && token.matches("[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=") ? token : null;
+        } catch (RuntimeException invalidResponse) {
+            // The body may contain credentials. Never include it in diagnostics.
+            return null;
+        }
+    }
 
-            if (success) {
-                Gdx.input.setOnscreenKeyboardVisible(false);
-                game.goTo(new HomeScreen(game));
-            } else if (message.contains("vergeben")) {
+    private void onRegisterError(String message) {
+        Gdx.app.postRunnable(() -> {
+            if (game.getScreen() != RegisterScreen.this) return;
+            setBusy(false);
+            if (message.contains("vergeben")) {
                 usernameError.setText("Username already taken");
                 usernameError.setVisible(true);
                 confirmError.setVisible(false);

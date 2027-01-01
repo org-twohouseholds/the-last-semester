@@ -8,7 +8,11 @@ import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentIntroScreen;
+import com.extracreditstudios.thelastsemester.screens.Session;
+import com.extracreditstudios.thelastsemester.screens.character.CharacterApi;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 public class JoinLobbyScreen extends BaseScreen {
 
@@ -69,6 +73,24 @@ public class JoinLobbyScreen extends BaseScreen {
             poller.start();
             return;
         }
+        CharacterApi.beforeJoin(afterSave(() -> !left && game.getScreen() == this,
+            this::joinLobby, this::showError));
+    }
+
+    static Consumer<CharacterApi.SaveResult> afterSave(BooleanSupplier active, Runnable join,
+                                                        Consumer<String> error) {
+        return result -> {
+            if (!active.getAsBoolean()) return;
+            switch (result) {
+                case SAVED -> join.run();
+                case LOGIN_REQUIRED -> error.accept(Session.isLoggedIn()
+                    ? "Please log in again." : "Please log in first.");
+                case FAILED -> error.accept("Could not save your character. Please try again.");
+            }
+        };
+    }
+
+    private void joinLobby() {
         joiner.join(new LobbyApi.JoinListener() {
             @Override
             public void joined() {
