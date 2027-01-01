@@ -30,8 +30,10 @@ const LOBBY_POLL_SECONDS = 1;
 const FIGHT_POLL_SECONDS = 0.5;
 // The server always has 8 selectable characters (GameContent.IMPLEMENTED_CHARACTERS).
 const CHARACTER_IDS = [0, 1, 2, 3, 4, 5, 6, 7];
-// A game takes at most about 60 s lobby + 15 s shop + 150 s fight + buffer.
-const MAX_GAME_SECONDS = 300;
+// 60 s lobby + 3 s preview + three rounds of shop, fight and transitions
+// (15 + 150 + 4.5 + 9.5 + 4.5 s each), plus polling and network margin.
+const MAX_GAME_SECONDS = 12 * 60;
+const SMOKE_DURATION = `${MAX_GAME_SECONDS + 60}s`; // include join and cleanup
 
 const gamesFinished = new Counter('games_finished');
 const gamesAborted = new Counter('games_aborted');
@@ -45,7 +47,7 @@ const ACCOUNTS = PROFILE === 'smoke' ? 2 : PLAYERS;
 const profiles = {
   // 2 players play one game against each other: checks that the script works.
   smoke: {
-    game: { executor: 'per-vu-iterations', vus: 2, iterations: 1, maxDuration: '6m', exec: 'playGame' },
+    game: { executor: 'per-vu-iterations', vus: 2, iterations: 1, maxDuration: SMOKE_DURATION, exec: 'playGame' },
   },
   // Ramp up to PLAYERS, keep them playing for DURATION, ramp down.
   load: {
@@ -182,9 +184,11 @@ export function playGame(data) {
   }
 
   let shopVersionBought = -1;
-  while ((Date.now() - started) / 1000 < MAX_GAME_SECONDS) {
+  const deadline = started + MAX_GAME_SECONDS * 1000;
+  let finished = false;
+  while (Date.now() < deadline) {
     res = request('GET', '/api/lobby', token, undefined, 'GET /api/lobby', 'poll', true);
-    if (res.status === 409) { // "Not in a lobby": the server closed the finished lobby
+    if (res.status === 409) { // Lost membership does not establish a tournament result.
       break;
     }
     const lobby = json(res);
@@ -197,20 +201,21 @@ export function playGame(data) {
       shopVersionBought = lobby.stateVersion;
       shop(token);
     } else if (lobby.phase === 'FIGHT') {
-      fight(token, lobby.lobbyId);
-    } else if (lobby.phase === 'FINISHED') {
+      fight(token, lobby.lobbyId, deadline);
+    } else if (res.status === 200 && lobby.phase === 'FINISHED') {
+      finished = true;
       break;
     }
     sleep(LOBBY_POLL_SECONDS);
   }
 
-  request('POST', '/api/lobby/quit', token, undefined, 'POST /api/lobby/quit', 'action', true);
-  if ((Date.now() - started) / 1000 >= MAX_GAME_SECONDS) {
-    gamesAborted.add(1);
-  } else {
+  if (finished) {
     gamesFinished.add(1);
     gameDuration.add(Date.now() - started);
+  } else {
+    gamesAborted.add(1);
   }
+  request('POST', '/api/lobby/quit', token, undefined, 'POST /api/lobby/quit', 'action', true);
 }
 
 function shop(token) {
@@ -226,10 +231,10 @@ function shop(token) {
 }
 
 // Polls the match like BattleScreen until it is finished, submitting one ability per turn.
-function fight(token, lobbyId) {
+function fight(token, lobbyId, deadline) {
   let submittedTurn = 0;
   let thinkUntil = 0;
-  while (true) {
+  while (Date.now() < deadline) {
     const res = request('GET', '/api/fight', token, undefined, 'GET /api/fight', 'poll', true);
     if (res.status !== 200) {
       return; // 409 "Not in a match" (e.g. eliminated) or lobby gone
