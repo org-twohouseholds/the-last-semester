@@ -171,6 +171,24 @@ class ServerTest {
     }
 
     @Test
+    void changePasswordRejectsMalformedBearerBeforeParsingBody() throws Exception {
+        HttpResponse<String> response = send(request("PUT", "/api/account/password")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Authorization", "Bearer malformed"));
+        assertEquals(401, response.statusCode());
+        assertEquals("Bearer", response.headers().firstValue("WWW-Authenticate").orElse(""));
+    }
+
+    @Test
+    void changePasswordAcceptsLowercaseBearerAndExtraSpaces() throws Exception {
+        HttpResponse<String> response = send(request("PUT", "/api/account/password")
+                .header("protocol-version", Protocol.VERSION)
+                .header("Authorization", "bearer   " + SessionTokens.newToken())
+                .PUT(HttpRequest.BodyPublishers.ofString("null")));
+        assertEquals(400, response.statusCode());
+    }
+
+    @Test
     void changePasswordWithNullBodyIsBadRequest() throws Exception {
         assertChangePasswordError("null", "A JSON body with two passwords is required");
     }

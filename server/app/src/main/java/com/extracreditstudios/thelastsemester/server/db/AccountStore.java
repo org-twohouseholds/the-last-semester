@@ -39,7 +39,7 @@ public class AccountStore {
     }
 
     public static void changePassword(DataSource ds, String sessionTokenHash, String oldPassword,
-                                      String newPassword) throws SQLException {
+                                      String newPassword, String replacementTokenHash) throws SQLException {
         String oldHash;
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
@@ -59,11 +59,13 @@ public class AccountStore {
         String newHash = Passwords.hash(newPassword);
 
         try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement("UPDATE account SET password_hash = ? " +
+             PreparedStatement ps = c.prepareStatement(
+                 "UPDATE account SET password_hash = ?, session_token_hash = ? " +
                  "WHERE session_token_hash = ? AND password_hash = ?")) {
             ps.setString(1, newHash);
-            ps.setString(2, sessionTokenHash);
-            ps.setString(3, oldHash);
+            ps.setString(2, replacementTokenHash);
+            ps.setString(3, sessionTokenHash);
+            ps.setString(4, oldHash);
             if (ps.executeUpdate() == 0) {
                 throw new ConflictResponse("Password was changed concurrently");
             }
@@ -176,14 +178,18 @@ public class AccountStore {
         }
     }
 
-    public static void updateSessionToken(DataSource ds, String username,
-                                          String session_token_hash) throws SQLException {
+    // A login that verified the previous password must not overwrite a rotated session.
+    public static void updateSessionToken(DataSource ds, Account verifiedAccount,
+                                          String sessionTokenHash) throws SQLException {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
-                 "UPDATE account SET session_token_hash = ? WHERE username = ?")) {
-            ps.setString(1, session_token_hash);
-            ps.setString(2, username);
-            ps.executeUpdate();
+                 "UPDATE account SET session_token_hash = ? WHERE id = ? AND password_hash = ?")) {
+            ps.setString(1, sessionTokenHash);
+            ps.setLong(2, verifiedAccount.id());
+            ps.setString(3, verifiedAccount.password_hash());
+            if (ps.executeUpdate() == 0) {
+                throw new UnauthorizedResponse("Invalid credentials");
+            }
         }
     }
 
