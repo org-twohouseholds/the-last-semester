@@ -134,6 +134,9 @@ public class AccountStore {
                     rs.getString("session_token_hash"), rs.getInt("selected_character_id"), rs.getInt("trophy_count"));
             }
         }
+        // Both login and credential-based deletion perform a verification on a hit.
+        // On a miss, match that work after returning the connection to the pool.
+        Passwords.verifyMissingAccount();
         throw new NotFoundResponse("Account with username: " + username + " not found");
     }
 

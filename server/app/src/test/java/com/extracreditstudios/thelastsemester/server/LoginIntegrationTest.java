@@ -146,6 +146,16 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void unknownUserAndWrongPasswordHaveTheSameResponse() throws Exception {
+        HttpResponse<String> missing = login("NoSuchPlayer", PASSWORD);
+        HttpResponse<String> incorrect = login(USERNAME, "IncorrectPassword123!");
+        assertEquals(401, missing.statusCode());
+        assertEquals(missing.statusCode(), incorrect.statusCode());
+        assertTrue(missing.body().contains("Invalid credentials"));
+        assertEquals(missing.body(), incorrect.body());
+    }
+
+    @Test
     void wrongPasswordReturnsUnauthorized() throws Exception {
         HttpResponse<String> response =
             login(USERNAME, "WrongPassword123!");

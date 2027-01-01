@@ -228,7 +228,12 @@ public class Server {
     private static void setupLogin(Javalin server, DataSource ds) {
         server.post("/api/auth/login", ctx -> {
             Login.Request request = MessageValidator.validateLoginRequest(ctx);
-            Account account = AccountStore.getAccount(ds, request.username());
+            Account account;
+            try {
+                account = AccountStore.getAccount(ds, request.username());
+            } catch (NotFoundResponse missing) {
+                throw new UnauthorizedResponse("Invalid credentials");
+            }
             String password = request.password();
             boolean isVerified = Passwords.verify(account.password_hash(), password);
             if (isVerified) {
@@ -238,7 +243,7 @@ public class Server {
                 ctx.json(new Login.Response(session_token));
                 ctx.status(200);
             } else {
-                throw new HttpResponseException(401, "Invalid password");
+                throw new UnauthorizedResponse("Invalid credentials");
             }
         });
     }

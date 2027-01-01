@@ -237,23 +237,12 @@ public class LoginScreen extends AuthScreen {
                             );
                         }
 
-                    } else if (code == STATUS_WRONG_LOGIN
-                        || code == STATUS_NOT_FOUND) {
-
-                        onLoginFailed(
-                            "Name oder Passwort falsch"
-                        );
-
+                    } else if (code == STATUS_WRONG_LOGIN || code == STATUS_NOT_FOUND) {
+                        showLoginError("Wrong username or password", true);
                     } else if (code == 400) {
-
-                        onLoginFailed("Ungültige Eingabe");
-
+                        onLoginFailed("Invalid input.");
                     } else if (code == 426) {
-
-                        onLoginFailed(
-                            "Bitte Spiel aktualisieren (Protokoll-Version)"
-                        );
-
+                        onLoginFailed("Please update your game.");
                     } else {
 
                         onLoginFailed(
@@ -319,14 +308,14 @@ public class LoginScreen extends AuthScreen {
     }
 
     private void onLoginFailed(String message) {
+        showLoginError(message, false);
+    }
+
+    private void showLoginError(String message, boolean credentialError) {
         Gdx.app.postRunnable(() -> {
-            if (message.contains("Verbindung") || message.contains("Serverfehler") || message.contains("abgebrochen")) {
-                statusLabel.setText(message);
-                passwordError.setVisible(false);
-            } else {
-                passwordError.setText("Wrong username or password");
-                passwordError.setVisible(true);
-            }
+            statusLabel.setText(credentialError ? "" : message);
+            passwordError.setText(credentialError ? message : "");
+            passwordError.setVisible(credentialError);
             usernameError.setVisible(false);
             setBusy(false);
         });
