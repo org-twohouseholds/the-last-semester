@@ -153,8 +153,13 @@ public class AccountStore {
     }
 
     public static int getTrophyCount(DataSource ds, long accountId) throws SQLException {
-        try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement(
+        try (Connection c = ds.getConnection()) {
+            return getTrophyCount(c, accountId);
+        }
+    }
+
+    public static int getTrophyCount(Connection c, long accountId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
                  "SELECT trophy_count FROM account WHERE id = ?")) {
             ps.setLong(1, accountId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -167,8 +172,13 @@ public class AccountStore {
     }
 
     public static boolean setTrophyCount(DataSource ds, long accountId, int trophyCount) throws SQLException {
-        try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement(
+        try (Connection c = ds.getConnection()) {
+            return setTrophyCount(c, accountId, trophyCount);
+        }
+    }
+
+    public static boolean setTrophyCount(Connection c, long accountId, int trophyCount) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
                  "UPDATE account SET trophy_count = ? WHERE id = ?")) {
             ps.setInt(1, trophyCount);
             ps.setLong(2, accountId);

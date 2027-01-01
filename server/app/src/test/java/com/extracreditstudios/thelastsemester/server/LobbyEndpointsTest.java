@@ -129,6 +129,31 @@ class LobbyEndpointsTest {
         token = login(FIRST_USERNAME);
     }
 
+    @Test
+    void deletionRemovesTheSeatAndPlayerForBothAuthenticationMethods() throws Exception {
+        for (boolean byName : new boolean[]{true, false}) {
+            String name = byName ? "DeleteByName" : "DeleteByToken";
+            String session = createAndLogin(name);
+            assertEquals(204, post(JOIN, session).statusCode());
+            Player player = onlyLobby().getPlayerList().get(0);
+            String path = byName ? "/api/account/delete-with-credentials" : "/api/account/delete";
+            String body = mapper.writeValueAsString(byName
+                ? Map.of("username", name, "password", PASSWORD) : Map.of("password", PASSWORD));
+            HttpRequest.Builder request = HttpRequest.newBuilder(uri(path))
+                .header("protocol-version", Protocol.VERSION)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+            if (!byName) {
+                request.header("Authorization", "Bearer " + session);
+            }
+            assertEquals(204, client.send(request.build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertNull(player.getLobby());
+            assertTrue(lobbies().isEmpty());
+            assertTrue(((Map<?, ?>) staticField("account2Player")).isEmpty());
+            assertEquals(401, post(JOIN, session).statusCode());
+        }
+    }
+
     // region Common
 
     @Test
@@ -664,6 +689,26 @@ class LobbyEndpointsTest {
     }
 
     // endregion
+
+    @Test
+    void onlySeatedPlayersAreIndexed() throws Exception {
+        Map<?, ?> players = (Map<?, ?>) staticField("account2Player");
+        assertEquals(404, joinById("missing", token).statusCode());
+        assertTrue(players.isEmpty());
+        for (int i = 0; i < 3; i++) {
+            assertEquals(204, post(JOIN, token).statusCode());
+            assertEquals(1, players.size());
+            assertEquals(204, post(QUIT, token).statusCode());
+            assertTrue(players.isEmpty());
+        }
+        assertEquals(201, createPrivate(token).statusCode());
+        Method remove = Server.class.getDeclaredMethod("removeLobby", Lobby.class);
+        remove.setAccessible(true);
+        synchronized (lobbies()) {
+            remove.invoke(null, onlyLobby());
+        }
+        assertTrue(players.isEmpty());
+    }
 
     // region Helper
 
