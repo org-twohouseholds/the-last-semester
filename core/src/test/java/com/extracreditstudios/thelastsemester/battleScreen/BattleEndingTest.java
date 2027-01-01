@@ -8,6 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BattleEndingTest {
     @Test
+    void reconnectResumesActiveCombatWithoutSendingWinnersThroughTheShopAgain() {
+        assertEquals(Destination.RESUME_FIGHT, BattleEnding.destination(ACTIVE_FIGHT, true));
+        assertEquals(Destination.RESUME_FIGHT, BattleEnding.destination(ACTIVE_FIGHT, false));
+        assertEquals(Destination.RETRY, BattleEnding.destination(UNREACHABLE, true));
+    }
+
+    @Test
     void onlyAnActiveTournamentAdvancesARoundWinnerToTheShop() {
         assertEquals(Destination.NEXT_ROUND, BattleEnding.destination(RUNNING, true));
         assertEquals(Destination.CHAMPION, BattleEnding.destination(WON, true));

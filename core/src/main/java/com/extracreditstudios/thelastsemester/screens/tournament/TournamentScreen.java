@@ -345,6 +345,13 @@ public class TournamentScreen extends BaseScreen {
         root.add(quitButton).width(btnW).height(btnH).padTop(16).padBottom(20).row();
     }
 
+    // A reconnect has already missed the shop. The battle snapshot supplies both
+    // characters before play, so don't spend the live turn replaying the bracket.
+    public static void resumeFight(TheLastSemesterGame game, List<String> players) {
+        GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());
+        game.goTo(new BattleScreen(game, players.toArray(new String[0]), own, GameCharacter.ALL.get(0)));
+    }
+
     private void nextRound() {
         Gdx.app.log("TournamentScreen", "Countdown fertig, wechsle zu BattleScreen");
         GameCharacter own = GameCharacter.ALL.get(Session.getSelectedCharacterId());

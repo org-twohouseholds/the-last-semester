@@ -403,24 +403,65 @@ public final class LobbyApi {
     }
 
 
-    public enum TournamentResult { RUNNING, WON, LOST, EXPIRED, UNVERIFIED }
+    public enum TournamentResult { RUNNING, ACTIVE_FIGHT, WON, LOST, EXPIRED, UNREACHABLE, UNVERIFIED }
 
-    static TournamentResult tournamentResponse(int code, String body, String username) {
-        if (code == STATUS_CONFLICT) return TournamentResult.EXPIRED;
-        if (code != 200) return TournamentResult.UNVERIFIED;
-        try {
-            return tournamentResult(new JsonReader().parse(body), username);
-        } catch (RuntimeException invalidResponse) {
-            return TournamentResult.UNVERIFIED;
+    // Keep the roster from the same snapshot that confirmed the player's fight.
+    // The results screen uses its size to place HP in the correct round.
+    public record TournamentStatus(TournamentResult result, List<String> players) {
+        public TournamentStatus(TournamentResult result) {
+            this(result, List.of());
         }
     }
 
-    static TournamentResult tournamentResult(JsonValue lobby, String username) {
-        switch (lobby.getString("phase", "")) {
-            case "FIGHT", "SHOP", "ANIMATION": return TournamentResult.RUNNING;
-            case "FINISHED": break;
-            default: return TournamentResult.UNVERIFIED;
+    static TournamentStatus tournamentResponse(int code, String body, String username) {
+        if (code == STATUS_CONFLICT) return new TournamentStatus(TournamentResult.EXPIRED);
+        if (code == 0 || code == 408 || (code >= 500 && code < 600)) {
+            return new TournamentStatus(TournamentResult.UNREACHABLE);
         }
+        if (code != 200) return new TournamentStatus(TournamentResult.UNVERIFIED);
+        try {
+            return tournamentResult(new JsonReader().parse(body), username);
+        } catch (RuntimeException invalidResponse) {
+            return new TournamentStatus(TournamentResult.UNVERIFIED);
+        }
+    }
+
+    static TournamentStatus tournamentResult(JsonValue lobby, String username) {
+        switch (lobby.getString("phase", "")) {
+            case "FIGHT": return fightStatus(lobby.get("bracket"), username);
+            case "SHOP", "ANIMATION": return new TournamentStatus(TournamentResult.RUNNING);
+            case "FINISHED": return new TournamentStatus(finalResult(lobby, username));
+            default: return new TournamentStatus(TournamentResult.UNVERIFIED);
+        }
+    }
+
+    private static TournamentStatus fightStatus(JsonValue bracket, String username) {
+        var waiting = new TournamentStatus(TournamentResult.RUNNING);
+        if (username == null || username.isBlank() || bracket == null) return waiting;
+        JsonValue rounds = bracket.get("rounds");
+        if (rounds == null || !rounds.isArray() || rounds.size == 0
+            || bracket.getInt("currentRound", 0) != rounds.size) return waiting;
+        JsonValue current = rounds.get(rounds.size - 1);
+        if (!current.isArray()) return waiting;
+
+        List<String> players = new ArrayList<>();
+        boolean playing = false;
+        for (JsonValue match : current) {
+            String a = match.getString("playerAName", "");
+            String b = match.getString("playerBName", "");
+            if (a.isBlank() || b.isBlank()) return waiting;
+            players.add(a);
+            players.add(b);
+            if (username.equalsIgnoreCase(a) || username.equalsIgnoreCase(b)) {
+                // Other matches can still be running after we won ours.
+                if (!"IN_PROGRESS".equals(match.getString("status", ""))) return waiting;
+                playing = true;
+            }
+        }
+        return playing ? new TournamentStatus(TournamentResult.ACTIVE_FIGHT, List.copyOf(players)) : waiting;
+    }
+
+    private static TournamentResult finalResult(JsonValue lobby, String username) {
         JsonValue bracket = lobby.get("bracket");
         JsonValue rounds = bracket == null ? null : bracket.get("rounds");
         if (username == null || username.isBlank() || rounds == null || !rounds.isArray() || rounds.size == 0) {
@@ -439,7 +480,7 @@ public final class LobbyApi {
     }
 
     public interface TournamentEndListener {
-        void received(TournamentResult result);
+        void received(TournamentStatus status);
     }
 
     /**
@@ -449,7 +490,7 @@ public final class LobbyApi {
     public static void getTournamentResult(TournamentEndListener listener) {
         String token = Session.getToken();
         if (token == null) {
-            Gdx.app.postRunnable(() -> listener.received(TournamentResult.UNVERIFIED));
+            Gdx.app.postRunnable(() -> listener.received(new TournamentStatus(TournamentResult.UNVERIFIED)));
             return;
         }
 
@@ -465,18 +506,18 @@ public final class LobbyApi {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
-                TournamentResult result = tournamentResponse(code, response.getResultAsString(), Session.getUsername());
+                TournamentStatus result = tournamentResponse(code, response.getResultAsString(), Session.getUsername());
                 Gdx.app.postRunnable(() -> listener.received(result));
             }
 
             @Override
             public void failed(Throwable t) {
-                Gdx.app.postRunnable(() -> listener.received(TournamentResult.UNVERIFIED));
+                Gdx.app.postRunnable(() -> listener.received(new TournamentStatus(TournamentResult.UNREACHABLE)));
             }
 
             @Override
             public void cancelled() {
-                Gdx.app.postRunnable(() -> listener.received(TournamentResult.UNVERIFIED));
+                Gdx.app.postRunnable(() -> listener.received(new TournamentStatus(TournamentResult.UNVERIFIED)));
             }
         });
     }
