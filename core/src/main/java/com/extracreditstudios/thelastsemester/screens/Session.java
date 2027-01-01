@@ -69,7 +69,10 @@ public final class Session {
     }
 
     public static void setSelectedCharacterId(int characterId) {
-        selectedCharacterId = characterId;
+        if (selectedCharacterId != characterId) {
+            selectedCharacterId = characterId;
+            characterSynced = false;
+        }
     }
 
     public static boolean isCharacterSynced() {
