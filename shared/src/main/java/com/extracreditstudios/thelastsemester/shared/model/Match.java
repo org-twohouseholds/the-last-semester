@@ -357,7 +357,9 @@ public class Match {
     public synchronized BracketMatchDTO toBracketMatchDTO() {
         String winner = this.winner != null ? this.winner.getPlayer().getUsername() : null;
         return new BracketMatchDTO(participantA.getPlayer().getUsername(),
-            participantB.getPlayer().getUsername(), status, winner);
+            participantB.getPlayer().getUsername(), status, winner,
+            participantA.getCharacterInstance().getCharacter().name(),
+            participantB.getCharacterInstance().getCharacter().name());
     }
     public int getTurnNumber() {
         return turnNumber;
