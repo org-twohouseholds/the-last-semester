@@ -40,6 +40,9 @@ public class Match {
 
 
     public Match(TournamentParticipation combatantA, TournamentParticipation combatantB, Tournament tournament) {
+        if (combatantA == null || combatantB == null || combatantA == combatantB) {
+            throw new IllegalArgumentException("A match requires two distinct participants");
+        }
         this.participantA = combatantA;
         this.participantB = combatantB;
         this.tournament = tournament;
@@ -55,7 +58,7 @@ public class Match {
         if(this.status == MatchStatus.IN_PROGRESS){
             submitBotAction(participantA, currentTime);
             submitBotAction(participantB, currentTime);
-            if(bothSubmitted() || this.turnDeadlineMillis < currentTime){
+            if(bothSubmitted() || deadlineReached(currentTime)){
                 resolveTurn(currentTime);
             }
         }
@@ -95,7 +98,8 @@ public class Match {
         if (!opponent.getPlayer().isBot() && currentTime < botChoiceTime()) {
             return;
         }
-        submitAbility(participant, BotChoice.pick(participant.getCharacterInstance(), opponent.getCharacterInstance()));
+        submitAbilityAt(participant, BotChoice.pick(participant.getCharacterInstance(), opponent.getCharacterInstance()),
+            currentTime);
     }
 
     // a new thinking time every turn; the turn started TURN_DURATION_MILLIS before its deadline
@@ -110,7 +114,17 @@ public class Match {
 
     /** Stores the secret choice of a combatant. Returns false if the action is not allowed. */
     public synchronized boolean submitAbility(TournamentParticipation participant, Ability ability) {
+        return submitAbilityAt(participant, ability, System.currentTimeMillis());
+    }
+
+    private boolean deadlineReached(long now) {
+        return turnDeadlineMillis != null && now >= turnDeadlineMillis;
+    }
+
+    // Only the server clock may supply this time. The public entry point reads it under the match lock.
+    synchronized boolean submitAbilityAt(TournamentParticipation participant, Ability ability, long now) {
         boolean allowed = status == MatchStatus.IN_PROGRESS
+            && !deadlineReached(now)
             && !shopIsOpen()
             && isParticipant(participant)
             && !pendingActions.containsKey(participant)
@@ -404,7 +418,7 @@ public class Match {
         return turnDeadlineMillis;
     }
 
-    public void setTurnDeadlineMillis(Long turnDeadlineMillis) {
+    public synchronized void setTurnDeadlineMillis(Long turnDeadlineMillis) {
         this.turnDeadlineMillis = turnDeadlineMillis;
         stateVersion++;
     }
