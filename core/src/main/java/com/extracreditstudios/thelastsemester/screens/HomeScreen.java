@@ -1,6 +1,7 @@
 package com.extracreditstudios.thelastsemester.screens;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -33,6 +34,8 @@ import java.util.List;
 public class HomeScreen extends BaseScreen {
 
     private final DesignKit kit = new DesignKit();
+    private Texture dotTexture;
+    private Texture glowTexture;
     private static boolean firstVisit = true;
 
     public HomeScreen(TheLastSemesterGame game) {
@@ -181,14 +184,9 @@ public class HomeScreen extends BaseScreen {
             Actor leftArrow = selector.getCells().get(0).getActor();
             Actor rightArrow = selector.getCells().get(2).getActor();
 
+            glowTexture = circleTexture(64, new Color(1f, 1f, 0.8f, 1f));
             for (Actor arrow : new Actor[]{leftArrow, rightArrow}) {
-                com.badlogic.gdx.graphics.Pixmap pm = new com.badlogic.gdx.graphics.Pixmap(64, 64, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
-                pm.setColor(1f, 1f, 0.8f, 1f);
-                pm.fillCircle(31, 31, 31);
-                Texture glowTex = new Texture(pm);
-                pm.dispose();
-
-                Image glow = new Image(glowTex);
+                Image glow = new Image(glowTexture);
                 glow.setTouchable(Touchable.disabled);
                 glow.setColor(1f, 1f, 0.8f, 0f);
                 float gw = arrow.getWidth() + 30f;
@@ -221,13 +219,10 @@ public class HomeScreen extends BaseScreen {
         float dotsWidth = shown.size() * dotSize + (shown.size() - 1) * dotGap;
         float dotsX = (stageW - dotsWidth) / 2f;
         float dotsY = 135f;
+        dotTexture = circleTexture(32, Color.WHITE);
         Image[] dots = new Image[shown.size()];
         for (int i = 0; i < shown.size(); i++) {
-            com.badlogic.gdx.graphics.Pixmap dp = new com.badlogic.gdx.graphics.Pixmap(32, 32, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
-            dp.setColor(Color.WHITE);
-            dp.fillCircle(15, 15, 15);
-            dots[i] = new Image(new Texture(dp));
-            dp.dispose();
+            dots[i] = new Image(dotTexture);
             dots[i].setBounds(dotsX + i * (dotSize + dotGap), dotsY, dotSize, dotSize);
             dots[i].setColor(1f, 1f, 1f, i == start ? 1f : 0.3f);
             layer.addActor(dots[i]);
@@ -345,9 +340,23 @@ public class HomeScreen extends BaseScreen {
         hidePopup();
     }
 
+    private static Texture circleTexture(int size, Color color) {
+        Pixmap pixmap = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+        try {
+            pixmap.setColor(color);
+            int radius = size / 2 - 1;
+            pixmap.fillCircle(radius, radius, radius);
+            return new Texture(pixmap);
+        } finally {
+            pixmap.dispose();
+        }
+    }
+
     @Override
     public void dispose() {
         super.dispose();
         kit.dispose();
+        if (dotTexture != null) dotTexture.dispose();
+        if (glowTexture != null) glowTexture.dispose();
     }
 }
