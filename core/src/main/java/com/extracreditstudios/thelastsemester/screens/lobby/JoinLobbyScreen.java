@@ -3,6 +3,7 @@ package com.extracreditstudios.thelastsemester.screens.lobby;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
+import com.extracreditstudios.thelastsemester.battleScreen.BattleEnding;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.uicore.DesignKit;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
@@ -113,6 +114,8 @@ public class JoinLobbyScreen extends BaseScreen {
     }
 
     private void onSnapshot(LobbyPoller.Snapshot snapshot) {
+        // Establish the tournament boundary before the battle's optional lobby lookup.
+        BattleEnding.setLobby(snapshot.lobbyId());
         players = snapshot.players();
         maxPlayers = snapshot.maxPlayers();
         if (bar != null && snapshot.isPrivate()) {

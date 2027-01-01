@@ -403,19 +403,53 @@ public final class LobbyApi {
     }
 
 
+    public enum TournamentResult { RUNNING, WON, LOST, EXPIRED, UNVERIFIED }
+
+    static TournamentResult tournamentResponse(int code, String body, String username) {
+        if (code == STATUS_CONFLICT) return TournamentResult.EXPIRED;
+        if (code != 200) return TournamentResult.UNVERIFIED;
+        try {
+            return tournamentResult(new JsonReader().parse(body), username);
+        } catch (RuntimeException invalidResponse) {
+            return TournamentResult.UNVERIFIED;
+        }
+    }
+
+    static TournamentResult tournamentResult(JsonValue lobby, String username) {
+        switch (lobby.getString("phase", "")) {
+            case "FIGHT", "SHOP", "ANIMATION": return TournamentResult.RUNNING;
+            case "FINISHED": break;
+            default: return TournamentResult.UNVERIFIED;
+        }
+        JsonValue bracket = lobby.get("bracket");
+        JsonValue rounds = bracket == null ? null : bracket.get("rounds");
+        if (username == null || username.isBlank() || rounds == null || !rounds.isArray() || rounds.size == 0) {
+            return TournamentResult.UNVERIFIED;
+        }
+        JsonValue last = rounds.get(rounds.size - 1);
+        if (!last.isArray() || last.size != 1) return TournamentResult.UNVERIFIED;
+        JsonValue match = last.get(0);
+        String winner = match.getString("winnerName", "");
+        if (!"FINISHED".equals(match.getString("status", "")) || winner.isBlank()
+            || !(winner.equalsIgnoreCase(match.getString("playerAName", null))
+                || winner.equalsIgnoreCase(match.getString("playerBName", null)))) {
+            return TournamentResult.UNVERIFIED;
+        }
+        return username.equalsIgnoreCase(winner) ? TournamentResult.WON : TournamentResult.LOST;
+    }
+
     public interface TournamentEndListener {
-        void received(boolean tournamentFinished);
-        void failed(String message);
+        void received(TournamentResult result);
     }
 
     /**
      * Asks the server if the tournament is over. The server sets the phase FINISHED
      * in the same tick in which the final match ends.
      */
-    public static void isTournamentFinished(TournamentEndListener listener) {
+    public static void getTournamentResult(TournamentEndListener listener) {
         String token = Session.getToken();
         if (token == null) {
-            Gdx.app.postRunnable(() -> listener.failed("Bitte zuerst einloggen"));
+            Gdx.app.postRunnable(() -> listener.received(TournamentResult.UNVERIFIED));
             return;
         }
 
@@ -431,29 +465,18 @@ public final class LobbyApi {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
-                String body = response.getResultAsString();
-                if (code != 200) {
-                    Gdx.app.postRunnable(() -> listener.failed("Lobby-Fehler: " + code));
-                    return;
-                }
-                try {
-                    String phase = new JsonReader().parse(body).getString("phase", "");
-                    boolean finished = "FINISHED".equals(phase);
-                    Gdx.app.postRunnable(() -> listener.received(finished));
-                } catch (Exception e) {
-                    Gdx.app.error("LobbyApi", "Lobby-Antwort ungültig", e);
-                    Gdx.app.postRunnable(() -> listener.failed("Ungültige Lobby-Antwort"));
-                }
+                TournamentResult result = tournamentResponse(code, response.getResultAsString(), Session.getUsername());
+                Gdx.app.postRunnable(() -> listener.received(result));
             }
 
             @Override
             public void failed(Throwable t) {
-                Gdx.app.postRunnable(() -> listener.failed("Keine Verbindung zum Server"));
+                Gdx.app.postRunnable(() -> listener.received(TournamentResult.UNVERIFIED));
             }
 
             @Override
             public void cancelled() {
-                Gdx.app.postRunnable(() -> listener.failed("Abgebrochen"));
+                Gdx.app.postRunnable(() -> listener.received(TournamentResult.UNVERIFIED));
             }
         });
     }

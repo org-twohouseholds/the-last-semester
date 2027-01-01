@@ -19,6 +19,7 @@ import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultUnavailableScreen;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
@@ -207,25 +208,13 @@ public class ShopScreen extends BaseScreen {
                     return;
                 }
                 if (code == 409) {
-                    LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
-                        @Override
-                        public void received(boolean finished) {
-                            if (disposed || selectionMade) {
-                                return;
-                            }
-                            if (finished) {
-                                selectionMade = true;
-                                game.goTo(new FinalWinner(game));
-                            } else {
-                                retryOffersOrShowError(message);
-                            }
-                        }
-
-                        @Override
-                        public void failed(String ignored) {
-                            if (!disposed && !selectionMade) {
-                                retryOffersOrShowError(message);
-                            }
+                    LobbyApi.getTournamentResult(result -> {
+                        if (disposed || selectionMade) return;
+                        if (result == LobbyApi.TournamentResult.RUNNING) {
+                            retryOffersOrShowError(message);
+                        } else {
+                            selectionMade = true;
+                            routeResult(result);
                         }
                     });
                     return;
@@ -233,6 +222,22 @@ public class ShopScreen extends BaseScreen {
                 showError(message);
             }
         });
+    }
+
+    private void routeResult(LobbyApi.TournamentResult result) {
+        switch (result) {
+            // A manual retry replaces the old shop, which has already been disposed.
+            case RUNNING -> game.goTo(new ShopScreen(game, players, losers));
+            case WON -> game.goTo(new FinalWinner(game));
+            case LOST -> {
+                var current = game.getScreen();
+                LobbyApi.quit(() -> {
+                    if (game.getScreen() == current) game.goTo(new HomeScreen(game));
+                });
+            }
+            case EXPIRED -> game.goTo(new HomeScreen(game));
+            case UNVERIFIED -> game.goTo(new ResultUnavailableScreen(game, false, this::routeResult));
+        }
     }
 
     private void retryOffersOrShowError(String message) {
