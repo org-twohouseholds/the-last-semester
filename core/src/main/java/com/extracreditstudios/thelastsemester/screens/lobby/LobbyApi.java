@@ -35,9 +35,21 @@ public final class LobbyApi {
         void failed(String message);
     }
 
-    public interface LobbyIdListener {
-        void received(String id);
+    public interface LobbyReadListener {
         void failed(String message);
+
+        default void noLobby(String message) {
+            failed(message);
+        }
+    }
+
+    static void reportLobbyReadFailure(LobbyReadListener listener, int code, String message) {
+        if (code == STATUS_CONFLICT) listener.noLobby(message);
+        else listener.failed(message);
+    }
+
+    public interface LobbyIdListener extends LobbyReadListener {
+        void received(String id);
     }
 
     public static void getLobby(LobbyListener listener) {
@@ -276,7 +288,7 @@ public final class LobbyApi {
 
                 if (code != 200) {
                     Gdx.app.postRunnable(() ->
-                        listener.failed("Lobby konnte nicht geladen werden: " + code)
+                        reportLobbyReadFailure(listener, code, "Lobby konnte nicht geladen werden: " + code)
                     );
                     return;
                 }
@@ -456,9 +468,8 @@ public final class LobbyApi {
     public record BracketInfo(int currentRound, List<List<BracketMatch>> rounds,
                               java.util.Map<String, String> characters) {}
 
-    public interface BracketListener {
+    public interface BracketListener extends LobbyReadListener {
         void received(BracketInfo info);
-        void failed(String message);
     }
 
     /** Holt den echten Turnierbaum vom Server (GET /api/lobby -> "bracket"). */
@@ -483,7 +494,8 @@ public final class LobbyApi {
                 int code = response.getStatus().getStatusCode();
                 String body = response.getResultAsString();
                 if (code != 200) {
-                    Gdx.app.postRunnable(() -> listener.failed("Lobby-Fehler: " + code));
+                    Gdx.app.postRunnable(() ->
+                        reportLobbyReadFailure(listener, code, "Lobby-Fehler: " + code));
                     return;
                 }
                 try {

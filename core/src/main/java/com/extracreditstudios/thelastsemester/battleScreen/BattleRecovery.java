@@ -90,6 +90,13 @@ final class BattleRecovery {
         restart.run();
     }
 
+    void lobbyGone() {
+        if (!active()) return;
+        // Quit targets the current lobby, which may have changed since the GET.
+        leaving = true;
+        home.run();
+    }
+
     void leave() {
         if (leaving) return;
         leaving = true;
