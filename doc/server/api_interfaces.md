@@ -27,7 +27,8 @@
 - change password
   - `PUT /api/account/password`
   - input: header w/ protocol version & session token + `{ old_password, new_password }`
-  - Returns HTTP 200 with `{ session_token }`. Replace the saved token immediately. The old token is invalid.
+  - Returns `200 OK` with JSON `{ "session_token": "<replacement token>" }` and `Cache-Control: no-store`.
+  - The old token is immediately invalid. Use the replacement for subsequent requests. If the response lacks a usable token, sign in again with the new password.
 - ❓get username (& check session_token validity)
   - `GET /api/account`
   - input: header w/ protocol version & session token
@@ -166,7 +167,7 @@ Example response:
 
 - username: 3-20 characters (letters, digits and underscore)
 - password (register/login): 15-128 characters
-- old password: must not be empty
+  - old password: 15-128 characters
 - new password: 15-128 characters
 - password (both account deletion endpoints): 15-128 characters
 - session token: 44 characters in Base64 format
@@ -198,7 +199,7 @@ Example response:
   - `403` `Invalid credentials` for an unknown username or incorrect password
   - `409` account changed before deletion
 - change password
-  - `204` password changed
+  - `200` password changed and previous session invalidated. The JSON body contains the new `session_token`.
   - `400` JSON body is `null` (`A JSON body with two passwords is required`)
   - `400` missing, null or empty password (`Old password is required` or `New password is required`)
   - `400` non-empty old or new password outside the allowed length (`Old password must be 15-128 characters long` or `New password must be 15-128 characters long`)
