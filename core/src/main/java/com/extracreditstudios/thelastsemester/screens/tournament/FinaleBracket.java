@@ -115,9 +115,15 @@ public class FinaleBracket {
             // Name ueber dem Panel
             Label nameLabel = kit.whiteLabel(players[i].name, TEXT_COLOR, 1.5f);
             nameLabel.setAlignment(Align.center);
+            float nameWidth = fpW - 12f;
+            float textWidth = nameLabel.getPrefWidth();
+            if (textWidth > nameWidth) {
+                nameLabel.setFontScale(Math.max(0.8f, 1.5f * nameWidth / textWidth));
+            }
+            nameLabel.setEllipsis(true);
             nameLabel.setTouchable(Touchable.disabled);
             scene.add(nameLabel);
-            scene.placeCentered(nameLabel, cardCxArr[i], panelCy - fpH / 2f + 38f, fpW - 12f, 30f);
+            scene.placeCentered(nameLabel, cardCxArr[i], panelCy - fpH / 2f + 38f, nameWidth, 30f);
 
             // Charakterbild (full body)
             GameCharacter character = players[i].character();

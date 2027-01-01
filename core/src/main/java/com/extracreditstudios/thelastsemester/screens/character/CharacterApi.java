@@ -6,13 +6,25 @@ import com.badlogic.gdx.net.HttpRequestBuilder;
 import com.extracreditstudios.thelastsemester.screens.Session;
 import com.extracreditstudios.thelastsemester.shared.messages.Protocol;
 
+import java.util.function.Consumer;
+
 public final class CharacterApi {
+
+    private static final CharacterSync SYNC = new CharacterSync(CharacterApi::send);
 
     private static final String BASE_URL = "https://the-last-semester.twohouseholds.com/api";
     private static final String SELECT_URL = BASE_URL + "/character/select";
     private static final int TIMEOUT_MS = 10000;
 
-    private static final int STATUS_OK = 204;
+    public enum SaveResult { SAVED, LOGIN_REQUIRED, FAILED }
+
+    static SaveResult fromStatus(int code) {
+        return switch (code) {
+            case 204 -> SaveResult.SAVED;
+            case 401 -> SaveResult.LOGIN_REQUIRED;
+            default -> SaveResult.FAILED;
+        };
+    }
 
     private CharacterApi() {
 
@@ -21,15 +33,17 @@ public final class CharacterApi {
     public static void select(GameCharacter character, Runnable whenDone) {
         Session.setSelectedCharacterId(character.index);
 
-        String token = Session.getToken();
-        if (token == null) {
-            Gdx.app.log("CharacterApi",
-                "Not logged in, saved character locally: " + character.index);
-            finish(whenDone);
-            return;
-        }
-        Session.markCharacterSynced();
+        SYNC.save(null);
+        // Return to Home immediately. Lobby entry waits for the server acknowledgement.
+        if (whenDone != null) Gdx.app.postRunnable(whenDone);
+    }
 
+    public static void beforeJoin(Consumer<SaveResult> result) {
+        SYNC.save(result);
+    }
+
+    private static void send(String token, int index, Consumer<SaveResult> result) {
+        GameCharacter character = GameCharacter.ALL.get(index);
         // Server zählt die Charaktere anders als GameCharacter -> ID aus GameContent nehmen
         int serverId = character.contentId();
         String jsonBody = "{\"character_id\":" + serverId + "}";
@@ -47,32 +61,19 @@ public final class CharacterApi {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
-                if (code == STATUS_OK) {
-                    Gdx.app.log("CharacterApi",
-                        "Selected " + character.displayName + " (server id " + serverId + ") on server (204)");
-                } else {
-                    Gdx.app.error("CharacterApi",
-                        "Select character " + character.index + " failed with status: " + code);
-                }
-                finish(whenDone);
+                Gdx.app.postRunnable(() -> result.accept(fromStatus(code)));
             }
 
             @Override
             public void failed(Throwable t) {
                 Gdx.app.error("CharacterApi", "Select character request failed", t);
-                finish(whenDone);
+                Gdx.app.postRunnable(() -> result.accept(SaveResult.FAILED));
             }
 
             @Override
             public void cancelled() {
-                finish(whenDone);
+                Gdx.app.postRunnable(() -> result.accept(SaveResult.FAILED));
             }
         });
-    }
-
-    private static void finish(Runnable whenDone) {
-        if (whenDone != null) {
-            Gdx.app.postRunnable(whenDone);
-        }
     }
 }

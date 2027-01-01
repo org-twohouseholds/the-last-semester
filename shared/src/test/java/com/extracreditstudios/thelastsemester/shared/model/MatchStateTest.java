@@ -117,6 +117,20 @@ class MatchStateTest {
         assertEquals(List.of("Finisher"), events.stream().map(TurnEventDTO::abilityName).toList());
     }
 
+    @Test
+    void deadlineIsExclusiveEvenBeforeTheNextTick() {
+        match.setTurnDeadlineMillis(1000L);
+        long version = match.getStateVersion();
+        assertFalse(match.submitAbilityAt(bob, basic, 1000L));
+        assertFalse(match.submitAbilityAt(bob, basic, 1001L));
+        assertFalse(match.submitAbility(bob, basic));
+        assertEquals(version, match.getStateVersion());
+        assertTrue(match.getPendingActions().isEmpty());
+        assertTrue(match.submitAbilityAt(alice, basic, 999L));
+        match.tick(1000L);
+        assertEquals(2, match.getTurnNumber());
+    }
+
     private Ability equipShopAbility(String name) {
         Ability ability = GameContent.perkPool().stream()
             .filter(candidate -> candidate.name().equals(name)).findFirst().orElseThrow();
