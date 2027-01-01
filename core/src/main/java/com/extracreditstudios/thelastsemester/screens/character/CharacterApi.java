@@ -16,12 +16,13 @@ public final class CharacterApi {
     private static final String SELECT_URL = BASE_URL + "/character/select";
     private static final int TIMEOUT_MS = 10000;
 
-    public enum SaveResult { SAVED, LOGIN_REQUIRED, FAILED }
+    public enum SaveResult { SAVED, LOGIN_REQUIRED, UPDATE_REQUIRED, FAILED }
 
     static SaveResult fromStatus(int code) {
         return switch (code) {
             case 204 -> SaveResult.SAVED;
             case 401 -> SaveResult.LOGIN_REQUIRED;
+            case 426 -> SaveResult.UPDATE_REQUIRED;
             default -> SaveResult.FAILED;
         };
     }

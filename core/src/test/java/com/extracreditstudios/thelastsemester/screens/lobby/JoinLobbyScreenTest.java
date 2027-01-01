@@ -30,6 +30,14 @@ class JoinLobbyScreenTest {
     }
 
     @Test
+    void versionMismatchPromptsAnUpdateInsteadOfJoining() {
+        List<String> errors = new ArrayList<>();
+        var callback = JoinLobbyScreen.afterSave(() -> true, () -> fail("Unexpected join"), errors::add);
+        callback.accept(SaveResult.UPDATE_REQUIRED);
+        assertEquals(List.of("Please update the game."), errors);
+    }
+
+    @Test
     void leavingScreenSuppressesBothJoinAndError() {
         var callback = JoinLobbyScreen.afterSave(() -> false, () -> fail("Unexpected join"),
             message -> fail(message));
