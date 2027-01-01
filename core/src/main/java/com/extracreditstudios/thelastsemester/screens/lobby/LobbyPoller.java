@@ -184,6 +184,7 @@ public final class LobbyPoller {
         if (!started && version != null && version == lastVersion) return true; // nichts Neues
         lastVersion = version == null ? -1L : version;
 
+        Session.setLobbyId(lobby.getString("lobbyId", null));
         Long maxPlayers = number(lobby, "maxPlayers");
         onUpdate.accept(new Snapshot(
             toPlayers(lobby.get("players"), Session.getUsername()),
