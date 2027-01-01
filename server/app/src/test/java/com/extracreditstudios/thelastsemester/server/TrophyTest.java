@@ -129,7 +129,7 @@ class TrophyTest {
     }
 
     @Test
-    void failedTrophyIsRecoveredByNextWin() throws Exception {
+    void failedTrophyIsRecoveredByNextWinAfterQuitAndRejoin() throws Exception {
         String sessionToken = createAccount("tournament_winner");
         Account account = AccountStore.getAccount(dataSource, "tournament_winner");
 
@@ -141,22 +141,52 @@ class TrophyTest {
                 throw new SQLTransientException("database down");
             });
 
-        serverLobbies().add(finishedLobby(account.id()));
-        Player cachedPlayer = serverPlayers().get(account.id());
+        Lobby first = joinAndWin(sessionToken, account.id());
+        first.setDeadlineMillis(System.currentTimeMillis() + 60_000L);
         tickLobbies(System.currentTimeMillis(), brokenDataSource);
         awaitTrophyAwards();
 
         assertEquals(3, connectionAttempts.get());
         assertEquals(0, trophyCount(sessionToken));
-        assertEquals(1, cachedPlayer.getTrophyCount());
+        postLobbyAction(sessionToken, "quit");
+        assertFalse(serverPlayers().containsKey(account.id()));
 
-        serverLobbies().add(finishedLobby(account.id()));
-        serverPlayers().put(account.id(), cachedPlayer);
+        joinAndWin(sessionToken, account.id());
         tickLobbies(System.currentTimeMillis(), dataSource);
         awaitTrophyAwards();
-
         assertEquals(2, trophyCount(sessionToken));
-        assertEquals(2, cachedPlayer.getTrophyCount());
+    }
+
+    @Test
+    void rejoiningWinnerKeepsExistingTrophies() throws Exception {
+        String token = createAccount("tournament_winner");
+        long id = AccountStore.getAccount(dataSource, "tournament_winner").id();
+        assertTrue(AccountStore.setTrophyCount(dataSource, id, 5));
+        postLobbyAction(token, "join");
+        postLobbyAction(token, "quit");
+        joinAndWin(token, id);
+        assertEquals(5, serverPlayers().get(id).getTrophyCount());
+        tickLobbies(System.currentTimeMillis(), dataSource);
+        awaitTrophyAwards();
+        assertEquals(6, trophyCount(token));
+    }
+
+    private static Lobby joinAndWin(String token, long id) throws Exception {
+        Lobby lobby = new Lobby(UUID.randomUUID().toString(), 60_000L, false, 2);
+        serverLobbies().add(lobby);
+        postLobbyAction(token, "join");
+        assertEquals(lobby, serverPlayers().get(id).getLobby());
+        lobby.startTournament();
+        finishWithWinner(lobby, id);
+        return lobby;
+    }
+
+    private static void postLobbyAction(String token, String action) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/api/lobby/" + action))
+            .header("protocol-version", Protocol.VERSION)
+            .header("Authorization", "Bearer " + token)
+            .POST(HttpRequest.BodyPublishers.noBody()).build();
+        assertEquals(204, CLIENT.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
     }
 
     @Test
@@ -260,8 +290,9 @@ class TrophyTest {
         Lobby lobby = finishedLobby(account.id());
         serverLobbies().add(lobby);
 
+        // Expiry detaches the winner before the award is submitted to the executor.
         tickLobbies(System.currentTimeMillis(), dataSource);
-
+        assertFalse(serverPlayers().containsKey(account.id()));
         awaitTrophyAwards();
         assertEquals(1, trophyCount(sessionToken));
         assertFalse(serverLobbies().contains(lobby));
@@ -316,13 +347,35 @@ class TrophyTest {
     }
 
     @Test
-    void leavingFinalDuringShopFinishesTournament() throws Exception {
-        verifyFinalForfeit(GamePhase.SHOP, false);
+    void leavingBeforeFightKeepsFinalOpenWithABot() throws Exception {
+        String token = createAccount("tournament_winner");
+        Account account = AccountStore.getAccount(dataSource, "tournament_winner");
+        for (GamePhase phase : java.util.List.of(GamePhase.SHOP, GamePhase.ANIMATION)) {
+            Lobby lobby = lobbyWithPlayers(account.id());
+            lobby.setPhase(phase);
+            serverLobbies().add(lobby);
+            Player opponent = lobby.getPlayerList().get(1);
+            Match match = lobby.getTournament().getCurrentBracket().get(0);
+            TournamentParticipation seat = match.getParticipantA().getPlayer() == opponent
+                ? match.getParticipantA() : match.getParticipantB();
+            Method leave = Server.class.getDeclaredMethod("leaveLobby", Lobby.class, Player.class, DataSource.class);
+            leave.setAccessible(true);
+            leave.invoke(null, lobby, opponent, dataSource);
+
+            assertEquals(phase, lobby.getPhase());
+            assertTrue(seat.getPlayer().isBot());
+            assertFalse(seat.isEliminated());
+            assertEquals(com.extracreditstudios.thelastsemester.shared.model.MatchStatus.IN_PROGRESS,
+                match.getStatus());
+            assertTrue(lobby.claimTrophyAward().isEmpty());
+        }
+        awaitTrophyAwards();
+        assertEquals(0, trophyCount(token));
     }
 
     @Test
     void winnerCanLeaveBeforeNextTick() throws Exception {
-        verifyFinalForfeit(GamePhase.SHOP, true);
+        verifyFinalForfeit(GamePhase.FIGHT, true);
     }
 
     private static void verifyFinalForfeit(GamePhase phase, boolean leaveWinnerImmediately) throws Exception {
@@ -400,15 +453,19 @@ class TrophyTest {
 
     private static Lobby finishedLobby(long accountId) throws ReflectiveOperationException {
         Lobby lobby = lobbyWithPlayers(accountId);
+        finishWithWinner(lobby, accountId);
+        return lobby;
+    }
+
+    private static void finishWithWinner(Lobby lobby, long accountId) {
         Match finalMatch = lobby.getTournament().getCurrentBracket().get(0);
-        TournamentParticipation winnerParticipation = finalMatch.getParticipantA().getPlayer()
-                .getAccountId().equals(accountId)
+        TournamentParticipation winnerParticipation = Long.valueOf(accountId).equals(
+            finalMatch.getParticipantA().getPlayer().getAccountId())
             ? finalMatch.getParticipantA() : finalMatch.getParticipantB();
         finalMatch.determineAutoWinner(winnerParticipation);
         lobby.getTournament().finishTournament();
         lobby.setPhase(com.extracreditstudios.thelastsemester.shared.model.GamePhase.FINISHED);
         lobby.setDeadlineMillis(0L);
-        return lobby;
     }
 
     private static Lobby finishedLobbyWithBotWinner(long accountId) {
