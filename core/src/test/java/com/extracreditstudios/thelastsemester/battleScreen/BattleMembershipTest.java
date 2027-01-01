@@ -26,6 +26,29 @@ class BattleMembershipTest {
     }
 
     @Test
+    void missingLobbyReturnsHomeOnceWithoutQuittingOrOfferingRetry() {
+        recovery.checkBracket();
+        recovery.lobbyGone();
+        recovery.lobbyGone();
+        recovery.bracketReceived(FIRST, "Pat");
+        assertFalse(recovery.canPoll());
+        assertFalse(recovery.timeout(200 * SECOND));
+        recovery.retry(() -> fail("no lobby to retry"));
+        recovery.leave();
+        assertTrue(quits.isEmpty());
+        assertEquals(List.of("home"), navigation);
+    }
+
+    @Test
+    void lateMissingLobbyCannotInterruptRetry() {
+        assertTrue(recovery.timeout(15 * SECOND));
+        recovery.retry(() -> navigation.add("retry"));
+        recovery.lobbyGone();
+        assertEquals(List.of("retry"), navigation);
+        assertTrue(quits.isEmpty());
+    }
+
+    @Test
     void confirmedLossQuitsOnceBeforeNavigatingHome() {
         receive(FIRST, "pat");
         assertFalse(recovery.active());

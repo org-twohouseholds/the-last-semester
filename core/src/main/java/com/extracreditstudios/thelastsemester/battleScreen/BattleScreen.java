@@ -153,6 +153,13 @@ public class BattleScreen extends ScreenAdapter {
             }
 
             @Override
+            public void noLobby(String message) {
+                if (!active()) return;
+                if (snapshot == null) recovery.lobbyGone();
+                else failed(message);
+            }
+
+            @Override
             public void failed(String message) {
                 if (!active()) return;
                 Gdx.app.error("BattleScreen", message);
@@ -275,6 +282,11 @@ public class BattleScreen extends ScreenAdapter {
                 if (active() && snapshot == null) {
                     recovery.bracketReceived(info, Session.getUsername());
                 }
+            }
+
+            @Override
+            public void noLobby(String message) {
+                if (active() && snapshot == null) recovery.lobbyGone();
             }
 
             @Override
