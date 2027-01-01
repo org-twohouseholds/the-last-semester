@@ -51,6 +51,11 @@ class MatchTest {
         assertEquals(bobHp, bob.getCharacterInstance().getCurrentHP());
     }
 
+    @Test
+    void sameParticipantCannotOccupyBothSeats() {
+        assertThrows(IllegalArgumentException.class, () -> new Match(alice, alice, null));
+    }
+
     // --- Aktionen abgeben ---
 
     // Pro Zug darf jeder nur eine Aktion abgeben. Die zweite wird abgelehnt.
