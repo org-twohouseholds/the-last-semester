@@ -12,7 +12,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.extracreditstudios.thelastsemester.TheLastSemesterGame;
-import com.extracreditstudios.thelastsemester.battleScreen.BattleScreen;
 import com.extracreditstudios.thelastsemester.screens.BaseScreen;
 import com.extracreditstudios.thelastsemester.screens.HomeScreen;
 import com.extracreditstudios.thelastsemester.screens.Session;
@@ -129,12 +128,18 @@ public class ResultScreen extends BaseScreen {
         // this(game, type, new String[]{"Tom", "Tim", "Anna", "Ben", "Dennis", "David", "Johann", "Felix"});
     }
 
-    private int[] placeHpAtRound(int[] hp, int playerCount) {
+    private static int roundIndex(int playerCount) {
+        return playerCount >= 8 ? 0 : (playerCount >= 4 ? 1 : 2);
+    }
+
+    static int[] placeHpAtRound(int[] hp, int playerCount) {
         int[] result = new int[3]; // Quarter, Semi, Final
         Arrays.fill(result, -1);
-        for (int i = 0; i < hp.length; i++) {
-            result[i] = hp[i];
-        }
+        // The newest result belongs to this bracket. Earlier rounds may be
+        // missing after a restart, or the tournament may have started smaller.
+        int end = roundIndex(playerCount) + 1;
+        int count = Math.min(end, hp.length);
+        System.arraycopy(hp, hp.length - count, result, end - count, count);
         return result;
     }
 
@@ -280,7 +285,7 @@ public class ResultScreen extends BaseScreen {
     // Text der Überschrift
     private String message() {
         // Runde aus der Spielerzahl: 8 = Viertelfinale, 4 = Halbfinale, 2 = Finale
-        int roundIndex = players.length >= 8 ? 0 : (players.length >= 4 ? 1 : 2);
+        int roundIndex = roundIndex(players.length);
         String round = RoundsTable.ROUND_NAMES[Math.min(roundIndex, RoundsTable.ROUND_NAMES.length - 1)];
 
         if (type == ResultType.ROUND_WON) {
@@ -387,17 +392,12 @@ public class ResultScreen extends BaseScreen {
         }
     }
 
-    // Turnier vorbei -> Gewinner-Screen, sonst erst der Shop, danach der Baum
+    // Only confirmed advancement starts the countdown.
     private void onContinue() {
-        if (continued) {
+        if (continued || type != ResultType.ROUND_WON) {
             return;
         }
         continued = true;
-
-        if (players.length <= 2) {
-            game.goTo(new FinalWinner(game));
-            return;
-        }
 
         // Verlierer = ungerade Indizes
         int[] losers = new int[players.length / 2];

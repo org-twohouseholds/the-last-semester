@@ -1,6 +1,5 @@
 package com.extracreditstudios.thelastsemester.battleScreen;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -10,6 +9,7 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.ResultUnavailableScreen;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 
@@ -52,7 +52,7 @@ public class BattleEnding {
 
     // a new lobby = a new tournament: forget the rounds of the old one
     public static void setLobby(String lobbyId) {
-        if (!lobbyId.equals(lastLobbyId)) {
+        if (lobbyId == null || !lobbyId.equals(lastLobbyId)) {
             roundHps.clear();
             lastRecordedMatchId = null;
             lastLobbyId = lobbyId;
@@ -79,22 +79,7 @@ public class BattleEnding {
         }
         started = true;
 
-        LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
-            @Override
-            public void received(boolean tournamentFinished) {
-                if (tournamentFinished && isWinner(last)) {
-                    knockoutThen(true, () -> openFinalWinner(last));
-                } else {
-                    knockoutThen(false, () -> openEliminated(last));
-                }
-            }
-
-            @Override
-            public void failed(String message) {
-                Gdx.app.error("BattleEnding", message);
-                openEliminated(last);
-            }
-        });
+        verifyResult(last, false);
     }
 
     // the finished match is on the screen: K.O., then the next screen
@@ -107,32 +92,45 @@ public class BattleEnding {
         boolean won = isWinner(last);
         knockoutThen(won, () -> {
             if (won) {
-                openAfterWin(last);
+                verifyResult(last, true);
             } else {
                 openEliminated(last);
             }
         });
     }
 
-    // winner screen only after the final, otherwise the result screen of the won round
-    private void openAfterWin(MatchDTO last) {
-        LobbyApi.isTournamentFinished(new LobbyApi.TournamentEndListener() {
-            @Override
-            public void received(boolean tournamentFinished) {
-                if (tournamentFinished) {
-                    openFinalWinner(last);
-                } else {
-                    openResult(ResultScreen.ResultType.ROUND_WON, last, -1);
-                }
-            }
+    enum Destination { CHAMPION, ELIMINATED, NEXT_ROUND, RETRY, EXPIRED }
 
-            @Override
-            public void failed(String message) {
-                // no lobby anymore: the tournament is over
-                Gdx.app.error("BattleEnding", message);
-                openFinalWinner(last);
+    static Destination destination(LobbyApi.TournamentResult result, boolean wonRound) {
+        return switch (result) {
+            case WON -> Destination.CHAMPION;
+            case LOST -> Destination.ELIMINATED;
+            case RUNNING -> wonRound ? Destination.NEXT_ROUND : Destination.ELIMINATED;
+            case UNVERIFIED -> Destination.RETRY;
+            case EXPIRED -> Destination.EXPIRED;
+        };
+    }
+
+    private void verifyResult(MatchDTO last, boolean wonRound) {
+        LobbyApi.getTournamentResult(result -> {
+            Destination next = destination(result, wonRound);
+            // A missing match needs a verdict before we can play a knockout.
+            if (!wonRound && (next == Destination.CHAMPION || next == Destination.ELIMINATED)) {
+                knockoutThen(next == Destination.CHAMPION, () -> route(last, wonRound, next));
+            } else {
+                route(last, wonRound, next);
             }
         });
+    }
+
+    private void route(MatchDTO last, boolean wonRound, Destination next) {
+        switch (next) {
+            case CHAMPION -> openFinalWinner(last);
+            case ELIMINATED -> openEliminated(last);
+            case NEXT_ROUND -> openResult(ResultScreen.ResultType.ROUND_WON, last, -1);
+            case RETRY, EXPIRED -> game.goTo(new ResultUnavailableScreen(game, next == Destination.EXPIRED,
+                result -> route(last, wonRound, destination(result, wonRound))));
+        }
     }
 
     private void openFinalWinner(MatchDTO last) {
@@ -179,9 +177,14 @@ public class BattleEnding {
     }
 
     // stores the life of the round that just ended (once per match) and returns all rounds so far
-    private static int[] recordRound(String matchId, int myHp) {
+    static int[] recordRound(String matchId, int myHp) {
         if (!matchId.equals(lastRecordedMatchId)) {
             lastRecordedMatchId = matchId;
+            // An eight-player bracket has at most three rounds. Never leak a
+            // complete previous tournament into a new result, even offline.
+            if (roundHps.size() >= 3) {
+                roundHps.clear();
+            }
             roundHps.add(myHp);
         }
         int[] all = new int[roundHps.size()];
