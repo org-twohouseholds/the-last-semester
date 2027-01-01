@@ -33,7 +33,8 @@
   - generated on registration and successful login
   - successful login replaces the previous token
   - invalidated on logout or account deletion
-  - remains valid after a password change
+  - a successful password change replaces the password hash and session token hash in one database update
+  - the previous token immediately stops working. The server returns the replacement in the `session_token` field of the `200 OK` JSON response.
   - no expiration implemented yet
 
 - account deletion
