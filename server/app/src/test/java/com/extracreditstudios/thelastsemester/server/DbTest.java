@@ -186,11 +186,18 @@ class DbTest {
                                 + "\"new_password\":\"NewPassword12345\"}"))
                 .build();
 
-        assertEquals(204, client.send(request,
-                HttpResponse.BodyHandlers.ofString()).statusCode());
-
-        String hash = AccountStore.findPasswordHash(ds, SessionTokens.hash(token));
-
+        var previous = AccountStore.getAccount(ds, "alice");
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        String replacement = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(response.body()).required("session_token").asText();
+        assertTrue(MessageValidator.validateSessionToken(replacement));
+        assertNull(AccountStore.findPasswordHash(ds, SessionTokens.hash(token)));
+        assertEquals(401, selectCharacter(token, 2).statusCode());
+        org.junit.jupiter.api.Assertions.assertThrows(io.javalin.http.UnauthorizedResponse.class,
+                () -> AccountStore.updateSessionToken(ds, previous, SessionTokens.hash(SessionTokens.newToken())));
+        assertEquals(204, selectCharacter(replacement, 2).statusCode());
+        String hash = AccountStore.findPasswordHash(ds, SessionTokens.hash(replacement));
         assertTrue(Passwords.verify(hash, "NewPassword12345"));
     }
 

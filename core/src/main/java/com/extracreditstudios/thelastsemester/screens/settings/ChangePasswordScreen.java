@@ -1,7 +1,10 @@
 package com.extracreditstudios.thelastsemester.screens.settings;
 
+import java.util.function.Supplier;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net;
+import com.badlogic.gdx.utils.JsonReader;
 //import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.graphics.Texture;
@@ -107,6 +110,19 @@ public class ChangePasswordScreen extends AuthScreen {
 
 
 
+    static String validatePasswords(String oldPassword, String newPassword, String confirmation) {
+        if (oldPassword.length() < 15 || oldPassword.length() > 128) {
+            return "Old password must be 15-128 characters.";
+        }
+        if (newPassword.length() < 15 || newPassword.length() > 128) {
+            return "New password must be 15-128 characters.";
+        }
+        if (!newPassword.equals(confirmation)) {
+            return "New passwords do not match.";
+        }
+        return null;
+    }
+
     private void submitPasswordChange() {
         if (submitting) {
             return;
@@ -116,18 +132,9 @@ public class ChangePasswordScreen extends AuthScreen {
         String newPassword = newPass.getText();
         String confirmPassword = confirmPass.getText();
 
-        if (oldPassword.isEmpty() || newPassword.isEmpty() || confirmPassword.isEmpty()) {
-            statusLabel.setText("Please fill in all fields.");
-            return;
-        }
-
-        if (newPassword.length() < 15 || newPassword.length() > 128) {
-            statusLabel.setText("New password must be 15-128 characters.");
-            return;
-        }
-
-        if (!newPassword.equals(confirmPassword)) {
-            statusLabel.setText("New passwords do not match.");
+        String error = validatePasswords(oldPassword, newPassword, confirmPassword);
+        if (error != null) {
+            statusLabel.setText(error);
             return;
         }
 
@@ -136,7 +143,7 @@ public class ChangePasswordScreen extends AuthScreen {
             statusLabel.setText("Not logged in.");
             return;
         }
-        token = token.trim();
+        final String submittedToken = token;
 
         submitting = true;
         statusLabel.setText("Updating password...");
@@ -150,7 +157,7 @@ public class ChangePasswordScreen extends AuthScreen {
             .method(Net.HttpMethods.PUT)
             .url(CHANGE_PASSWORD_URL)
             .header("protocol-version", PROTOCOL_VERSION)
-            .header("Authorization", "Bearer " + token)
+            .header("Authorization", "Bearer " + token.trim())
             .header("Content-Type", "application/json")
             .content(jsonBody)
             .timeout(10000)
@@ -160,18 +167,22 @@ public class ChangePasswordScreen extends AuthScreen {
             @Override
             public void handleHttpResponse(Net.HttpResponse response) {
                 int code = response.getStatus().getStatusCode();
+                String replacement = readReplacement(code, response::getResultAsString);
                 // Nur den Status loggen: ein Fehlertext kann die Eingaben enthalten
                 Gdx.app.log("ChangePassword", "Status: " + code);
 
                 Gdx.app.postRunnable(() -> {
                     submitting = false;
                     if (code >= 200 && code < 300) {
-                        oldPass.setText("");
-                        newPass.setText("");
-                        confirmPass.setText("");
-                        statusLabel.setText("Password changed!");
+                        applySuccess(submittedToken, replacement, ChangePasswordScreen.this::clearPasswords,
+                            () -> statusLabel.setText("Password changed!"),
+                            () -> {
+                                LoginScreen login = new LoginScreen(game);
+                                login.showMessage("Password changed. Please sign in again.", INFO_COLOR);
+                                game.goTo(login);
+                            });
                     } else if (code == 400) {
-                        statusLabel.setText("New password must be 15-128 characters.");
+                        statusLabel.setText("Invalid request. Check both passwords.");
                     } else if (code == 401 || code == 403) {
                         statusLabel.setText("Wrong password or session expired.");
                     } else if (code == 426) {
@@ -199,6 +210,41 @@ public class ChangePasswordScreen extends AuthScreen {
                 });
             }
         });
+    }
+
+    private void clearPasswords() {
+        for (TextField field : inputFields()) {
+            field.setText("");
+        }
+    }
+
+    static void applySuccess(String submittedToken, String replacement, Runnable clearPasswords,
+                             Runnable showSuccess, Runnable showLogin) {
+        // The request may have finished after logout or a switch to another account.
+        if (!submittedToken.equals(Session.getToken())) {
+            return;
+        }
+        clearPasswords.run();
+        if (replacement == null) {
+            Session.end();
+            showLogin.run();
+        } else {
+            Session.start(replacement, Session.getUsername());
+            showSuccess.run();
+        }
+    }
+
+    static String readReplacement(int code, Supplier<String> body) {
+        if (code != 200) {
+            return null;
+        }
+        try {
+            String token = new JsonReader().parse(body.get()).getString("session_token", null);
+            return token != null && token.matches("[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=") ? token : null;
+        } catch (RuntimeException invalidResponse) {
+            // Do not log a response that might contain a session token.
+            return null;
+        }
     }
 
     private static String escapeJson(String value) {

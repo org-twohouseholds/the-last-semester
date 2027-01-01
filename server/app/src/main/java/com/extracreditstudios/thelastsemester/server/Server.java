@@ -239,7 +239,7 @@ public class Server {
             if (isVerified) {
                 String session_token = SessionTokens.newToken();
                 String session_token_hash = SessionTokens.hash(session_token);
-                AccountStore.updateSessionToken(ds, account.username(), session_token_hash);
+                AccountStore.updateSessionToken(ds, account, session_token_hash);
                 ctx.json(new Login.Response(session_token));
                 ctx.status(200);
             } else {
@@ -259,21 +259,23 @@ public class Server {
 
 
     private static void setupChangePassword(Javalin server, DataSource ds) {
-        server.put("/api/account/password", ctx -> {
-            String authorization = ctx.header("Authorization");
-
-            if (authorization == null || !authorization.startsWith("Bearer ") ||
-                authorization.substring(7).isBlank()) {
-                throw new UnauthorizedResponse("Missing or invalid session token");
+        server.after("/api/account/password", ctx -> {
+            // Include the challenge for well-formed tokens that have expired, too.
+            if (ctx.statusCode() == 401) {
+                ctx.header("WWW-Authenticate", "Bearer");
             }
-
-            String sessionTokenHash = SessionTokens.hash(authorization.substring(7));
+        });
+        server.put("/api/account/password", ctx -> {
+            String sessionTokenHash = SessionTokens.hash(checkAndGetSessionToken(ctx));
             ChangePassword.Request request = MessageValidator.validateChangePasswordRequest(ctx);
 
+            String replacement = SessionTokens.newToken();
             AccountStore.changePassword(ds, sessionTokenHash, request.old_password(),
-                request.new_password());
+                request.new_password(), SessionTokens.hash(replacement));
 
-            ctx.status(204);
+            ctx.header("Cache-Control", "no-store");
+            ctx.json(new ChangePassword.Response(replacement));
+            ctx.status(200);
         });
     }
 

@@ -27,7 +27,7 @@
 - change password
   - `PUT /api/account/password`
   - input: header w/ protocol version & session token + `{ old_password, new_password }`
-  - output: HTTP status code
+  - Returns HTTP 200 with `{ session_token }`. Replace the saved token immediately. The old token is invalid.
 - ❓get username (& check session_token validity)
   - `GET /api/account`
   - input: header w/ protocol version & session token
