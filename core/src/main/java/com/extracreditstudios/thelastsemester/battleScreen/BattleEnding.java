@@ -10,6 +10,7 @@ import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.screens.tournament.ResultScreen;
 import com.extracreditstudios.thelastsemester.screens.tournament.ResultUnavailableScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.shared.messages.game.CombatantDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.MatchDTO;
 
@@ -99,37 +100,44 @@ public class BattleEnding {
         });
     }
 
-    enum Destination { CHAMPION, ELIMINATED, NEXT_ROUND, RETRY, EXPIRED }
+    enum Destination { CHAMPION, ELIMINATED, NEXT_ROUND, RESUME_FIGHT, RETRY, EXPIRED }
 
     static Destination destination(LobbyApi.TournamentResult result, boolean wonRound) {
         return switch (result) {
             case WON -> Destination.CHAMPION;
             case LOST -> Destination.ELIMINATED;
             case RUNNING -> wonRound ? Destination.NEXT_ROUND : Destination.ELIMINATED;
-            case UNVERIFIED -> Destination.RETRY;
+            case ACTIVE_FIGHT -> Destination.RESUME_FIGHT;
+            case UNREACHABLE, UNVERIFIED -> Destination.RETRY;
             case EXPIRED -> Destination.EXPIRED;
         };
     }
 
     private void verifyResult(MatchDTO last, boolean wonRound) {
-        LobbyApi.getTournamentResult(result -> {
-            Destination next = destination(result, wonRound);
+        var battle = game.getScreen();
+        LobbyApi.getTournamentResult(status -> {
+            if (game.getScreen() != battle) return;
+            Destination next = destination(status.result(), wonRound);
             // A missing match needs a verdict before we can play a knockout.
             if (!wonRound && (next == Destination.CHAMPION || next == Destination.ELIMINATED)) {
-                knockoutThen(next == Destination.CHAMPION, () -> route(last, wonRound, next));
+                knockoutThen(next == Destination.CHAMPION, () -> route(last, wonRound, status));
             } else {
-                route(last, wonRound, next);
+                route(last, wonRound, status);
             }
         });
     }
 
-    private void route(MatchDTO last, boolean wonRound, Destination next) {
-        switch (next) {
+    private void route(MatchDTO last, boolean wonRound, LobbyApi.TournamentStatus status) {
+        switch (destination(status.result(), wonRound)) {
             case CHAMPION -> openFinalWinner(last);
             case ELIMINATED -> openEliminated(last);
             case NEXT_ROUND -> openResult(ResultScreen.ResultType.ROUND_WON, last, -1);
-            case RETRY, EXPIRED -> game.goTo(new ResultUnavailableScreen(game, next == Destination.EXPIRED,
-                result -> route(last, wonRound, destination(result, wonRound))));
+            case RESUME_FIGHT -> {
+                if (wonRound) recordRound(last.matchId(), percent(last.self()));
+                TournamentScreen.resumeFight(game, status.players());
+            }
+            case RETRY, EXPIRED -> game.goTo(new ResultUnavailableScreen(game, status.result(),
+                result -> route(last, wonRound, result)));
         }
     }
 

@@ -20,6 +20,7 @@ import com.extracreditstudios.thelastsemester.screens.character.GameCharacter;
 import com.extracreditstudios.thelastsemester.screens.lobby.LobbyApi;
 import com.extracreditstudios.thelastsemester.screens.tournament.FinalWinner;
 import com.extracreditstudios.thelastsemester.screens.tournament.ResultUnavailableScreen;
+import com.extracreditstudios.thelastsemester.screens.tournament.TournamentRetry;
 import com.extracreditstudios.thelastsemester.screens.tournament.TournamentScreen;
 import com.extracreditstudios.thelastsemester.shared.messages.game.AbilityDTO;
 import com.extracreditstudios.thelastsemester.shared.messages.game.ShopDTO;
@@ -52,7 +53,7 @@ public class ShopScreen extends BaseScreen {
     private static final float CHECK_INTERVAL_SECONDS = 1f;
     private int loadTries = 0;
     private boolean resolvingConflict;
-    private int consecutiveLoadFailures;
+    private final TournamentRetry offerRetry = new TournamentRetry();
     private boolean autoPickDone = false;
     private float checkTimer = 0f;
     private boolean checkRunning = false;
@@ -190,43 +191,44 @@ public class ShopScreen extends BaseScreen {
                     return;
                 }
                 if (code == 409) {
-                    consecutiveLoadFailures = 0;
+                    offerRetry.reset();
                     resolvingConflict = true;
-                    LobbyApi.getTournamentResult(result -> {
+                    LobbyApi.getTournamentResult(status -> {
                         if (disposed || selectionMade) return;
-                        switch (conflictAction(result, loadTries, losers != null)) {
+                        switch (conflictAction(status.result(), loadTries, losers != null)) {
                             case RETRY_OFFERS -> retryOffers();
                             case SHOW_ERROR -> showError(message);
                             case ROUTE_RESULT -> {
                                 selectionMade = true;
-                                routeResult(result);
+                                routeResult(status);
                             }
                         }
                     });
                     return;
                 }
-                switch (loadFailureAction(code, losers != null, ++consecutiveLoadFailures, loadTries)) {
+                switch (loadFailureAction(code, losers != null, offerRetry.canRetry(System.nanoTime()), loadTries)) {
                     case RETRY_OFFERS -> retryOffers();
                     case SHOW_ERROR -> showError(message);
                     case ROUTE_RESULT -> {
                         selectionMade = true;
-                        routeResult(LobbyApi.TournamentResult.UNVERIFIED);
+                        routeResult(new LobbyApi.TournamentStatus(LobbyApi.TournamentResult.UNVERIFIED));
                     }
                 }
             }
         });
     }
 
-    static LoadAction loadFailureAction(int code, boolean betweenRounds, int failures, int tries) {
+    static LoadAction loadFailureAction(int code, boolean betweenRounds, boolean withinWindow, int tries) {
         boolean temporary = code == 0 || code == 408 || (code >= 500 && code < 600);
         if (!betweenRounds || !temporary) return LoadAction.SHOW_ERROR;
         // A persistent outage must not start a fight on a local error countdown.
-        return failures < MAX_LOAD_TRIES && tries < BETWEEN_ROUND_TRIES
+        return withinWindow && tries < BETWEEN_ROUND_TRIES
             ? LoadAction.RETRY_OFFERS : LoadAction.ROUTE_RESULT;
     }
 
-    private void routeResult(LobbyApi.TournamentResult result) {
-        switch (result) {
+    private void routeResult(LobbyApi.TournamentStatus status) {
+        switch (status.result()) {
+            case ACTIVE_FIGHT -> TournamentScreen.resumeFight(game, status.players());
             // A manual retry replaces the old shop, which has already been disposed.
             case RUNNING -> game.goTo(new ShopScreen(game, players, losers));
             case WON -> game.goTo(new FinalWinner(game));
@@ -237,7 +239,8 @@ public class ShopScreen extends BaseScreen {
                 });
             }
             case EXPIRED -> game.goTo(new HomeScreen(game));
-            case UNVERIFIED -> game.goTo(new ResultUnavailableScreen(game, false, this::routeResult));
+            case UNREACHABLE, UNVERIFIED -> game.goTo(new ResultUnavailableScreen(game,
+                LobbyApi.TournamentResult.UNVERIFIED, this::routeResult));
         }
     }
 
@@ -248,8 +251,8 @@ public class ShopScreen extends BaseScreen {
         return switch (result) {
             case RUNNING -> tries < maxTries ? LoadAction.RETRY_OFFERS : LoadAction.SHOW_ERROR;
             // An unknown outcome must end at manual recovery, never the timed error screen.
-            case UNVERIFIED -> tries < maxTries ? LoadAction.RETRY_OFFERS : LoadAction.ROUTE_RESULT;
-            case EXPIRED, WON, LOST -> LoadAction.ROUTE_RESULT;
+            case UNREACHABLE, UNVERIFIED -> tries < maxTries ? LoadAction.RETRY_OFFERS : LoadAction.ROUTE_RESULT;
+            case ACTIVE_FIGHT, EXPIRED, WON, LOST -> LoadAction.ROUTE_RESULT;
         };
     }
 
